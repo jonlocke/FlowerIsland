@@ -1,0 +1,116 @@
+// Day/night cycle: orbits a sun (and moon) light across the sky, blends the
+// sky/fog colour, fades hemisphere light, and shows stars + a moon disc at
+// night. Driven from the render loop with createDayNight(...).update(dt).
+
+import * as THREE from 'three';
+
+export const DAY_SKY = 0x87b5e0;
+export const NIGHT_SKY = 0x070b1e;
+export const CYCLE_SECONDS = 120; // one full day + night, in real seconds
+
+const SUN_COLOR = new THREE.Color(0xfff2d6);
+const MOON_COLOR = new THREE.Color(0x93a7e8);
+const DAY_HEMI_SKY = new THREE.Color(0xcfe8ff);
+const NIGHT_HEMI_SKY = new THREE.Color(0x1c2440);
+const DAY_HEMI_GROUND = new THREE.Color(0x6b5a3e);
+const NIGHT_HEMI_GROUND = new THREE.Color(0x14121e);
+const DAY_SKY_C = new THREE.Color(DAY_SKY);
+const NIGHT_SKY_C = new THREE.Color(NIGHT_SKY);
+
+const STAR_COUNT = 700;
+const SKY_RADIUS = 250; // inside camera.far (300)
+const MOON_DISTANCE = 230;
+const MOON_RADIUS = 9;
+
+/**
+ * @param {object} o
+ * @param {THREE.Scene} o.scene        scene whose background/fog we recolour
+ * @param {THREE.DirectionalLight} o.sun  the light that becomes moonlight at night
+ * @param {THREE.HemisphereLight} o.hemi
+ * @param {THREE.Vector3} [o.center]   orbit centre (island centre)
+ */
+export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16, 0, 16) }) {
+  // t in [0,1): 0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight.
+  let t = 0.3; // start mid-morning
+  const dayFog = scene.fog;
+
+  // Sun/moon travel a tilted circle so they're not directly overhead at noon.
+  const dir = new THREE.Vector3();
+  const skyColor = new THREE.Color();
+
+  // ---------------------------------------------------------------- stars
+  const starPositions = new Float32Array(STAR_COUNT * 3);
+  for (let i = 0; i < STAR_COUNT; i++) {
+    // random direction, folded onto the upper hemisphere
+    const u = Math.random() * 2 - 1;
+    const phi = Math.random() * Math.PI * 2;
+    const s = Math.sqrt(1 - u * u);
+    starPositions[i * 3] = center.x + s * Math.cos(phi) * SKY_RADIUS;
+    starPositions[i * 3 + 1] = center.y + Math.abs(u) * SKY_RADIUS;
+    starPositions[i * 3 + 2] = center.z + s * Math.sin(phi) * SKY_RADIUS;
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  const starMat = new THREE.PointsMaterial({
+    color: 0xffffff, size: 1.6, sizeAttenuation: false,
+    transparent: true, opacity: 0, depthWrite: false, fog: false,
+  });
+  const stars = new THREE.Points(starGeo, starMat);
+  stars.renderOrder = -1; // behind everything else
+  scene.add(stars);
+
+  // ---------------------------------------------------------------- moon
+  const moonMat = new THREE.MeshBasicMaterial({
+    color: 0xe8eaf0, transparent: true, opacity: 0, fog: false, depthWrite: false,
+  });
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(MOON_RADIUS, 20, 14), moonMat);
+  moon.renderOrder = -1;
+  scene.add(moon);
+
+  function update(dt) {
+    t = (t + dt / CYCLE_SECONDS) % 1;
+    const angle = t * Math.PI * 2; // 0 = sunrise on the +x side
+
+    // Direction from the orbit centre to the sun.
+    dir.set(Math.cos(angle), Math.sin(angle), 0.25).normalize();
+    // smoothstep so dawn/dusk fade over a short band instead of snapping
+    const dayFactor = THREE.MathUtils.smoothstep(Math.sin(angle), -0.08, 0.3);
+    const nightFactor = 1 - dayFactor;
+
+    // One directional light serves as both sun and moon: at night it moves to
+    // the opposite side of the sky (moonlight, dimmer and bluish) so shadows
+    // keep working.
+    if (Math.sin(angle) < 0) dir.negate(); // light source flips to the moon
+    sun.position.copy(center).addScaledVector(dir, 70);
+    sun.color.lerpColors(MOON_COLOR, SUN_COLOR, dayFactor);
+    sun.intensity = 0.25 + dayFactor * 1.95;
+
+    hemi.color.lerpColors(NIGHT_HEMI_SKY, DAY_HEMI_SKY, dayFactor);
+    hemi.groundColor.lerpColors(NIGHT_HEMI_GROUND, DAY_HEMI_GROUND, dayFactor);
+    hemi.intensity = 0.18 + dayFactor * 1.02;
+
+    skyColor.lerpColors(NIGHT_SKY_C, DAY_SKY_C, dayFactor);
+    scene.background = skyColor; // scene.background is a Color instance below
+    if (dayFog) dayFog.color.copy(skyColor);
+
+    stars.material.opacity = nightFactor;
+    stars.visible = nightFactor > 0.01;
+    moon.position.copy(center).addScaledVector(dir, MOON_DISTANCE);
+    moon.material.opacity = nightFactor;
+    moon.visible = nightFactor > 0.01;
+  }
+
+  /** Current time as { hours, minutes }, where t=0 is 06:00 (sunrise). */
+  function getTime() {
+    const totalMinutes = (6 + t * 24) * 60;
+    return {
+      hours: Math.floor(totalMinutes / 60) % 24,
+      minutes: Math.floor(totalMinutes % 60),
+    };
+  }
+
+  // Apply immediately so the scene starts in daylight, not a black frame.
+  update(0);
+
+  return { update, getTime };
+}

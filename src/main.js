@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VoxelChunk } from './voxelChunk.js';
+import { createDayNight, DAY_SKY } from './skyCycle.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -27,7 +28,6 @@ const GRAVITY = 22;
 const STEP_HEIGHT = 1.05;    // can walk up steps up to this high
 const SPAWN = new THREE.Vector3(14.5, 0, 21.5); // x,z on the island; y found by raycast
 const LOOK_AT = new THREE.Vector3(23.5, 0, 3);  // spawn faces this point (the hut)
-const SKY = 0x87b5e0;
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -38,14 +38,15 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(SKY);
-scene.fog = new THREE.Fog(SKY, 40, 110);
+scene.background = new THREE.Color(DAY_SKY);
+scene.fog = new THREE.Fog(DAY_SKY, 40, 110);
 
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
 camera.position.set(SPAWN.x, 20, SPAWN.z);
 
 // ---------------------------------------------------------------- lights
-scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x6b5a3e, 1.2));
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6b5a3e, 1.2);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d6, 2.2);
 sun.position.set(30, 45, 20);
 sun.castShadow = true;
@@ -55,6 +56,9 @@ sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
 sun.target.position.set(16, 0, 16);
 scene.add(sun, sun.target);
+
+// Day/night cycle: sun/moon orbit, sky + fog colour, stars, moon disc.
+const dayNight = createDayNight({ scene, sun, hemi });
 
 // ---------------------------------------------------------------- worlds
 const worlds = { blender: new THREE.Group(), code: new THREE.Group() };
@@ -94,6 +98,7 @@ worlds.code.visible = false;
 const controls = new PointerLockControls(camera, renderer.domElement);
 const overlay = document.getElementById('overlay');
 const worldLabel = document.getElementById('world-label');
+const clockLabel = document.getElementById('clock');
 const fpsLabel = document.getElementById('fps');
 
 overlay.addEventListener('click', () => controls.lock());
@@ -238,9 +243,12 @@ let frames = 0, fpsTime = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   updatePlayer(dt);
+  dayNight.update(dt);
   renderer.render(scene, camera);
   frames++; fpsTime += dt;
   if (fpsTime >= 0.5) {
+    const { hours, minutes } = dayNight.getTime();
+    clockLabel.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
     fpsLabel.textContent = `${Math.round(frames / fpsTime)} fps`;
     frames = 0; fpsTime = 0;
   }
