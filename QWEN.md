@@ -38,6 +38,8 @@ modules, no framework, no TypeScript.
 
 This project lives at `C:\Users\jonlo\projects\voxel-starter` and Qwen Code, Node, npm, git, Vite,
 Blender and the headless browser all run on Windows (PowerShell). Do not use `wsl` or Linux paths.
+If your shell is bash/Linux (paths like /mnt/c or /home), stop and tell Jon to restart Qwen Code from the "AI Game Lab" desktop shortcut.
+Run npm as `npm.cmd` (plain `npm` hits the PowerShell execution policy), e.g. `npm.cmd run build`.
 Use PowerShell syntax (`;` not `&&` on older shells, backslash paths). Vite listens on 127.0.0.1 only.
 
 ## Tools you have and when to use them
@@ -67,3 +69,9 @@ images: say so instead of describing it. Make one small change at a time and ver
 - Make the code chunk editable: left click remove / right click place a block
   (raycast, use `hit.face.normal` to find the neighbouring cell), then `chunk.rebuild()`.
 - Add block breaking/placing sounds, a hotbar, day/night cycle.
+
+## Progress file (always)
+- At the start of every session, read progress.md before doing anything else.
+- Keep progress.md up to date as you go: after each step you finish, and before any long tool call, update it with the current goal, what is done, what is in progress, the next steps, and any decisions or gotchas.
+- Keep it short (under about 60 lines); replace stale lines rather than appending forever.
+- Context is limited, so prefer small screenshots and start a new session per feature; progress.md is how work carries over.

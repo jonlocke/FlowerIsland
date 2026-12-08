@@ -14,21 +14,21 @@ It shows **two ways of making a voxel world**, and you switch between them with 
 The Blender world: a 32x32 voxel island with grass, dirt and stone layers, a sand
 beach, water, four blocky trees and a little hut with a door and a window.
 
-Blender isn't installed on this PC yet, so the current `world.glb` was generated
+The current `world.glb` is generated
 by the Node script `scripts/make_world.mjs`, which builds the same scene. The
-Blender script `blender/make_world.py` is included for when you install Blender.
+Blender script `blender/make_world.py` builds the same scene in Blender (portable Blender 4.5 is at `C:\Users\jonlo\Apps\blender`).
 
 ## Start it
 
-In WSL (Ubuntu), from this folder:
+Double-click the **AI Game Lab** desktop shortcut: it loads qwen4, starts Vite on
+http://localhost:5173 and opens Qwen Code here. Or by hand, in Windows PowerShell:
 
-```bash
-npm install      # first time only
-npm run dev      # starts the dev server on http://localhost:5173
+```powershell
+npm.cmd install      # first time only
+npm.cmd run dev      # dev server on http://127.0.0.1:5173
 ```
 
-Then open **http://localhost:5173** in Chrome or Edge on Windows. WSL forwards
-localhost automatically.
+Then open **http://localhost:5173** in Chrome or Edge.
 
 Production build check: `npm run build` (output in `dist/`).
 
@@ -50,14 +50,14 @@ You automatically step up 1-block ledges.
 
 ### Regenerate with a script
 
-```bash
-npm run world    # rebuilds public/models/world.glb with scripts/make_world.mjs (no Blender needed)
+```powershell
+npm.cmd run world    # rebuilds public/models/world.glb with scripts/make_world.mjs (no Blender needed)
 ```
 
-If Blender is installed (Windows or WSL), the same scene can be built by Blender:
+The same scene can be built by Blender:
 
 ```powershell
-& "C:\Program Files\Blender Foundation\Blender 4.x\blender.exe" -b --python blender\make_world.py
+& "C:\Users\jonlo\Apps\blender\blender.exe" -b --python blender\make_world.py
 ```
 
 Both scripts are commented: where the trees and hut go, the colours, and the
@@ -77,11 +77,10 @@ Keep 1 voxel = 1 unit and Y-up (Blender's glTF exporter handles Z-up -> Y-up).
 
 ## Use Qwen Code on it
 
-From this folder in WSL:
+Use the **AI Game Lab** desktop shortcut, or from this folder in Windows PowerShell:
 
-```bash
-qwen            # uses Tess (Qwen3-Coder)
-qwen -m qwen4   # uses qwen4 (load qwen4 on the router first)
+```powershell
+qwen -m qwen4 --yolo
 ```
 
 `QWEN.md` gives Qwen Code the project layout and conventions.
@@ -90,7 +89,7 @@ qwen -m qwen4   # uses qwen4 (load qwen4 on the router first)
 
 ```
 index.html              page, start overlay, HUD
-vite.config.js          dev server on 0.0.0.0:5173
+vite.config.js          dev server on 127.0.0.1:5173
 src/main.js             renderer, lights, shadows, loading world.glb, walk controls, physics
 src/voxelChunk.js       code-generated voxel chunk (3D array -> InstancedMesh)
 src/style.css           overlay / HUD styles
