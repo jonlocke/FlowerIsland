@@ -76,6 +76,54 @@ const isLand = (x, z) => x >= 0 && z >= 0 && x < SIZE && z < SIZE && top[x][z] !
 const nearSea = (x, z) =>
   !isLand(x - 1, z) || !isLand(x + 1, z) || !isLand(x, z - 1) || !isLand(x, z + 1);
 
+// Find a shoreline for the market stall + jetty: scan outward from the island
+// centre, then slide along the coast until the stall footprint (3 wide x 2
+// deep, inland) fits on land with jetty room over the water. Deterministic.
+const TREE_COLS = [[8, 9], [11, 22], [24, 22], [6, 17]];
+const JETTY_LEN = 6;
+function findShore() {
+  const c = SIZE / 2 - 0.5;
+  for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    const tx = -dz, tz = dx; // tangent direction along the coast
+    for (let step = 0; step < SIZE; step++) {
+      const sx = Math.round(c + dx * step), sz = Math.round(c + dz * step);
+      if (!isLand(sx, sz) || isLand(sx + dx, sz + dz)) continue; // need land->sea
+      for (const off of [0, 2, -2, 4, -4, 6, -6]) {
+        const bx = sx + tx * off, bz = sz + tz * off;
+        if (!isLand(bx, bz)) continue;
+        // Stall footprint: front row j=1 (sea side), back row j=2, k=-1..1.
+        let fits = true, f = 0;
+        for (let j = 1; j <= 2 && fits; j++)
+          for (let k = -1; k <= 1; k++) {
+            const x = bx - dx * j + tx * k, z = bz - dz * j + tz * k;
+            if (!isLand(x, z)) { fits = false; break; }
+            if (x >= HUT.x0 - 1 && x <= HUT.x0 + HUT.w && z >= HUT.z0 - 1 && z <= HUT.z0 + HUT.d) { fits = false; break; }
+            if (TREE_COLS.some(([tx2, tz2]) => Math.abs(x - tx2) <= 2 && Math.abs(z - tz2) <= 2)) { fits = false; break; }
+            f = Math.max(f, top[x][z]);
+          }
+        if (!fits) continue;
+        // Jetty must reach the water from (bx, bz) with a few planks.
+        let len = 0;
+        for (let i = 1; i <= JETTY_LEN; i++) {
+          const x = bx + dx * i, z = bz + dz * i;
+          if (!(x >= 0 && z >= 0 && x < SIZE && z < SIZE && top[x][z] === null)) break;
+          len = i;
+        }
+        if (len < 4) continue;
+        // Flatten the stall footprint so it sits level (like the hut).
+        for (let j = 1; j <= 2; j++)
+          for (let k = -1; k <= 1; k++) {
+            const x = bx - dx * j + tx * k, z = bz - dz * j + tz * k;
+            top[x][z] = f;
+          }
+        return { sx: bx, sz: bz, dx, dz, f, len };
+      }
+    }
+  }
+  return null;
+}
+const shore = findShore();
+
 // Fill terrain columns + sea.
 for (let x = 0; x < SIZE; x++) {
   for (let z = 0; z < SIZE; z++) {
@@ -140,6 +188,36 @@ for (const [x, z] of [[8, 9], [11, 22], [24, 22], [6, 17]]) tree(x, z);
   for (let step = 0; step < 3; step++) {
     for (let x = x0 - 1 + step; x <= x0 + w - step; x++)
       for (let z = z0 - 1 + step; z <= z0 + d - step; z++) set(x, roofBase + step, z, 'roof');
+  }
+}
+
+// ---------------------------------------------------------------- jetty + stall
+{
+  if (!shore) {
+    console.warn('no shoreline found - stall/jetty skipped');
+  } else {
+    const { sx, sz, dx, dz, f, len } = shore;
+    const tx = -dz, tz = dx;
+    // Jetty: plank deck at y = SEA_TOP (walk surface y = 3, just above the
+    // water surface) on wood posts standing in the water.
+    for (let i = 1; i <= len; i++) {
+      const x = sx + dx * i, z = sz + dz * i;
+      set(x, SEA_TOP, z, 'planks');
+      if (i % 2 === 1 || i === len) { set(x, 0, z, 'wood'); set(x, 1, z, 'wood'); }
+    }
+    // Stall: counter row first (sea-facing), then corner posts over it, then
+    // a striped roof (alternating roof/planks) with a seaward overhang.
+    const y0 = f + 1; // first block above the flattened ground
+    for (const k of [-1, 0, 1]) set(sx - dx + tx * k, y0, sz - dz + tz * k, 'planks');
+    for (const j of [1, 2]) for (const k of [-1, 1]) {
+      const x = sx - dx * j + tx * k, z = sz - dz * j + tz * k;
+      for (let y = y0; y <= y0 + 2; y++) set(x, y, z, 'wood');
+    }
+    for (let j = 0; j <= 2; j++)
+      for (let k = -1; k <= 1; k++) {
+        const x = sx - dx * j + tx * k, z = sz - dz * j + tz * k;
+        set(x, y0 + 3, z, (j + k) % 2 === 0 ? 'roof' : 'planks');
+      }
   }
 }
 
@@ -250,6 +328,17 @@ const bh = Buffer.alloc(8); bh.writeUInt32LE(binPadded.length, 0); bh.writeUInt3
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, Buffer.concat([header, jh, json, bh, binPadded]));
 
+// Sidecar so the runtime (src/main.js) knows where the stall/jetty are without
+// hardcoding generator output.
+const worldInfo = shore
+  ? {
+      stall: { x: shore.sx - shore.dx * 1.5, y: shore.f, z: shore.sz - shore.dz * 1.5 },
+      jetty: { x: shore.sx + shore.dx * shore.len, y: SEA_TOP + 1, z: shore.sz + shore.dz * shore.len },
+    }
+  : { stall: null, jetty: null };
+writeFileSync(resolve(dirname(OUT), 'world-info.json'), JSON.stringify(worldInfo, null, 2) + '\n');
+
 const landCols = top.flat().filter((t) => t !== null).length;
 console.log(`voxels: ${voxels.size}, exposed faces: ${faceCount}, meshes: ${meshes.length}, land columns: ${landCols}, hut floor y=${hutFloor}`);
+if (shore) console.log(`shore: (${shore.sx},${shore.sz}) dir +${shore.dx},${shore.dz} stall floor y=${shore.f} jetty len=${shore.len}`);
 console.log(`wrote ${OUT} (${12 + 8 + json.length + 8 + binPadded.length} bytes)`);

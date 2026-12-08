@@ -5,10 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Changed
-- Daytime sky recoloured to a warm orange (`DAY_SKY` 0xff9f6b in `src/skyCycle.js`).
-
 ### Added
+- Flowers on the island: red, yellow and blue blooms scattered on the grass
+  at runtime (`src/flowers.js`, Blender world only). Walk up to one and press
+  E to pick it; press B to craft 5 loose flowers of one colour into a bundle;
+  press E at the seaside stall (within 3 blocks) to sell — bundles fetch 12
+  coins, loose flowers 4 each. HUD shows inventory, coins and contextual
+  hints (`index.html`, `src/style.css`, `src/main.js`).
+- Market stall and jetty by the sea in both world generators, with their
+  positions written to `public/models/world-info.json` so the runtime never
+  hardcodes generator output.
 - Day/night cycle (`src/skyCycle.js`): the sun orbits the island over a
   120-second day (`CYCLE_SECONDS`), with soft dawn/dusk fades.
 - Night sky: stars (`THREE.Points`, fog-exempt) and a moon disc fade in after
@@ -16,6 +22,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   working at night. Sky background and fog colour blend between day and night.
 - In-game clock in the HUD (`index.html`, `src/main.js`); t = 0 is 06:00
   (sunrise), the world starts mid-morning.
+
+### Changed
+- World generators (`scripts/make_world.mjs`, `blender/make_world.py`):
+  dynamic shoreline search, plank jetty on wood posts over the water, and a
+  striped-roof market stall on flattened ground. The Python version's logic
+  was verified to find the same shore as the Node one; a full headless Blender
+  run of `make_world.py` is still untested.
+- Daytime sky recoloured to a warm orange (`DAY_SKY` 0xff9f6b in `src/skyCycle.js`).
 
 ## [0.1.0] - Initial commit
 

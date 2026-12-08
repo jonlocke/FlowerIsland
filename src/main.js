@@ -17,6 +17,7 @@ import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockCont
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VoxelChunk } from './voxelChunk.js';
 import { createDayNight, DAY_SKY } from './skyCycle.js';
+import { createFlowers } from './flowers.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -76,12 +77,26 @@ function prepareMeshes(root) {
   });
 }
 
+// Flowers: runtime objects scattered on the island grass, outside worlds.blender
+// so physics raycasts never hit them. Sold at the stall (position from the
+// generator's world-info.json sidecar).
+const flowers = createFlowers();
+scene.add(flowers.group);
+let stallPos = null;
+fetch('/models/world-info.json')
+  .then((r) => (r.ok ? r.json() : null))
+  .then((info) => {
+    if (info && info.stall) stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
+  })
+  .catch(() => {}); // graceful: selling just won't be available
+
 const loader = new GLTFLoader();
 loader.load(
   '/models/world.glb',
   (gltf) => {
     prepareMeshes(gltf.scene);
     worlds.blender.add(gltf.scene);
+    flowers.populate(gltf.scene);
     respawn();
   },
   undefined,
@@ -100,15 +115,53 @@ const overlay = document.getElementById('overlay');
 const worldLabel = document.getElementById('world-label');
 const clockLabel = document.getElementById('clock');
 const fpsLabel = document.getElementById('fps');
+const inventoryLabel = document.getElementById('inventory');
+const messageLabel = document.getElementById('message');
+const hintLabel = document.getElementById('hint');
 
 overlay.addEventListener('click', () => controls.lock());
 controls.addEventListener('lock', () => overlay.classList.add('hidden'));
 controls.addEventListener('unlock', () => overlay.classList.remove('hidden'));
 
+// ---------------------------------------------------------------- flowers UI
+const SELL_RANGE = 3; // how close to the stall counts as "at the stall"
+let messageTimer = 0;
+
+function showMessage(text, seconds = 2.5) {
+  messageLabel.textContent = text;
+  messageTimer = seconds;
+}
+
+function nearStall() {
+  return activeWorld === 'blender' && stallPos !== null &&
+    Math.hypot(camera.position.x - stallPos.x, camera.position.z - stallPos.z) < SELL_RANGE;
+}
+
+function tryInteract() {
+  if (nearStall()) {
+    const sold = flowers.sellAtStall();
+    if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return; }
+    showMessage(sold.kind === 'bundle'
+      ? `Sold a bundle for ${sold.coins} coins!`
+      : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
+    return;
+  }
+  const color = flowers.pick(camera);
+  if (color) showMessage(`Picked a ${color} flower`);
+}
+
+function tryCraft() {
+  if (flowers.craftBundle()) showMessage('Crafted a flower bundle!');
+  else showMessage('Bundle needs 1 red + 1 yellow + 1 blue flower');
+}
+
 const keys = new Set();
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
-  if (e.code === 'KeyC' && !e.repeat) toggleWorld();
+  if (e.repeat) { keys.add(e.code); return; }
+  if (e.code === 'KeyC') toggleWorld();
+  if (e.code === 'KeyE') tryInteract();
+  if (e.code === 'KeyB') tryCraft();
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -124,6 +177,7 @@ function toggleWorld() {
   activeWorld = activeWorld === 'blender' ? 'code' : 'blender';
   worlds.blender.visible = activeWorld === 'blender';
   worlds.code.visible = activeWorld === 'code';
+  flowers.setVisible(activeWorld === 'blender');
   worldLabel.textContent = activeWorld === 'blender'
     ? 'World: Blender export (world.glb)'
     : 'World: code-generated chunk (voxelChunk.js)';
@@ -240,10 +294,31 @@ function updatePlayer(dt) {
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
+let lastInvText = '';
+
+function updateHud(dt) {
+  const inv = flowers.inventory;
+  const text = `R:${inv.red}  Y:${inv.yellow}  B:${inv.blue}   Bundles: ${inv.bundles}   Coins: ${inv.coins}`;
+  if (text !== lastInvText) { inventoryLabel.textContent = text; lastInvText = text; }
+
+  if (messageTimer > 0) {
+    messageTimer -= dt;
+    if (messageTimer <= 0) messageLabel.textContent = '';
+  }
+
+  let hint = '';
+  if (activeWorld === 'blender') {
+    if (nearStall()) hint = 'E - sell at the stall';
+    else if (flowers.aimFlower(camera)) hint = 'E - pick flower';
+  }
+  hintLabel.textContent = hint;
+}
+
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   updatePlayer(dt);
   dayNight.update(dt);
+  updateHud(dt);
   renderer.render(scene, camera);
   frames++; fpsTime += dt;
   if (fpsTime >= 0.5) {
