@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Voxel Starter</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="overlay">
+      <div class="panel">
+        <h1>Voxel Starter</h1>
+        <p class="big">Click to play</p>
+        <ul>
+          <li><b>Mouse</b> look around</li>
+          <li><b>W A S D</b> walk</li>
+          <li><b>Space</b> jump</li>
+          <li><b>Shift</b> walk faster</li>
+          <li><b>C</b> switch Blender world / code-generated chunk</li>
+          <li><b>Esc</b> release the mouse</li>
+        </ul>
+      </div>
+    </div>
+    <div id="hud">
+      <span id="world-label">World: Blender export (world.glb)</span>
+      <span id="fps"></span>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

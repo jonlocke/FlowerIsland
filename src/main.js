@@ -1,0 +1,247 @@
+// Voxel Starter - three.js first-person walk-around.
+//
+// Two worlds, switched with the C key:
+//   1. public/models/world.glb  - a voxel island modelled as cubes and merged
+//      per material (made by blender/make_world.py in Blender, or by
+//      scripts/make_world.mjs when Blender isn't installed). Fixed scenery.
+//   2. src/voxelChunk.js        - a chunk generated in code from a 3D array,
+//      drawn with InstancedMesh. This is the one you can make editable.
+//
+// Player: PointerLockControls for mouse look, WASD to walk, Space to jump.
+// Gravity pulls the player down; a ray cast straight down from the feet finds
+// the ground (works on both worlds). Sideways movement is blocked by rays at
+// knee and chest height, with a small automatic step-up for 1-block steps.
+
+import * as THREE from 'three';
+import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { VoxelChunk } from './voxelChunk.js';
+
+// ---------------------------------------------------------------- settings
+const EYE_HEIGHT = 1.7;      // camera height above the feet
+const PLAYER_RADIUS = 0.3;
+const WALK_SPEED = 5;        // units (blocks) per second
+const RUN_SPEED = 9;
+const JUMP_SPEED = 7.5;
+const GRAVITY = 22;
+const STEP_HEIGHT = 1.05;    // can walk up steps up to this high
+const SPAWN = new THREE.Vector3(14.5, 0, 21.5); // x,z on the island; y found by raycast
+const LOOK_AT = new THREE.Vector3(23.5, 0, 3);  // spawn faces this point (the hut)
+const SKY = 0x87b5e0;
+
+// ---------------------------------------------------------------- renderer
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // cap for FPS on big screens
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 40, 110);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
+camera.position.set(SPAWN.x, 20, SPAWN.z);
+
+// ---------------------------------------------------------------- lights
+scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x6b5a3e, 1.2));
+const sun = new THREE.DirectionalLight(0xfff2d6, 2.2);
+sun.position.set(30, 45, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.02;
+sun.target.position.set(16, 0, 16);
+scene.add(sun, sun.target);
+
+// ---------------------------------------------------------------- worlds
+const worlds = { blender: new THREE.Group(), code: new THREE.Group() };
+worlds.blender.name = 'blender-world';
+worlds.code.name = 'code-chunk-world';
+scene.add(worlds.blender, worlds.code);
+let activeWorld = 'blender';
+
+function prepareMeshes(root) {
+  root.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+}
+
+const loader = new GLTFLoader();
+loader.load(
+  '/models/world.glb',
+  (gltf) => {
+    prepareMeshes(gltf.scene);
+    worlds.blender.add(gltf.scene);
+    respawn();
+  },
+  undefined,
+  (err) => console.error('Could not load /models/world.glb', err),
+);
+
+// Code-generated chunk (same 0..32 footprint as the island).
+const chunk = new VoxelChunk(32, 16, 32).generate();
+chunk.digHole(20, 16, 1, 2); // shows the array is editable: a small hole
+worlds.code.add(chunk.rebuild());
+worlds.code.visible = false;
+
+// ---------------------------------------------------------------- controls
+const controls = new PointerLockControls(camera, renderer.domElement);
+const overlay = document.getElementById('overlay');
+const worldLabel = document.getElementById('world-label');
+const fpsLabel = document.getElementById('fps');
+
+overlay.addEventListener('click', () => controls.lock());
+controls.addEventListener('lock', () => overlay.classList.add('hidden'));
+controls.addEventListener('unlock', () => overlay.classList.remove('hidden'));
+
+const keys = new Set();
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') e.preventDefault();
+  if (e.code === 'KeyC' && !e.repeat) toggleWorld();
+  keys.add(e.code);
+});
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function toggleWorld() {
+  activeWorld = activeWorld === 'blender' ? 'code' : 'blender';
+  worlds.blender.visible = activeWorld === 'blender';
+  worlds.code.visible = activeWorld === 'code';
+  worldLabel.textContent = activeWorld === 'blender'
+    ? 'World: Blender export (world.glb)'
+    : 'World: code-generated chunk (voxelChunk.js)';
+  respawn();
+}
+
+// ---------------------------------------------------------------- physics
+const velocity = new THREE.Vector3();
+let onGround = false;
+const ray = new THREE.Raycaster();
+const DOWN = new THREE.Vector3(0, -1, 0);
+
+function activeRoot() { return worlds[activeWorld]; }
+
+/** Highest surface below (or slightly above) `fromY` at x,z, or null. */
+function groundBelow(x, z, fromY, maxDist = 200) {
+  ray.set(new THREE.Vector3(x, fromY, z), DOWN);
+  ray.far = maxDist;
+  const hits = ray.intersectObject(activeRoot(), true);
+  return hits.length ? hits[0].point.y : null;
+}
+
+function respawn() {
+  const g = groundBelow(SPAWN.x, SPAWN.z, 100);
+  camera.position.set(SPAWN.x, (g ?? 0) + EYE_HEIGHT, SPAWN.z);
+  camera.lookAt(LOOK_AT.x, camera.position.y - 1.0, LOOK_AT.z);
+  velocity.set(0, 0, 0);
+}
+
+/**
+ * Would the player body hit something moving along horizontal unit vector dir?
+ * Casts rays at knee, waist and head height, from the centre and from both
+ * sides of the body (PLAYER_RADIUS), so you can't slip past wall edges/corners.
+ */
+const SIDE_OFFSETS = [0, -PLAYER_RADIUS * 0.8, PLAYER_RADIUS * 0.8];
+const sideOrigin = new THREE.Vector3();
+function blocked(pos, dir, dist) {
+  const feet = pos.y - EYE_HEIGHT;
+  const perpX = -dir.z, perpZ = dir.x;
+  for (const off of SIDE_OFFSETS) {
+    for (const h of [0.35, 0.95, 1.6]) {
+      sideOrigin.set(pos.x + perpX * off, feet + h, pos.z + perpZ * off);
+      ray.set(sideOrigin, dir);
+      ray.far = dist + PLAYER_RADIUS;
+      if (ray.intersectObject(activeRoot(), true).length) return true;
+    }
+  }
+  return false;
+}
+
+const sideDirs = [new THREE.Vector3()];
+const forward = new THREE.Vector3();
+const right = new THREE.Vector3();
+function updatePlayer(dt) {
+  // input direction in the camera's horizontal plane
+  const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
+  const r = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+  camera.getWorldDirection(forward); forward.y = 0; forward.normalize();
+  right.crossVectors(forward, camera.up).normalize();
+  const move = new THREE.Vector3().addScaledVector(forward, f).addScaledVector(right, r);
+  if (move.lengthSq() > 0) move.normalize();
+  const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN_SPEED : WALK_SPEED;
+
+  // horizontal movement one axis at a time (lets you slide along walls)
+  for (const axis of ['x', 'z']) {
+    const delta = move[axis] * speed * dt;
+    if (delta === 0) continue;
+    sideDirs[0].set(axis === 'x' ? Math.sign(delta) : 0, 0, axis === 'z' ? Math.sign(delta) : 0);
+    const dir = sideDirs[0];
+    if (!blocked(camera.position, dir, Math.abs(delta))) {
+      camera.position[axis] += delta;
+      continue;
+    }
+
+    // blocked: try stepping up onto a 1-block ledge
+    if (onGround) {
+      const stepped = camera.position.clone();
+      stepped.y += STEP_HEIGHT;
+      // reach far enough forward to land on top of the ledge (past the body radius)
+      const reach = Math.max(Math.abs(delta), PLAYER_RADIUS + 0.1);
+      if (!blocked(stepped, dir, reach)) {
+        stepped.addScaledVector(dir, reach);
+        const g = groundBelow(stepped.x, stepped.z, stepped.y - EYE_HEIGHT + 0.1, STEP_HEIGHT + 0.2);
+        const rise = g === null ? Infinity : g - (camera.position.y - EYE_HEIGHT);
+        if (rise > 0.01 && rise <= STEP_HEIGHT) {
+          camera.position.copy(stepped);
+          camera.position.y = g + EYE_HEIGHT;
+        }
+      }
+    }
+  }
+
+  // jump + gravity
+  if (keys.has('Space') && onGround) { velocity.y = JUMP_SPEED; onGround = false; }
+  velocity.y -= GRAVITY * dt;
+  camera.position.y += velocity.y * dt;
+
+  // ground collision: cast down from just above the feet
+  const feet = camera.position.y - EYE_HEIGHT;
+  // start the ray STEP_HEIGHT above the feet so fast falls can't tunnel through a block
+  const g = groundBelow(camera.position.x, camera.position.z, feet + STEP_HEIGHT, 60);
+  if (g !== null && feet <= g + 0.001 && velocity.y <= 0) {
+    camera.position.y = g + EYE_HEIGHT;
+    velocity.y = 0;
+    onGround = true;
+  } else {
+    onGround = false;
+  }
+
+  // fell off the world
+  if (camera.position.y < -30) respawn();
+}
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+let frames = 0, fpsTime = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
+  updatePlayer(dt);
+  renderer.render(scene, camera);
+  frames++; fpsTime += dt;
+  if (fpsTime >= 0.5) {
+    fpsLabel.textContent = `${Math.round(frames / fpsTime)} fps`;
+    frames = 0; fpsTime = 0;
+  }
+});
