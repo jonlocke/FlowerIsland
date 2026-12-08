@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 
-export const DAY_SKY = 0x87b5e0;
+export const DAY_SKY = 0xff9f6b;
 export const NIGHT_SKY = 0x070b1e;
 export const CYCLE_SECONDS = 120; // one full day + night, in real seconds
 

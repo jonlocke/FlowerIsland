@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+- Daytime sky recoloured to a warm orange (`DAY_SKY` 0xff9f6b in `src/skyCycle.js`).
+
 ### Added
 - Day/night cycle (`src/skyCycle.js`): the sun orbits the island over a
   120-second day (`CYCLE_SECONDS`), with soft dawn/dusk fades.
