@@ -102,3 +102,15 @@ summary section below, then stop.
   resets to SPAWN); hide #overlay via classList.add('hidden') for clean shots.
 - Third-person camera yaw comes from PointerLock mouse look; movement stays
   camera-relative in both modes.
+
+## Final summary (run complete, 2026-12-09b)
+
+All 13 items of Features-and-fixes.md are implemented on
+`tess/fixes-features-20261209`, each its own commit: 13 first (a1bb1c9),
+then 6-12 (baa473b, f9bdcea, c137ee4, 6b9f226, 34fa5d0, 42dcbf5, a5dda37);
+items 1-5 were committed in earlier sessions (fe48da1..a87ea57). Every item
+followed the loop: code -> Playwright test against
+http://127.0.0.1:5173/?debug=1 via `window.__game` hooks -> `npm.cmd run
+build` -> CHANGELOG line -> commit. Final build passes; working tree clean
+apart from untracked Features-and-fixes.md (never edited or committed, per
+brief). Branch not pushed; master untouched.
