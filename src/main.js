@@ -75,6 +75,13 @@ scene.add(sun, sun.target);
 // Day/night cycle: sun/moon orbit, sky + fog colour, stars, moon disc.
 const dayNight = createDayNight({ scene, sun, hemi });
 
+// Item 12: at dawn the picked flowers grow back at their old spawn points, so
+// the 500-credit goal stays reachable no matter how many days have passed.
+dayNight.onDawn(() => {
+  const grown = flowers.respawn();
+  if (grown > 0) showMessage(`Dawn: ${grown} flowers grew back`, 4);
+});
+
 // ---------------------------------------------------------------- worlds
 const worlds = { blender: new THREE.Group(), code: new THREE.Group() };
 worlds.blender.name = 'blender-world';
@@ -880,6 +887,8 @@ window.__game = {
   pounce: tryPounce,
   setView: setThirdPerson,
   setHours: (h) => dayNight.setHours(h),
+  respawnFlowers: () => flowers.respawn(),
+  sellAll,
   teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
   lookAt: (x, y, z) => camera.lookAt(x, y, z),
   interact: tryInteract,

@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Flowers regrow at dawn (`src/flowers.js`, `src/skyCycle.js`,
+  `src/main.js`): `populate()` remembers every flower's spawn point, and a
+  new `onDawn` callback on the day/night cycle (fired when the clock wraps
+  past 06:00, and when `setHours` jumps forward past dawn, e.g. sleeping)
+  calls `flowers.respawn()`, which regrows picked flowers at free spawn
+  points only - never stacking, capped at 42. The flower supply is no longer
+  finite, so the 500-credit first goal and the 250-coin fishing rod are
+  reachable over a few in-game days (~168 coins per day).
 - Background music (`src/audio.js`, `src/main.js`): a gentle, quiet looping
   melody synthesised with Web Audio - a soft pentatonic line (triangle voice
   over a sub-octave sine) scheduled a little ahead of time so it never

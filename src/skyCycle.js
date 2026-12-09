@@ -34,6 +34,11 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
   let t = 0.3; // start mid-morning
   let night = 0; // 0 = full day, 1 = full night; gameplay reads it via isDark
   const dayFog = scene.fog;
+  // Item 12: dawn callbacks (flower regrowth). Fired whenever the clock
+  // wraps past t=1 -> t=0, whether that happens naturally or via setHours().
+  const dawnCbs = [];
+  function onDawn(cb) { dawnCbs.push(cb); }
+  function fireDawn() { for (const cb of dawnCbs) cb(); }
 
   // Sun/moon travel a tilted circle so they're not directly overhead at noon.
   const dir = new THREE.Vector3();
@@ -69,7 +74,9 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
   scene.add(moon);
 
   function update(dt) {
+    const prevT = t;
     t = (t + dt / CYCLE_SECONDS) % 1;
+    if (t < prevT) fireDawn(); // wrapped past 06:00 = dawn
     const angle = t * Math.PI * 2; // 0 = sunrise on the +x side
 
     // Direction from the orbit centre to the sun.
@@ -116,12 +123,14 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
 
   /** Test hook: jump the clock to `hours` (t = 0 is 06:00, sunrise). */
   function setHours(hours) {
+    const oldT = t;
     t = ((((hours - 6) / 24) % 1) + 1) % 1;
     update(0);
+    if (t < oldT) fireDawn(); // jumped forward past dawn (sleep, or a test hook)
   }
 
   /** True once the sky is properly dark (the cat can sleep then). */
   function isDarkNow() { return night > 0.5; }
 
-  return { update, getTime, setHours, isDarkNow };
+  return { update, getTime, setHours, isDarkNow, onDawn };
 }
