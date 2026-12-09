@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Bed, food and drink in the hut (`src/house.js`, `src/main.js`,
+  `src/skyCycle.js`, `index.html`, `src/style.css`): a boxy bed in the
+  back-left cell (E sleeps until morning, but only while the sky is dark),
+  a fish bowl and a water bowl in the feeding corner. Two new HUD chips show
+  hunger / thirst meter bars that drain slowly and refill by eating, drinking
+  or a night's sleep, with a one-off warning when they run low. The old
+  per-furniture proximity checks were replaced by one nearest-wins
+  `computeSpot()` covering all five hut interactions.
 - Hut crafting table (`src/house.js`, `src/main.js`): a runtime-placed wooden
   table in the hut's front-left cell. Press E beside it to craft a flower
   bundle with the same rule as the B key (1 red + 1 yellow + 1 blue); a

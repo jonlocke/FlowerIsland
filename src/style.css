@@ -33,6 +33,13 @@ canvas { display: block; }
 .chip .icon { width: 20px; height: 20px; display: block; }
 .chip .num { font-weight: 700; }
 .chip .sub { opacity: 0.8; font-size: 12px; }
+.chip .meter {
+  width: 52px; height: 8px; border-radius: 4px; overflow: hidden;
+  background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.chip .meter-fill { height: 100%; width: 75%; background: #7ec850; transition: width 0.3s; }
+.chip .meter-fill.low { background: #e0a33c; }
+.chip .meter-fill.crit { background: #d84f4f; }
 
 #message {
   position: fixed; top: 72px; left: 12px; color: #ffe9a8; z-index: 5;

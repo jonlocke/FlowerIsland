@@ -32,6 +32,7 @@ const MOON_RADIUS = 9;
 export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16, 0, 16) }) {
   // t in [0,1): 0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight.
   let t = 0.3; // start mid-morning
+  let night = 0; // 0 = full day, 1 = full night; gameplay reads it via isDark
   const dayFog = scene.fog;
 
   // Sun/moon travel a tilted circle so they're not directly overhead at noon.
@@ -76,6 +77,7 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
     // smoothstep so dawn/dusk fade over a short band instead of snapping
     const dayFactor = THREE.MathUtils.smoothstep(Math.sin(angle), -0.08, 0.3);
     const nightFactor = 1 - dayFactor;
+    night = nightFactor;
 
     // One directional light serves as both sun and moon: at night it moves to
     // the opposite side of the sky (moonlight, dimmer and bluish) so shadows
@@ -118,5 +120,8 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
     update(0);
   }
 
-  return { update, getTime, setHours };
+  /** True once the sky is properly dark (the cat can sleep then). */
+  function isDarkNow() { return night > 0.5; }
+
+  return { update, getTime, setHours, isDarkNow };
 }

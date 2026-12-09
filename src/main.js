@@ -227,21 +227,82 @@ function withdrawAll() {
   savings = 0;
 }
 
-function atSafe() {
-  return activeWorld === 'blender' && house.nearSafe(player);
+// ---------------------------------------------------------------- hut spots
+// The hut holds several interactions (safe, table, bed, food, water). The
+// nearest one within range wins, so overlapping reach zones stay unambiguous.
+const HUT_SPOTS = [
+  { id: 'safe', range: 1.5 },
+  { id: 'table', range: 1.5 },
+  { id: 'bed', range: 1.5 },
+  { id: 'food', range: 0.9 },
+  { id: 'water', range: 0.9 },
+];
+const HUT_POS = {
+  safe: () => house.safePos, table: () => house.tablePos, bed: () => house.bedPos,
+  food: () => house.foodPos, water: () => house.waterPos,
+};
+const SPOT_HINTS = {
+  safe: 'E - use the safe',
+  table: 'E - craft a bundle at the table',
+  bed: 'E - sleep until morning (only when dark)',
+  food: 'E - eat the fish',
+  water: 'E - drink from the bowl',
+};
+
+function computeSpot() {
+  if (activeWorld !== 'blender' || !house.placed) return null;
+  let best = null;
+  for (const s of HUT_SPOTS) {
+    const p = HUT_POS[s.id]();
+    const d = Math.hypot(player.x - p.x, player.z - p.z);
+    if (d < s.range && (!best || d < best.dist)) best = { id: s.id, dist: d };
+  }
+  return best;
 }
 
-function atTable() {
-  return activeWorld === 'blender' && house.nearTable(player);
+// ---------------------------------------------------------------- bed, food, drink
+// Hunger and thirst are gentle meters (0..1, no death): they drain slowly and
+// refill at the hut's food / water bowls; a night's sleep refreshes a little.
+let hunger = 0.75;
+let thirst = 0.75;
+const HUNGER_DECAY = 1 / 360; // full -> empty in ~6 minutes of play
+const THIRST_DECAY = 1 / 300;
+const hungerBarEl = document.getElementById('hunger-bar');
+const thirstBarEl = document.getElementById('thirst-bar');
+let hungryWarned = false;
+let thirstyWarned = false;
+
+function trySleep() {
+  if (!dayNight.isDarkNow()) {
+    showMessage('Still too light to sleep - the cat naps only at night');
+    return;
+  }
+  dayNight.setHours(7);
+  hunger = Math.min(1, hunger + 0.25);
+  thirst = Math.min(1, thirst + 0.25);
+  showMessage('The cat curls up and sleeps until morning');
+}
+
+function tryEat() {
+  if (hunger > 0.99) { showMessage('The cat is too full to eat'); return; }
+  hunger = Math.min(1, hunger + 0.5);
+  showMessage('The cat eats the fish');
+}
+
+function tryDrink() {
+  if (thirst > 0.99) { showMessage('The cat is not thirsty'); return; }
+  thirst = Math.min(1, thirst + 0.5);
+  showMessage('The cat drinks from the bowl');
 }
 
 function tryInteract() {
-  if (atSafe()) {
-    setSafeOpen(true);
-    return;
-  }
-  if (atTable()) {
-    tryCraft(); // same bundle rule as the B key
+  const spot = computeSpot();
+  if (spot) {
+    if (spot.id === 'safe') setSafeOpen(true);
+    else if (spot.id === 'table') tryCraft(); // same bundle rule as the B key
+    else if (spot.id === 'bed') trySleep();
+    else if (spot.id === 'food') tryEat();
+    else tryDrink();
     return;
   }
   if (nearStall()) {
@@ -505,7 +566,8 @@ window.__game = {
   camera, scene, player, playerCat, stallCat, flowers, house,
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
-    catYaw, camOrbitYaw,
+    catYaw, camOrbitYaw, hunger, thirst, hours: dayNight.getTime().hours,
+    spot: computeSpot(),
   }),
   setView: setThirdPerson,
   setHours: (h) => dayNight.setHours(h),
@@ -525,6 +587,17 @@ function setLabel(el, text) {
   if (el.__last !== text) { el.__last = text; el.textContent = text; }
 }
 
+/** Repaint a meter bar only when the whole-percent value changed. */
+function updateMeter(bar, v) {
+  const pct = Math.round(v * 100);
+  if (bar.__last !== pct) {
+    bar.__last = pct;
+    bar.style.width = `${pct}%`;
+    bar.classList.toggle('low', pct <= 50 && pct > 20);
+    bar.classList.toggle('crit', pct <= 20);
+  }
+}
+
 function updateHud(dt) {
   const inv = flowers.inventory;
   setLabel(flowerCountEl, String(inv.red + inv.yellow + inv.blue));
@@ -535,7 +608,24 @@ function updateHud(dt) {
   if (backpackChip.__lastTip !== tip) { backpackChip.__lastTip = tip; backpackChip.title = tip; }
 
   // walking away from the safe closes the panel
-  if (safeOpen && !atSafe()) setSafeOpen(false);
+  const spot = computeSpot();
+  if (safeOpen && (!spot || spot.id !== 'safe')) setSafeOpen(false);
+
+  // gentle meters: drain, repaint the bars, warn once when they get low
+  hunger = Math.max(0, hunger - dt * HUNGER_DECAY);
+  thirst = Math.max(0, thirst - dt * THIRST_DECAY);
+  updateMeter(hungerBarEl, hunger);
+  updateMeter(thirstBarEl, thirst);
+  if (hunger < 0.25 && !hungryWarned) {
+    hungryWarned = true;
+    showMessage('The cat is getting hungry - eat at the hut bowl');
+  }
+  if (hunger > 0.4) hungryWarned = false;
+  if (thirst < 0.25 && !thirstyWarned) {
+    thirstyWarned = true;
+    showMessage('The cat is thirsty - drink at the hut bowl');
+  }
+  if (thirst > 0.4) thirstyWarned = false;
 
   if (messageTimer > 0) {
     messageTimer -= dt;
@@ -545,8 +635,7 @@ function updateHud(dt) {
   let hint = '';
   if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
   else if (activeWorld === 'blender') {
-    if (atSafe()) hint = 'E - use the safe';
-    else if (atTable()) hint = 'E - craft a bundle at the table';
+    if (spot) hint = SPOT_HINTS[spot.id];
     else if (nearStall()) hint = 'E - sell at the stall';
     else {
       camera.getWorldDirection(viewDir);
