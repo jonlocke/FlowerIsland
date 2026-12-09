@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Cats (`src/cat.js`): box-built orange tabbies. Press V to show/hide your
+  cat avatar, which follows the camera with a leg-swing walk/run cycle, a
+  jump pose and a wagging tail, all driven by your movement. A shopkeeper
+  cat sits at the seaside stall (position from `world-info.json`), idles with
+  a slow tail wag and turns its head to watch you as you approach to sell.
 - Flowers on the island: red, yellow and blue blooms scattered on the grass
   at runtime (`src/flowers.js`, Blender world only). Walk up to one and press
   E to pick it; press B to craft 5 loose flowers of one colour into a bundle;

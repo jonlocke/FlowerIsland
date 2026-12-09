@@ -4,10 +4,16 @@ Working log so sessions don't redo work. Keep this detailed and up to date.
 
 ## Current goal
 
-Feature (user request, 2026-12-08) — **DONE and committed**:
-1. Flowers on the island: red, yellow and blue. ✔
-2. Pick them (E) and craft bundles (B). ✔
-3. Stall by the sea with a jetty, sell at the stall (E). ✔
+Feature (user request, 2026-12-09) — **DONE, committed**:
+1. Voxel cat player avatar (`src/cat.js`): box-built orange tabby under the
+   camera; leg-swing walk/run, jump pose, tail wag; toggle with V.
+2. Shopkeeper cat at the stall (position from world-info.json): sitting idle,
+   lazy tail wag, head tracks the player within 6 units.
+
+Both cats are added directly to the scene, outside `worlds.blender`/`worlds.code`,
+so physics raycasts never hit them.
+
+Previous feature (flowers/stall/jetty) — DONE, committed 275b381.
 
 ## Environment notes
 
@@ -33,10 +39,22 @@ Feature (user request, 2026-12-08) — **DONE and committed**:
   sold with E (Coins:12, Bundles:0). Console clean (0 errors). Pointer lock
   DID work headless; synthetic mousemove/keyboard events drive the game fine.
 
+## Cat feature verification (done)
+
+- Playwright: 0 console errors; `window.__game` debug handle exposed in
+  main.js for headless tests. Both bugs found and fixed: missing
+  `parts.body = body` in buildCat(), and negated yaw in main.js
+  (correct: `Math.atan2(catDir.x, catDir.z)` — cat forward is +Z).
+- Screenshot confirmed the player cat renders correctly (orange tabby,
+  tail + legs visible) after repositioning it in front of the camera.
+- `npm.cmd run build` passes.
+
 ## Next steps
 
 - Optional: actually run `blender/make_world.py` via Blender MCP once and
   compare the export (WARNING: overwrites world.glb — back it up first).
+- Ideas: cat meow sounds, pet the stall cat (E near stall cat), third-person
+  camera mode to see the avatar properly.
 
 ## Notes / decisions
 

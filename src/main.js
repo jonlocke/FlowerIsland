@@ -18,6 +18,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VoxelChunk } from './voxelChunk.js';
 import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
+import { createPlayerCat, createStallCat } from './cat.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -82,11 +83,24 @@ function prepareMeshes(root) {
 // generator's world-info.json sidecar).
 const flowers = createFlowers();
 scene.add(flowers.group);
+
+// Cats: added directly to the scene, outside worlds.blender/code, so the
+// physics raycasts never hit them.
+const playerCat = createPlayerCat();
+const stallCat = createStallCat();
+scene.add(playerCat.group, stallCat.group);
+playerCat.group.visible = false; // V toggles
+
 let stallPos = null;
 fetch('/models/world-info.json')
   .then((r) => (r.ok ? r.json() : null))
   .then((info) => {
-    if (info && info.stall) stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
+    if (info && info.stall) {
+      stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
+      // stall.y is the ground block index; the walkable surface is one up
+      stallCat.group.position.set(info.stall.x, info.stall.y + 1, info.stall.z);
+      stallCat.group.rotation.y = Math.atan2(SPAWN.x - info.stall.x, SPAWN.z - info.stall.z);
+    }
   })
   .catch(() => {}); // graceful: selling just won't be available
 
@@ -162,6 +176,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') toggleWorld();
   if (e.code === 'KeyE') tryInteract();
   if (e.code === 'KeyB') tryCraft();
+  if (e.code === 'KeyV') playerCat.group.visible = !playerCat.group.visible;
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -292,6 +307,9 @@ function updatePlayer(dt) {
 }
 
 // ---------------------------------------------------------------- loop
+// Debug handle for headless testing (Playwright browser_evaluate).
+window.__game = { camera, scene, playerCat, stallCat, flowers };
+
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
 let lastInvText = '';
@@ -314,11 +332,26 @@ function updateHud(dt) {
   hintLabel.textContent = hint;
 }
 
+const catDir = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   updatePlayer(dt);
   dayNight.update(dt);
   updateHud(dt);
+  if (playerCat.group.visible) {
+    camera.getWorldDirection(catDir);
+    const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const moving = keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD');
+    playerCat.update(dt, {
+      x: camera.position.x, z: camera.position.z,
+      feetY: camera.position.y - EYE_HEIGHT,
+      yaw: Math.atan2(catDir.x, catDir.z),
+      speed: moving ? (running ? RUN_SPEED : WALK_SPEED) : 0,
+      running,
+      onGround,
+    });
+  }
+  stallCat.update(dt, camera.position);
   renderer.render(scene, camera);
   frames++; fpsTime += dt;
   if (fpsTime >= 0.5) {
