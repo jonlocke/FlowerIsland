@@ -89,7 +89,8 @@ scene.add(flowers.group);
 const playerCat = createPlayerCat();
 const stallCat = createStallCat();
 scene.add(playerCat.group, stallCat.group);
-playerCat.group.visible = false; // V toggles
+playerCat.group.visible = false; // only shown in third person
+let thirdPerson = false;
 
 let stallPos = null;
 fetch('/models/world-info.json')
@@ -140,6 +141,8 @@ controls.addEventListener('unlock', () => overlay.classList.remove('hidden'));
 // ---------------------------------------------------------------- flowers UI
 const SELL_RANGE = 3; // how close to the stall counts as "at the stall"
 let messageTimer = 0;
+const aimOrigin = new THREE.Vector3(); // player's eyes, for flower raycasts
+const viewDir = new THREE.Vector3();
 
 function showMessage(text, seconds = 2.5) {
   messageLabel.textContent = text;
@@ -148,7 +151,7 @@ function showMessage(text, seconds = 2.5) {
 
 function nearStall() {
   return activeWorld === 'blender' && stallPos !== null &&
-    Math.hypot(camera.position.x - stallPos.x, camera.position.z - stallPos.z) < SELL_RANGE;
+    Math.hypot(player.x - stallPos.x, player.z - stallPos.z) < SELL_RANGE;
 }
 
 function tryInteract() {
@@ -160,7 +163,8 @@ function tryInteract() {
       : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
     return;
   }
-  const color = flowers.pick(camera);
+  camera.getWorldDirection(viewDir);
+  const color = flowers.pick(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir);
   if (color) showMessage(`Picked a ${color} flower`);
 }
 
@@ -176,7 +180,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') toggleWorld();
   if (e.code === 'KeyE') tryInteract();
   if (e.code === 'KeyB') tryCraft();
-  if (e.code === 'KeyV') playerCat.group.visible = !playerCat.group.visible;
+  if (e.code === 'KeyV') setThirdPerson(!thirdPerson);
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -187,6 +191,13 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+function setThirdPerson(v) {
+  thirdPerson = v;
+  // first person hides the avatar: standing under the camera it would clip
+  // through the near plane and into walls
+  playerCat.group.visible = v;
+}
 
 function toggleWorld() {
   activeWorld = activeWorld === 'blender' ? 'code' : 'blender';
@@ -200,6 +211,9 @@ function toggleWorld() {
 }
 
 // ---------------------------------------------------------------- physics
+// player is the logical feet position; camera.position is derived from it
+// every frame (first person: at the eyes; third person: pulled back behind).
+const player = new THREE.Vector3(SPAWN.x, 0, SPAWN.z);
 const velocity = new THREE.Vector3();
 let onGround = false;
 const ray = new THREE.Raycaster();
@@ -216,25 +230,26 @@ function groundBelow(x, z, fromY, maxDist = 200) {
 }
 
 function respawn() {
-  const g = groundBelow(SPAWN.x, SPAWN.z, 100);
-  camera.position.set(SPAWN.x, (g ?? 0) + EYE_HEIGHT, SPAWN.z);
-  camera.lookAt(LOOK_AT.x, camera.position.y - 1.0, LOOK_AT.z);
+  const g = groundBelow(SPAWN.x, SPAWN.z, 100) ?? 0;
+  player.set(SPAWN.x, g, SPAWN.z);
+  camera.position.set(SPAWN.x, g + EYE_HEIGHT, SPAWN.z);
+  camera.lookAt(LOOK_AT.x, g + EYE_HEIGHT - 1.0, LOOK_AT.z);
   velocity.set(0, 0, 0);
 }
 
 /**
  * Would the player body hit something moving along horizontal unit vector dir?
- * Casts rays at knee, waist and head height, from the centre and from both
- * sides of the body (PLAYER_RADIUS), so you can't slip past wall edges/corners.
+ * `pos` is the feet position. Casts rays at knee, waist and head height, from
+ * the centre and from both sides of the body (PLAYER_RADIUS), so you can't
+ * slip past wall edges/corners.
  */
 const SIDE_OFFSETS = [0, -PLAYER_RADIUS * 0.8, PLAYER_RADIUS * 0.8];
 const sideOrigin = new THREE.Vector3();
 function blocked(pos, dir, dist) {
-  const feet = pos.y - EYE_HEIGHT;
   const perpX = -dir.z, perpZ = dir.x;
   for (const off of SIDE_OFFSETS) {
     for (const h of [0.35, 0.95, 1.6]) {
-      sideOrigin.set(pos.x + perpX * off, feet + h, pos.z + perpZ * off);
+      sideOrigin.set(pos.x + perpX * off, pos.y + h, pos.z + perpZ * off);
       ray.set(sideOrigin, dir);
       ray.far = dist + PLAYER_RADIUS;
       if (ray.intersectObject(activeRoot(), true).length) return true;
@@ -262,24 +277,24 @@ function updatePlayer(dt) {
     if (delta === 0) continue;
     sideDirs[0].set(axis === 'x' ? Math.sign(delta) : 0, 0, axis === 'z' ? Math.sign(delta) : 0);
     const dir = sideDirs[0];
-    if (!blocked(camera.position, dir, Math.abs(delta))) {
-      camera.position[axis] += delta;
+    if (!blocked(player, dir, Math.abs(delta))) {
+      player[axis] += delta;
       continue;
     }
 
     // blocked: try stepping up onto a 1-block ledge
     if (onGround) {
-      const stepped = camera.position.clone();
+      const stepped = player.clone();
       stepped.y += STEP_HEIGHT;
       // reach far enough forward to land on top of the ledge (past the body radius)
       const reach = Math.max(Math.abs(delta), PLAYER_RADIUS + 0.1);
       if (!blocked(stepped, dir, reach)) {
         stepped.addScaledVector(dir, reach);
-        const g = groundBelow(stepped.x, stepped.z, stepped.y - EYE_HEIGHT + 0.1, STEP_HEIGHT + 0.2);
-        const rise = g === null ? Infinity : g - (camera.position.y - EYE_HEIGHT);
+        const g = groundBelow(stepped.x, stepped.z, stepped.y + 0.1, STEP_HEIGHT + 0.2);
+        const rise = g === null ? Infinity : g - player.y;
         if (rise > 0.01 && rise <= STEP_HEIGHT) {
-          camera.position.copy(stepped);
-          camera.position.y = g + EYE_HEIGHT;
+          player.copy(stepped);
+          player.y = g;
         }
       }
     }
@@ -288,14 +303,13 @@ function updatePlayer(dt) {
   // jump + gravity
   if (keys.has('Space') && onGround) { velocity.y = JUMP_SPEED; onGround = false; }
   velocity.y -= GRAVITY * dt;
-  camera.position.y += velocity.y * dt;
+  player.y += velocity.y * dt;
 
   // ground collision: cast down from just above the feet
-  const feet = camera.position.y - EYE_HEIGHT;
   // start the ray STEP_HEIGHT above the feet so fast falls can't tunnel through a block
-  const g = groundBelow(camera.position.x, camera.position.z, feet + STEP_HEIGHT, 60);
-  if (g !== null && feet <= g + 0.001 && velocity.y <= 0) {
-    camera.position.y = g + EYE_HEIGHT;
+  const g = groundBelow(player.x, player.z, player.y + STEP_HEIGHT, 60);
+  if (g !== null && player.y <= g + 0.001 && velocity.y <= 0) {
+    player.y = g;
     velocity.y = 0;
     onGround = true;
   } else {
@@ -303,12 +317,42 @@ function updatePlayer(dt) {
   }
 
   // fell off the world
-  if (camera.position.y < -30) respawn();
+  if (player.y < -30) respawn();
+}
+
+// ---------------------------------------------------------------- camera
+const THIRD_DIST = 4.5;   // how far behind the player the camera sits
+const THIRD_HEIGHT = 1.6; // how far above the feet
+const camTarget = new THREE.Vector3();
+const camDesired = new THREE.Vector3();
+const camDir = new THREE.Vector3();
+
+function updateCamera() {
+  if (!thirdPerson) {
+    camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
+    return;
+  }
+  // behind and above the player, along the current look direction
+  camera.getWorldDirection(camDir);
+  camTarget.set(player.x, player.y + EYE_HEIGHT, player.z);
+  camDesired.set(
+    player.x - camDir.x * THIRD_DIST,
+    player.y + THIRD_HEIGHT,
+    player.z - camDir.z * THIRD_DIST,
+  );
+  // don't let the camera sink into terrain: pull it in to the first hit
+  camDir.subVectors(camDesired, camTarget);
+  const len = camDir.length();
+  ray.set(camTarget, camDir.normalize());
+  ray.far = len;
+  const hits = ray.intersectObject(activeRoot(), true);
+  if (hits.length) camDesired.copy(camTarget).addScaledVector(camDir, Math.max(hits[0].distance - 0.3, 0.5));
+  camera.position.copy(camDesired);
 }
 
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
-window.__game = { camera, scene, playerCat, stallCat, flowers };
+window.__game = { camera, scene, player, playerCat, stallCat, flowers };
 
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
@@ -327,7 +371,12 @@ function updateHud(dt) {
   let hint = '';
   if (activeWorld === 'blender') {
     if (nearStall()) hint = 'E - sell at the stall';
-    else if (flowers.aimFlower(camera)) hint = 'E - pick flower';
+    else {
+      camera.getWorldDirection(viewDir);
+      if (flowers.aimFlower(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir)) {
+        hint = 'E - pick flower';
+      }
+    }
   }
   hintLabel.textContent = hint;
 }
@@ -336,6 +385,7 @@ const catDir = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   updatePlayer(dt);
+  updateCamera();
   dayNight.update(dt);
   updateHud(dt);
   if (playerCat.group.visible) {
@@ -343,15 +393,15 @@ renderer.setAnimationLoop(() => {
     const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
     const moving = keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD');
     playerCat.update(dt, {
-      x: camera.position.x, z: camera.position.z,
-      feetY: camera.position.y - EYE_HEIGHT,
+      x: player.x, z: player.z,
+      feetY: player.y,
       yaw: Math.atan2(catDir.x, catDir.z),
       speed: moving ? (running ? RUN_SPEED : WALK_SPEED) : 0,
       running,
       onGround,
     });
   }
-  stallCat.update(dt, camera.position);
+  stallCat.update(dt, player);
   renderer.render(scene, camera);
   frames++; fpsTime += dt;
   if (fpsTime >= 0.5) {

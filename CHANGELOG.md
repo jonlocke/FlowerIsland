@@ -6,9 +6,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
-- Cats (`src/cat.js`): box-built orange tabbies. Press V to show/hide your
-  cat avatar, which follows the camera with a leg-swing walk/run cycle, a
-  jump pose and a wagging tail, all driven by your movement. A shopkeeper
+- Cats (`src/cat.js`): box-built orange tabbies. Press V for a third-person
+  view of your cat avatar, which follows your movement with a leg-swing
+  walk/run cycle, a jump pose and a wagging tail. A shopkeeper
   cat sits at the seaside stall (position from `world-info.json`), idles with
   a slow tail wag and turns its head to watch you as you approach to sell.
 - Flowers on the island: red, yellow and blue blooms scattered on the grass
@@ -29,6 +29,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   (sunrise), the world starts mid-morning.
 
 ### Changed
+- Third-person view (V, `src/main.js`): the camera sits behind/above the
+  player and pulls in along a terrain ray so it never clips into the island;
+  the cat avatar is hidden in first person (it used to clip through the near
+  plane and walls). Player physics now run on a logical feet position with
+  the camera derived from it each frame, and flower aiming takes an explicit
+  origin+direction (`src/flowers.js`) so it works from both views.
 - World generators (`scripts/make_world.mjs`, `blender/make_world.py`):
   dynamic shoreline search, plank jetty on wood posts over the water, and a
   striped-roof market stall on flattened ground. The Python version's logic

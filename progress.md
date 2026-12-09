@@ -4,63 +4,48 @@ Working log so sessions don't redo work. Keep this detailed and up to date.
 
 ## Current goal
 
-Feature (user request, 2026-12-09) — **DONE, committed**:
-1. Voxel cat player avatar (`src/cat.js`): box-built orange tabby under the
-   camera; leg-swing walk/run, jump pose, tail wag; toggle with V.
-2. Shopkeeper cat at the stall (position from world-info.json): sitting idle,
-   lazy tail wag, head tracks the player within 6 units.
+Feature (user request, 2026-12-09) — **DONE, committed**: third-person view +
+cat clipping fix. V now toggles first/third person. First person hides the
+cat (it clipped the near plane and walls); third person pulls the camera
+behind/above the player with a terrain ray so it never sinks into the island.
+Player physics run on a logical `player` feet vector; `camera.position` is
+derived each frame by `updateCamera()`. Flower aiming takes an explicit
+origin+dir (`flowers.js`: `aimFlower(origin, dir)` / `pick(origin, dir)`) so
+it works from both views.
 
-Both cats are added directly to the scene, outside `worlds.blender`/`worlds.code`,
-so physics raycasts never hit them.
+Verified in Playwright (headless): first person cat hidden; third person cat
+visible, camera pulled back 4.5 behind player (evaluate + clean screenshot:
+tabby centred, no terrain clipping); 0 console errors; `npm run build` passes.
 
-Previous feature (flowers/stall/jetty) — DONE, committed 275b381.
+Previous features — DONE, committed: cats (1477c82), flowers/stall/jetty
+(275b381), day/night (5b167e9).
 
 ## Environment notes
 
-- Environment: **Windows only**, project root `C:\Users\jonlo\projects\voxel-starter`.
-  No WSL/bash paths. Run npm as `npm.cmd`. Vite runs on 127.0.0.1:5173.
-- Blender portable 4.5 at `C:\Users\jonlo\Apps\blender` (Blender MCP available).
-- `npm run world` regenerates `public/models/world.glb` + `world-info.json`.
+- Windows only, root `C:\Users\jonlo\projects\voxel-starter`. npm as
+  `npm.cmd`. Vite on 127.0.0.1:5173 (already running; never start it).
+- Blender portable 4.5 at `C:\Users\jonlo\Apps\blender` (Blender MCP).
+- `npm run world` regenerates world.glb + world-info.json.
+- `window.__game = { camera, scene, player, playerCat, stallCat, flowers }`
+  debug handle in main.js for Playwright browser_evaluate.
 
-## Done (all steps)
+## Key constants (main.js)
 
-- Steps 1–5 (previous session): mjs generator with shore search + jetty +
-  stall + `world-info.json` sidecar; `src/flowers.js`; wiring in `src/main.js`
-  (E pick/sell, B bundle, HUD inventory/message/hint); `index.html` +
-  `style.css`; build verified.
-- Step 6: `blender/make_world.py` synced with the mjs generator (find_shore,
-  jetty, stall, world-info.json write). **Verified**: exec'd the pure-logic
-  part with stubbed bpy — finds the same shore (stall x16 y3 z25.5, jetty
-  x16 z31) as the mjs sidecar. Full headless Blender export still untested.
-- Step 7: CHANGELOG [Unreleased] updated; commits made.
-- Step 8: Playwright spot-check PASSED end-to-end. Picked yellow/blue/red
-  flowers with E (R:0→1 Y:0→1 B:0→1), crafted a bundle with B (Bundles:1),
-  walked to the stall (hint "E - sell at the stall" appeared at dist ~3),
-  sold with E (Coins:12, Bundles:0). Console clean (0 errors). Pointer lock
-  DID work headless; synthetic mousemove/keyboard events drive the game fine.
+EYE_HEIGHT 1.7, PLAYER_RADIUS 0.3, WALK 5, RUN 9, JUMP 7.5, GRAVITY 22,
+STEP_HEIGHT 1.05, SELL_RANGE 3, PICK_RANGE 3.5, THIRD_DIST 4.5,
+THIRD_HEIGHT 1.6, SPAWN (14.5,0,21.5), LOOK_AT (23.5,0,3).
 
-## Cat feature verification (done)
+## Next steps / ideas
 
-- Playwright: 0 console errors; `window.__game` debug handle exposed in
-  main.js for headless tests. Both bugs found and fixed: missing
-  `parts.body = body` in buildCat(), and negated yaw in main.js
-  (correct: `Math.atan2(catDir.x, catDir.z)` — cat forward is +Z).
-- Screenshot confirmed the player cat renders correctly (orange tabby,
-  tail + legs visible) after repositioning it in front of the camera.
-- `npm.cmd run build` passes.
-
-## Next steps
-
-- Optional: actually run `blender/make_world.py` via Blender MCP once and
-  compare the export (WARNING: overwrites world.glb — back it up first).
-- Ideas: cat meow sounds, pet the stall cat (E near stall cat), third-person
-  camera mode to see the avatar properly.
+- Optional: run `blender/make_world.py` via Blender MCP and compare export
+  (WARNING: overwrites world.glb — back it up first).
+- Ideas: cat meow sounds, pet the stall cat (E near it), orbit-style
+  third-person mouse control instead of fixed behind-player, hotbar.
 
 ## Notes / decisions
 
-- Flowers are runtime objects, not baked into world.glb; stall location comes
-  from world-info.json, never hardcoded in main.js.
-- Feature targets the Blender island world only, not the code-chunk world.
-- Water is walkable (pre-existing physics behaviour) — out of scope.
-- Python `round()` is banker's rounding; generator uses `js_round`
-  (floor(v+0.5)) to stay in sync with JS `Math.round`.
+- Third-person camera yaw comes from PointerLock mouse look; movement stays
+  camera-relative in both modes (camera.getWorldDirection).
+- Flowers are runtime objects, not baked into world.glb; stall location from
+  world-info.json, never hardcoded in main.js.
+- Water walkable (pre-existing) — out of scope.

@@ -58,7 +58,6 @@ export function createFlowers() {
   downRay.far = 200;
   const aimRay = new THREE.Raycaster();
   aimRay.far = PICK_RANGE;
-  const CENTER = new THREE.Vector2(0, 0);
   const DOWN = new THREE.Vector3(0, -1, 0);
   const probe = new THREE.Vector3();
 
@@ -93,10 +92,14 @@ export function createFlowers() {
     }
   }
 
-  /** The flower the camera is aiming at within pick range, or null. */
-  function aimFlower(camera) {
+  /**
+   * The flower aimed at within pick range, or null. `origin` is the player's
+   * eye position and `dir` the view direction (not the camera object, so it
+   * works from both first and third person).
+   */
+  function aimFlower(origin, dir) {
     if (!group.visible) return null;
-    aimRay.setFromCamera(CENTER, camera);
+    aimRay.set(origin, dir);
     const hits = aimRay.intersectObjects(group.children, true);
     if (!hits.length) return null;
     let o = hits[0].object;
@@ -105,8 +108,8 @@ export function createFlowers() {
   }
 
   /** Pick the aimed flower. Returns its colour, or null if nothing aimed. */
-  function pick(camera) {
-    const f = aimFlower(camera);
+  function pick(origin, dir) {
+    const f = aimFlower(origin, dir);
     if (!f) return null;
     group.remove(f);
     flowers = flowers.filter((x) => x !== f);
