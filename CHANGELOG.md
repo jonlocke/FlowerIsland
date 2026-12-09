@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Clan-friend NPC cats on the island (`src/cat.js`, `src/main.js`): five
+  differently-coated cats (Bramble, Snowpaw, Storm, Thistle, Ember) are
+  placed on the grass once the world loads (small spiral fallback if a spot
+  is water or inside the hut footprint), each facing the island centre. They
+  idle with a slow tail sway and glances around; when the player comes within
+  ~5 units they turn their head to watch and wag their tail faster, like a
+  friendly greeting. `buildCat()` now takes fur / belly / eye palette colours
+  so every cat can have its own coat.
 - Cat defensive melee moves (`src/main.js`, `src/cat.js`): left mouse button
   swipes (the front-right paw swings forward with a body twist, 0.5 s
   cooldown) and F pounces (a short forward burst with a hop, stretched lunge

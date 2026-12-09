@@ -20,7 +20,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VoxelChunk } from './voxelChunk.js';
 import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
-import { createPlayerCat, createStallCat } from './cat.js';
+import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createHouse } from './house.js';
 
 // ---------------------------------------------------------------- settings
@@ -100,7 +100,9 @@ scene.add(flowers.group);
 // physics raycasts never hit them.
 const playerCat = createPlayerCat();
 const stallCat = createStallCat();
-scene.add(playerCat.group, stallCat.group);
+const clanCats = CLAN_CATS.map((c) => createClanCat(c));
+for (const c of clanCats) c.group.visible = false; // placed once the world loads
+scene.add(playerCat.group, stallCat.group, ...clanCats.map((c) => c.group));
 
 // Hut furniture (safe now, crafting table and bed later), placed at runtime
 // from the `hut` entry of world-info.json.
@@ -131,6 +133,40 @@ function placeStallCat() {
   stallCat.group.rotation.y = Math.atan2(SPAWN.x - x, SPAWN.z - z);
 }
 
+// Clan friends scattered around the island (coats from CLAN_CATS in cat.js).
+const CLAN_SPOTS = [[8, 8], [26, 7], [7, 18], [25, 20], [10, 26]];
+const CLAN_NUDGE = [
+  [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2],
+  [2, 2], [-2, -2], [2, -2], [-2, 2], [3, 0], [-3, 0], [0, 3], [0, -3],
+];
+
+function inHutFootprint(x, z) {
+  return x > 17 && x < 23.5 && z > 11 && z < 18.5;
+}
+
+/**
+ * Drop each clan cat on grass near its spot (small spiral if the spot is
+ * water or inside the hut). Needs the loaded world for the ground raycast.
+ */
+function placeClanCats() {
+  if (!worldLoaded) return;
+  clanCats.forEach((cat, i) => {
+    const [sx, sz] = CLAN_SPOTS[i % CLAN_SPOTS.length];
+    for (const [dx, dz] of CLAN_NUDGE) {
+      const x = sx + dx;
+      const z = sz + dz;
+      if (inHutFootprint(x, z)) continue;
+      const g = groundBelow(x, z, 30, 60);
+      if (g == null) continue;
+      cat.group.position.set(x, g, z);
+      cat.group.rotation.y = Math.atan2(16 - x, 16 - z); // face the island centre
+      cat.group.visible = true;
+      return;
+    }
+    cat.group.visible = false; // no ground found: keep it out of the void
+  });
+}
+
 fetch('/models/world-info.json')
   .then((r) => (r.ok ? r.json() : null))
   .then((info) => {
@@ -151,6 +187,7 @@ loader.load(
     flowers.populate(gltf.scene);
     worldLoaded = true;
     placeStallCat();
+    placeClanCats();
     respawn();
   },
   undefined,
@@ -615,7 +652,7 @@ function updateCamera(dt) {
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
 window.__game = {
-  camera, scene, player, playerCat, stallCat, flowers, house,
+  camera, scene, player, playerCat, stallCat, clanCats, flowers, house,
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
     catYaw, camOrbitYaw, hunger, thirst, hours: dayNight.getTime().hours,
@@ -728,6 +765,7 @@ renderer.setAnimationLoop(() => {
     });
   }
   stallCat.update(dt, player);
+  for (const cat of clanCats) cat.update(dt, player);
   renderer.render(scene, camera);
   frames++; fpsTime += dt;
   if (fpsTime >= 0.5) {

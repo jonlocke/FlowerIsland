@@ -8,6 +8,8 @@
 //                        from the world roots), so it can't block the player.
 //   createStallCat()   - the shopkeeper: sits at the flower stall, idles with
 //                        a tail wag and turns its head to watch the player.
+//   createClanCat()    - a clan friend NPC: stands on the island in its own
+//                        coat colour and greets the player when they get close.
 //
 // Local axes: +Z is forward (the direction the cat faces), Y is up. The
 // group's origin is on the ground between the paws.
@@ -38,7 +40,7 @@ function part(parent, color, w, h, d, x, y, z) {
  * Shared cat anatomy. Returns { group, parts } where parts are the joints
  * the animations move: head, tail, legFL/FR/BL/BR (each pivots at the hip).
  */
-function buildCat({ sitting = false } = {}) {
+function buildCat({ sitting = false, fur = FUR, belly = BELLY, eye = EYE } = {}) {
   const group = new THREE.Group();
   const parts = {};
 
@@ -47,30 +49,30 @@ function buildCat({ sitting = false } = {}) {
   group.add(body);
   parts.body = body;
   if (sitting) {
-    part(body, FUR, 0.42, 0.5, 0.42, 0, 0.25, -0.05);       // torso
-    part(body, BELLY, 0.3, 0.36, 0.1, 0, 0.24, 0.17);        // chest
+    part(body, fur, 0.42, 0.5, 0.42, 0, 0.25, -0.05);       // torso
+    part(body, belly, 0.3, 0.36, 0.1, 0, 0.24, 0.17);        // chest
     // hind legs: folded - thigh flat on the ground, shin forward
     for (const side of [-1, 1]) {
-      part(body, FUR, 0.14, 0.14, 0.34, side * 0.16, 0.07, 0.06);
-      part(body, BELLY, 0.12, 0.1, 0.12, side * 0.16, 0.05, 0.26);
+      part(body, fur, 0.14, 0.14, 0.34, side * 0.16, 0.07, 0.06);
+      part(body, belly, 0.12, 0.1, 0.12, side * 0.16, 0.05, 0.26);
     }
     // front legs: straight down
     for (const side of [-1, 1]) {
       const leg = new THREE.Group();
       leg.position.set(side * 0.13, 0.42, 0.12);
-      part(leg, FUR, 0.12, 0.36, 0.12, 0, -0.18, 0);
-      part(leg, BELLY, 0.13, 0.09, 0.13, 0, -0.38, 0.01);
+      part(leg, fur, 0.12, 0.36, 0.12, 0, -0.18, 0);
+      part(leg, belly, 0.13, 0.09, 0.13, 0, -0.38, 0.01);
       body.add(leg);
     }
   } else {
-    parts.torso = part(body, FUR, 0.4, 0.36, 0.86, 0, 0.42, 0);   // torso
-    parts.belly = part(body, BELLY, 0.34, 0.1, 0.7, 0, 0.26, 0.02); // belly
+    parts.torso = part(body, fur, 0.4, 0.36, 0.86, 0, 0.42, 0);   // torso
+    parts.belly = part(body, belly, 0.34, 0.1, 0.7, 0, 0.26, 0.02); // belly
     // legs: pivot groups at the hip so they can swing while walking
     for (const [name, side, fz] of [['FL', -1, 1], ['FR', 1, 1], ['BL', -1, -1], ['BR', 1, -1]]) {
       const leg = new THREE.Group();
       leg.position.set(side * 0.14, 0.34, fz * 0.28);
-      part(leg, FUR, 0.12, 0.3, 0.12, 0, -0.15, 0);
-      part(leg, BELLY, 0.13, 0.08, 0.13, 0, -0.3, 0.01);
+      part(leg, fur, 0.12, 0.3, 0.12, 0, -0.15, 0);
+      part(leg, belly, 0.13, 0.08, 0.13, 0, -0.3, 0.01);
       body.add(leg);
       parts[`leg${name}`] = leg;
     }
@@ -80,12 +82,12 @@ function buildCat({ sitting = false } = {}) {
   const tail = new THREE.Group();
   if (sitting) {
     tail.position.set(0, 0.1, -0.28);
-    part(tail, FUR, 0.12, 0.12, 0.4, 0, 0.02, -0.18);
-    part(tail, BELLY, 0.11, 0.11, 0.1, 0, 0.02, -0.4);
+    part(tail, fur, 0.12, 0.12, 0.4, 0, 0.02, -0.18);
+    part(tail, belly, 0.11, 0.11, 0.1, 0, 0.02, -0.4);
   } else {
     tail.position.set(0, 0.56, -0.42);
-    part(tail, FUR, 0.11, 0.11, 0.36, 0, 0.08, -0.16);
-    part(tail, FUR, 0.1, 0.1, 0.14, 0, 0.2, -0.3); // raised tip
+    part(tail, fur, 0.11, 0.11, 0.36, 0, 0.08, -0.16);
+    part(tail, fur, 0.1, 0.1, 0.14, 0, 0.2, -0.3); // raised tip
   }
   body.add(tail);
   parts.tail = tail;
@@ -93,12 +95,12 @@ function buildCat({ sitting = false } = {}) {
   // Head: pivot at the neck so it can look around.
   const head = new THREE.Group();
   head.position.set(0, sitting ? 0.56 : 0.56, sitting ? 0.12 : 0.46);
-  part(head, FUR, 0.38, 0.34, 0.34, 0, 0.14, 0);             // skull
-  part(head, BELLY, 0.2, 0.14, 0.1, 0, 0.06, 0.2);           // muzzle
+  part(head, fur, 0.38, 0.34, 0.34, 0, 0.14, 0);             // skull
+  part(head, belly, 0.2, 0.14, 0.1, 0, 0.06, 0.2);           // muzzle
   part(head, PINK, 0.07, 0.05, 0.03, 0, 0.12, 0.26);         // nose
   for (const side of [-1, 1]) {
-    part(head, EYE, 0.06, 0.06, 0.02, side * 0.1, 0.18, 0.175);
-    part(head, FUR, 0.1, 0.12, 0.06, side * 0.12, 0.36, 0);  // ear
+    part(head, eye, 0.06, 0.06, 0.02, side * 0.1, 0.18, 0.175);
+    part(head, fur, 0.1, 0.12, 0.06, side * 0.12, 0.36, 0);  // ear
     part(head, PINK, 0.05, 0.07, 0.02, side * 0.12, 0.35, 0.035);
   }
   const tongue = part(head, PINK, 0.05, 0.02, 0.09, 0, 0.01, 0.24);
@@ -124,8 +126,8 @@ const LICK_TIME = 1.5;   // seconds of licking inside each cycle
  * (x,z), stands on feetY, faces yaw, animates with speed / airborne state and,
  * once ctx.idleTime passes SIT_AFTER, sits down and licks its paws.
  */
-export function createPlayerCat() {
-  const group = buildCat();
+export function createPlayerCat(palette = {}) {
+  const group = buildCat(palette);
   group.name = 'player-cat';
   const { parts } = group.userData;
   let cycle = 0; // leg swing phase, advances with movement
@@ -280,6 +282,57 @@ export function createStallCat() {
   }
 
   return { group, update };
+}
+
+// The player cat's clan friends, each with its own coat (names are
+// placeholders until the novel is at hand).
+export const CLAN_CATS = [
+  { name: 'Bramble', fur: 0x6b4a2f, belly: 0xd9c6a8, eye: 0xc9a227 },
+  { name: 'Snowpaw', fur: 0xf2efe6, belly: 0xffffff, eye: 0x4f8fd0 },
+  { name: 'Storm', fur: 0x8a8f98, belly: 0xd8dce2, eye: 0x2f7d32 },
+  { name: 'Thistle', fur: 0xb0693a, belly: 0xf0e2cc, eye: 0x7a4f9e },
+  { name: 'Ember', fur: 0xc96a2e, belly: 0xf6ead8, eye: 0x3f9e4f },
+];
+
+/**
+ * A clan friend: stands around the island in its own coat colour. Idles with
+ * a slow tail sway and the occasional glance; when the player comes within
+ * ~5 units it turns to face them and wags faster, like a friendly greeting.
+ * update(dt, playerPos).
+ */
+export function createClanCat({ name = 'clan cat', fur = FUR, belly = BELLY, eye = EYE } = {}) {
+  const group = buildCat({ fur, belly, eye });
+  group.name = `clan-cat-${name}`;
+  const { parts } = group.userData;
+  let glanceYaw = 0;
+  let glanceAt = 2;
+
+  function update(dt, playerPos) {
+    const t = performance.now() * 0.001;
+    const dist = playerPos
+      ? Math.hypot(playerPos.x - group.position.x, playerPos.z - group.position.z)
+      : Infinity;
+    const near = dist < 5;
+
+    // friendly tail wag: slow when alone, quicker when the player is near
+    const rate = near ? 5 : 1.6;
+    const amp = near ? 0.4 : 0.15;
+    parts.tail.rotation.y = Math.sin(t * rate + group.position.x) * amp;
+
+    // head: watch the player up close, otherwise glance around slowly
+    let targetYaw = glanceYaw;
+    if (near && playerPos) {
+      const local = group.worldToLocal(_v.copy(playerPos));
+      const yaw = Math.atan2(local.x, local.z);
+      if (Math.abs(yaw) < 1.4) targetYaw = THREE.MathUtils.clamp(yaw, -0.9, 0.9);
+    } else if (t > glanceAt) {
+      glanceYaw = (Math.random() * 2 - 1) * 0.5;
+      glanceAt = t + 2 + Math.random() * 3;
+    }
+    parts.head.rotation.y = THREE.MathUtils.lerp(parts.head.rotation.y, targetYaw, dt * 3);
+  }
+
+  return { group, update, name };
 }
 
 const _v = new THREE.Vector3();

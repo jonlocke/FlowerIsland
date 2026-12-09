@@ -9,7 +9,7 @@ edit/commit it) on branch `tess/fixes-features-20261209`, one item at a time,
 each: code -> Playwright test -> `npm.cmd run build` -> CHANGELOG line ->
 commit.
 
-Status: items 1-5, 13, 6, 7 DONE (committed). Next: 8, 9, 10, 11, 12.
+Status: items 1-5, 13, 6, 7, 8 DONE (committed). Next: 9, 10, 11, 12.
 
 ## Environment notes
 
@@ -23,7 +23,7 @@ Status: items 1-5, 13, 6, 7 DONE (committed). Next: 8, 9, 10, 11, 12.
 - `window.__game` debug handle: teleport/lookAt/interact/setHours/deposit/
   withdraw/closeSafe/setView/swipe/pounce + debug() (idleTime, orbitWeight,
   thirdPerson, catYaw, camOrbitYaw, hunger, thirst, hours, spot, swiping,
-  pouncing) + camera/scene/player/flowers/house objects.
+  pouncing) + camera/scene/player/flowers/house/clanCats objects.
 
 ## Key world facts
 
@@ -46,8 +46,15 @@ Status: items 1-5, 13, 6, 7 DONE (committed). Next: 8, 9, 10, 11, 12.
   cat.js via ctx.swipe (0..1 progress) / ctx.pounce: paw swing + body twist,
   lunge pitch -0.3 and stretched legs. Cat is hidden in first person, so
   test poses in third person (setView(true)).
-- 8-12 TODO. Item 8: no novel available - placeholder clan-cat names.
-  Items 11/12: Web Audio synthesis only, no audio files.
+- 8 DONE: CLAN_CATS palettes + createClanCat() in cat.js (buildCat now takes
+  {fur,belly,eye}); NPC idles with glance + tail sway, greets player <5 units
+  (head yaw to player, faster wag). main.js: clanCats added to scene hidden
+  until placeClanCats() after glb load; CLAN_SPOTS [[8,8],[26,7],[7,18],
+  [25,20],[10,26]] + spiral nudge, skips inHutFootprint; __game.clanCats.
+  Verified: 5 distinct coat hexes, ground y per spot, head yaw tracks player.
+- 9-12 TODO. Item 9: game name from git repo name (voxel-starter); splash
+  avatar = cat sitting licking paws; first goal 500 credits unlocks a fishing
+  rod for sale at the stall. Items 11/12: Web Audio synthesis only, no files.
 
 ## Notes / decisions
 
