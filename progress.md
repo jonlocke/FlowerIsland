@@ -17,7 +17,7 @@ orbit; 3 backpack+wallet HUD; 4 house safe (savings); 5 house crafting table;
 near cats; 11 Web Audio SFX (swoosh/meow/chatter, M mute, ctx on first
 gesture); 12 pentatonic background music.
 
-Status: item 1 DONE (committed). Item 2 in progress.
+Status: items 1-2 DONE (committed). Item 3 (backpack+wallet HUD) next.
 
 ## Environment notes
 
@@ -38,10 +38,8 @@ Status: item 1 DONE (committed). Item 2 in progress.
 
 ## Next steps / ideas
 
-- Item 2: idle sit/lick for player cat after a few seconds still; third-person
-  camera slow orbit while idle; any move/mouse input cancels orbit smoothly.
-  Needs cat.js pose work (sit transition + lick) and main.js idle timer +
-  orbit yaw in third person.
+- Item 3: HUD backpack icon (flowers picked + bundles) and wallet icon (coins).
+  Edit index.html, style.css, main.js updateHud. Keep icons boxy/CSS, no assets.
 - Items 4-6: prefer runtime-placed hut furniture from a `hut` entry in
   world-info.json (add to BOTH generators + `npm.cmd run world`, verify
   world.glb byte-identical via git diff); hardcode HUT constants in a new

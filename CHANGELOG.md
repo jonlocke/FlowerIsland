@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Idle behaviour: stand still for ~3 s and the player cat morphs into a sit
+  and licks its paws (head dips to the front paws, tongue out); in third
+  person the camera slowly orbits the idle cat after 2 s and fades back to
+  normal control on any movement or mouse input (`src/cat.js`,
+  `src/main.js`, plus a test-only clock setter in `src/skyCycle.js`).
 - Cats (`src/cat.js`): box-built orange tabbies. Press V for a third-person
   view of your cat avatar, which follows your movement with a leg-swing
   walk/run cycle, a jump pose and a wagging tail. A shopkeeper

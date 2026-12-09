@@ -112,5 +112,11 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
   // Apply immediately so the scene starts in daylight, not a black frame.
   update(0);
 
-  return { update, getTime };
+  /** Test hook: jump the clock to `hours` (t = 0 is 06:00, sunrise). */
+  function setHours(hours) {
+    t = ((((hours - 6) / 24) % 1) + 1) % 1;
+    update(0);
+  }
+
+  return { update, getTime, setHours };
 }

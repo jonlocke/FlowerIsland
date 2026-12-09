@@ -207,6 +207,13 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 
+// Idle tracking: seconds since the last movement or mouse input. Drives the
+// player cat's sit-and-lick idle and (in third person) the slow camera orbit.
+let idleTime = 0;
+window.addEventListener('mousemove', (e) => {
+  if (e.movementX || e.movementY) idleTime = 0;
+});
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -218,6 +225,7 @@ function setThirdPerson(v) {
   // first person hides the avatar: standing under the camera it would clip
   // through the near plane and into walls
   playerCat.group.visible = v;
+  if (!v) { orbitWeight = 0; orbitAccum = 0; }
 }
 
 function toggleWorld() {
@@ -344,12 +352,40 @@ function updatePlayer(dt) {
 // ---------------------------------------------------------------- camera
 const THIRD_DIST = 4.5;   // how far behind the player the camera sits
 const THIRD_HEIGHT = 1.6; // how far above the feet
+const ORBIT_AFTER = 2.0;  // idle seconds before the camera starts orbiting
+const ORBIT_SPEED = 0.22; // orbit rate, rad/s
 const camTarget = new THREE.Vector3();
 const camDesired = new THREE.Vector3();
 const camDir = new THREE.Vector3();
 
-function updateCamera() {
+// Idle orbit: while the player stands still in third person the camera slowly
+// circles the cat; any input fades it back out to normal control.
+let orbitWeight = 0;
+let orbitAccum = 0;
+let orbitBaseYaw = 0;
+let orbitRadius = THIRD_DIST;
+const orbitQuat = new THREE.Quaternion();
+const baseQuat = new THREE.Quaternion();
+const orbitM = new THREE.Matrix4();
+const orbitPos = new THREE.Vector3();
+const orbitPivot = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+const smooth = (w) => w * w * (3 - 2 * w);
+
+/** Pull a desired camera position in to the first terrain hit. */
+function clipCamera(desired, pivot) {
+  camDir.subVectors(desired, pivot);
+  const len = camDir.length();
+  ray.set(pivot, camDir.normalize());
+  ray.far = len;
+  const hits = ray.intersectObject(activeRoot(), true);
+  if (hits.length) desired.copy(pivot).addScaledVector(camDir, Math.max(hits[0].distance - 0.3, 0.5));
+}
+
+function updateCamera(dt) {
   if (!thirdPerson) {
+    orbitWeight = 0;
+    orbitAccum = 0;
     camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
     return;
   }
@@ -361,19 +397,45 @@ function updateCamera() {
     player.y + THIRD_HEIGHT,
     player.z - camDir.z * THIRD_DIST,
   );
-  // don't let the camera sink into terrain: pull it in to the first hit
-  camDir.subVectors(camDesired, camTarget);
-  const len = camDir.length();
-  ray.set(camTarget, camDir.normalize());
-  ray.far = len;
-  const hits = ray.intersectObject(activeRoot(), true);
-  if (hits.length) camDesired.copy(camTarget).addScaledVector(camDir, Math.max(hits[0].distance - 0.3, 0.5));
-  camera.position.copy(camDesired);
+  clipCamera(camDesired, camTarget);
+
+  // fade the orbit in once the player has been idle, out on any input
+  const target = idleTime > ORBIT_AFTER && onGround ? 1 : 0;
+  const prev = orbitWeight;
+  orbitWeight += (target - orbitWeight) * Math.min(1, dt * 2.5);
+  if (orbitWeight < 0.001) orbitWeight = 0;
+  if (prev === 0 && orbitWeight > 0) {
+    // capture the orbit frame from where the camera currently is
+    orbitBaseYaw = Math.atan2(camera.position.x - player.x, camera.position.z - player.z);
+    orbitRadius = THREE.MathUtils.clamp(
+      Math.hypot(camera.position.x - player.x, camera.position.z - player.z), 2.5, 7);
+    orbitAccum = 0;
+    baseQuat.copy(camera.quaternion);
+  }
+  if (orbitWeight > 0) {
+    orbitAccum += dt * ORBIT_SPEED * orbitWeight;
+    const a = orbitBaseYaw + orbitAccum;
+    orbitPivot.set(player.x, player.y + 0.9, player.z);
+    orbitPos.set(
+      orbitPivot.x + Math.sin(a) * orbitRadius,
+      orbitPivot.y + 0.8,
+      orbitPivot.z + Math.cos(a) * orbitRadius,
+    );
+    clipCamera(orbitPos, orbitPivot);
+    camera.position.lerpVectors(camDesired, orbitPos, orbitWeight);
+    orbitM.lookAt(orbitPos, orbitPivot, UP);
+    orbitQuat.setFromRotationMatrix(orbitM);
+    camera.quaternion.copy(baseQuat).slerp(orbitQuat, smooth(orbitWeight));
+  }
 }
 
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
-window.__game = { camera, scene, player, playerCat, stallCat, flowers };
+window.__game = {
+  camera, scene, player, playerCat, stallCat, flowers,
+  debug: () => ({ idleTime, orbitWeight, thirdPerson, sit: playerCat.sit }),
+  setHours: (h) => dayNight.setHours(h),
+};
 
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
@@ -406,13 +468,14 @@ const catDir = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   updatePlayer(dt);
-  updateCamera();
+  const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const moving = keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD');
+  idleTime = moving || !onGround ? 0 : idleTime + dt;
+  updateCamera(dt);
   dayNight.update(dt);
   updateHud(dt);
   if (playerCat.group.visible) {
     camera.getWorldDirection(catDir);
-    const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const moving = keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD');
     playerCat.update(dt, {
       x: player.x, z: player.z,
       feetY: player.y,
@@ -420,6 +483,7 @@ renderer.setAnimationLoop(() => {
       speed: moving ? (running ? RUN_SPEED : WALK_SPEED) : 0,
       running,
       onGround,
+      idleTime,
     });
   }
   stallCat.update(dt, player);

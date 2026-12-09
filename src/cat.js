@@ -63,8 +63,8 @@ function buildCat({ sitting = false } = {}) {
       body.add(leg);
     }
   } else {
-    part(body, FUR, 0.4, 0.36, 0.86, 0, 0.42, 0);            // torso
-    part(body, BELLY, 0.34, 0.1, 0.7, 0, 0.26, 0.02);        // belly
+    parts.torso = part(body, FUR, 0.4, 0.36, 0.86, 0, 0.42, 0);   // torso
+    parts.belly = part(body, BELLY, 0.34, 0.1, 0.7, 0, 0.26, 0.02); // belly
     // legs: pivot groups at the hip so they can swing while walking
     for (const [name, side, fz] of [['FL', -1, 1], ['FR', 1, 1], ['BL', -1, -1], ['BR', 1, -1]]) {
       const leg = new THREE.Group();
@@ -101,6 +101,9 @@ function buildCat({ sitting = false } = {}) {
     part(head, FUR, 0.1, 0.12, 0.06, side * 0.12, 0.36, 0);  // ear
     part(head, PINK, 0.05, 0.07, 0.02, side * 0.12, 0.35, 0.035);
   }
+  const tongue = part(head, PINK, 0.05, 0.02, 0.09, 0, 0.01, 0.24);
+  tongue.visible = false; // only the player's idle lick shows it
+  parts.tongue = tongue;
   body.add(head);
   parts.head = head;
 
@@ -109,22 +112,67 @@ function buildCat({ sitting = false } = {}) {
   return group;
 }
 
+// Idle sitting: after this many seconds of no movement the cat morphs from
+// the standing rig into a sit and starts licking its paws.
+const SIT_AFTER = 3;
+const LICK_PERIOD = 2.6; // seconds per lick cycle
+const LICK_TIME = 1.5;   // seconds of licking inside each cycle
+
 /**
  * The player's cat avatar. update(dt, ctx) where ctx is
- * { x, z, feetY, yaw, speed, running, onGround } - the cat walks to (x,z),
- * stands on feetY, faces yaw, and animates with speed / airborne state.
+ * { x, z, feetY, yaw, speed, running, onGround, idleTime } - the cat walks to
+ * (x,z), stands on feetY, faces yaw, animates with speed / airborne state and,
+ * once ctx.idleTime passes SIT_AFTER, sits down and licks its paws.
  */
 export function createPlayerCat() {
   const group = buildCat();
   group.name = 'player-cat';
   const { parts } = group.userData;
   let cycle = 0; // leg swing phase, advances with movement
+  let sit = 0;   // 0 = standing, 1 = fully sat
+
+  // Rest transforms of the standing rig; the sit pose morphs these.
+  const rest = {
+    torso: parts.torso.position.clone(),
+    belly: parts.belly.position.clone(),
+    head: parts.head.position.clone(),
+    tail: parts.tail.position.clone(),
+    legs: [parts.legFL, parts.legFR, parts.legBL, parts.legBR].map((l) => l.position.clone()),
+  };
+  // Sit pose on the same rig: upright (shortened) torso, head on top, front
+  // legs vertical under the chest, hind legs folded back, tail flat behind.
+  const SIT = {
+    torsoPos: new THREE.Vector3(0, 0.42, -0.08),
+    torsoRotX: -1.35,
+    torsoScaleZ: 0.64,
+    bellyPos: new THREE.Vector3(0, 0.4, 0.13),
+    bellyScale: new THREE.Vector3(0.3, 0.08, 0.5),
+    headPos: new THREE.Vector3(0, 0.76, 0.02),
+    tailPos: new THREE.Vector3(0, 0.14, -0.24),
+    tailRotX: -0.6,
+    legPos: [
+      new THREE.Vector3(-0.13, 0.38, 0.12),
+      new THREE.Vector3(0.13, 0.38, 0.12),
+      new THREE.Vector3(-0.16, 0.14, -0.12),
+      new THREE.Vector3(0.16, 0.14, -0.12),
+    ],
+    legRotX: [0, 0, 1.57, 1.57],
+  };
+  const legs = [parts.legFL, parts.legFR, parts.legBL, parts.legBR];
+  const _scale = new THREE.Vector3();
 
   function update(dt, ctx) {
     group.position.set(ctx.x, ctx.feetY, ctx.z);
     group.rotation.y = ctx.yaw;
+    const t = performance.now() * 0.001;
 
     const moving = ctx.speed > 0.1;
+    const idleTime = ctx.idleTime ?? 0;
+    const sitTarget = !moving && ctx.onGround && idleTime > SIT_AFTER ? 1 : 0;
+    sit += (sitTarget - sit) * Math.min(1, dt * 3);
+    if (sit < 0.001) sit = 0;
+    const standing = 1 - sit;
+
     if (moving && ctx.onGround) {
       // stride rate scales with speed; running is a faster cycle
       cycle += dt * (ctx.running ? 14 : 9);
@@ -133,34 +181,62 @@ export function createPlayerCat() {
       cycle *= Math.max(0, 1 - dt * 10);
     }
 
+    // ---- standing <-> sitting morph
+    parts.torso.position.lerpVectors(rest.torso, SIT.torsoPos, sit);
+    parts.torso.rotation.x = SIT.torsoRotX * sit;
+    parts.torso.scale.z = THREE.MathUtils.lerp(1, SIT.torsoScaleZ, sit);
+    parts.belly.position.lerpVectors(rest.belly, SIT.bellyPos, sit);
+    parts.belly.rotation.x = SIT.torsoRotX * sit;
+    _scale.copy(parts.belly.scale).lerp(SIT.bellyScale, sit);
+    parts.belly.scale.copy(_scale);
+    parts.head.position.lerpVectors(rest.head, SIT.headPos, sit);
+    parts.tail.position.lerpVectors(rest.tail, SIT.tailPos, sit);
+
+    // ---- legs: walk swing / jump tuck, blended into the folded sit pose
     const swing = moving && ctx.onGround ? Math.sin(cycle) * 0.7 : 0;
-    if (!group.userData.sitting) {
-      parts.legFL.rotation.x = swing;
-      parts.legBR.rotation.x = swing;
-      parts.legFR.rotation.x = -swing;
-      parts.legBL.rotation.x = -swing;
+    let legTarget;
+    if (!ctx.onGround) legTarget = [-0.9, -0.9, 0.9, 0.9];       // jump tuck
+    else if (moving) legTarget = [swing, -swing, -swing, swing]; // walk cycle
+    else legTarget = [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) {
+      const leg = legs[i];
+      leg.position.lerpVectors(rest.legs[i], SIT.legPos[i], sit);
+      const target = THREE.MathUtils.lerp(legTarget[i] * standing, SIT.legRotX[i], sit);
+      leg.rotation.x = THREE.MathUtils.lerp(leg.rotation.x, target, Math.min(1, dt * 12));
     }
 
+    // ---- body, tail, head
     if (ctx.onGround) {
       // subtle bob while walking so running feels bouncier
       const bob = moving ? Math.abs(Math.sin(cycle)) * (ctx.running ? 0.05 : 0.02) : 0;
-      parts.body.position.y = bob;
+      parts.body.position.y = bob * standing;
       // tail: gentle sway when idle, excited fast sway when running
       const rate = ctx.running ? 10 : 3;
       const amp = moving ? 0.35 : 0.18;
-      parts.tail.rotation.y = Math.sin(performance.now() * 0.001 * rate) * amp;
-      parts.tail.rotation.x = 0;
+      parts.tail.rotation.y = Math.sin(t * rate) * amp * (1 - sit * 0.6);
+      parts.tail.rotation.x = SIT.tailRotX * sit;
     } else {
-      // jump pose: front legs tuck forward, back legs trail back, tail up
-      parts.legFL.rotation.x = THREE.MathUtils.lerp(parts.legFL.rotation.x, -0.9, dt * 10);
-      parts.legFR.rotation.x = THREE.MathUtils.lerp(parts.legFR.rotation.x, -0.9, dt * 10);
-      parts.legBL.rotation.x = THREE.MathUtils.lerp(parts.legBL.rotation.x, 0.9, dt * 10);
-      parts.legBR.rotation.x = THREE.MathUtils.lerp(parts.legBR.rotation.x, 0.9, dt * 10);
-      parts.tail.rotation.x = -0.6;
+      // jump pose: tail up
+      parts.tail.rotation.x = THREE.MathUtils.lerp(SIT.tailRotX * sit, -0.6, standing);
     }
+
+    // ---- paw licking once fully sat: head dips to the front paws, tongue out
+    let headX = 0;
+    let licking = false;
+    if (sit > 0.95) {
+      const p = idleTime % LICK_PERIOD;
+      if (p < LICK_TIME) {
+        const k = Math.sin((p / LICK_TIME) * Math.PI); // dip down and back up
+        headX = 0.55 * k + Math.sin(t * 26) * 0.02 * k;
+        licking = k > 0.25;
+      }
+      parts.tail.rotation.y = Math.sin(t * 1.3) * 0.15; // slow contented swish
+    }
+    parts.head.rotation.x = headX;
+    parts.tongue.visible = licking;
   }
 
-  return { group, update };
+  return { group, update, get sit() { return sit; } };
 }
 
 /**
