@@ -17,7 +17,7 @@ orbit; 3 backpack+wallet HUD; 4 house safe (savings); 5 house crafting table;
 near cats; 11 Web Audio SFX (swoosh/meow/chatter, M mute, ctx on first
 gesture); 12 pentatonic background music.
 
-Status: items 1-2 DONE (committed). Item 3 (backpack+wallet HUD) next.
+Status: items 1-3 DONE (committed). Item 4 (house safe) next.
 
 ## Environment notes
 
@@ -38,8 +38,7 @@ Status: items 1-2 DONE (committed). Item 3 (backpack+wallet HUD) next.
 
 ## Next steps / ideas
 
-- Item 3: HUD backpack icon (flowers picked + bundles) and wallet icon (coins).
-  Edit index.html, style.css, main.js updateHud. Keep icons boxy/CSS, no assets.
+- Item 4: house safe - deposit/withdraw savings with E near it; HUD savings.
 - Items 4-6: prefer runtime-placed hut furniture from a `hut` entry in
   world-info.json (add to BOTH generators + `npm.cmd run world`, verify
   world.glb byte-identical via git diff); hardcode HUT constants in a new
@@ -58,3 +57,7 @@ Status: items 1-2 DONE (committed). Item 3 (backpack+wallet HUD) next.
 - Third-person camera yaw comes from PointerLock mouse look; movement stays
   camera-relative in both modes.
 - Flowers are runtime objects; stall location from world-info.json only.
+- GOTCHA: the pre-existing Vite dev server hung mid-run (accepts TCP, never
+  responds). Had to taskkill it and restart `npm.cmd run dev` in background.
+  If Playwright/HTTP probes time out on 5173, the server is hung: kill the
+  node PID listening on 5173 and restart it.

@@ -21,14 +21,21 @@ canvas { display: block; }
   display: flex; gap: 18px; pointer-events: none;
 }
 
-#inventory {
-  position: fixed; top: 34px; left: 12px; color: #fff; z-index: 5;
-  font: 14px system-ui, sans-serif; text-shadow: 0 1px 2px #000;
-  pointer-events: none;
+#stats {
+  position: fixed; top: 34px; left: 12px; z-index: 5; display: flex; gap: 10px;
+  pointer-events: none; font: 14px system-ui, sans-serif;
 }
+.chip {
+  display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px;
+  background: rgba(20, 30, 40, 0.55); border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px; color: #fff; text-shadow: 0 1px 2px #000;
+}
+.chip .icon { width: 20px; height: 20px; display: block; }
+.chip .num { font-weight: 700; }
+.chip .sub { opacity: 0.8; font-size: 12px; }
 
 #message {
-  position: fixed; top: 58px; left: 12px; color: #ffe9a8; z-index: 5;
+  position: fixed; top: 72px; left: 12px; color: #ffe9a8; z-index: 5;
   font: 15px system-ui, sans-serif; text-shadow: 0 1px 2px #000;
   pointer-events: none;
 }

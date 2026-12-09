@@ -151,7 +151,10 @@ const overlay = document.getElementById('overlay');
 const worldLabel = document.getElementById('world-label');
 const clockLabel = document.getElementById('clock');
 const fpsLabel = document.getElementById('fps');
-const inventoryLabel = document.getElementById('inventory');
+const flowerCountEl = document.getElementById('flower-count');
+const bundleCountEl = document.getElementById('bundle-count');
+const coinCountEl = document.getElementById('coin-count');
+const backpackChip = document.getElementById('chip-backpack');
 const messageLabel = document.getElementById('message');
 const hintLabel = document.getElementById('hint');
 
@@ -439,12 +442,19 @@ window.__game = {
 
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
-let lastInvText = '';
+
+/** Set textContent only when it changed (avoid per-frame DOM churn). */
+function setLabel(el, text) {
+  if (el.__last !== text) { el.__last = text; el.textContent = text; }
+}
 
 function updateHud(dt) {
   const inv = flowers.inventory;
-  const text = `R:${inv.red}  Y:${inv.yellow}  B:${inv.blue}   Bundles: ${inv.bundles}   Coins: ${inv.coins}`;
-  if (text !== lastInvText) { inventoryLabel.textContent = text; lastInvText = text; }
+  setLabel(flowerCountEl, String(inv.red + inv.yellow + inv.blue));
+  setLabel(bundleCountEl, `${inv.bundles} bdl`);
+  setLabel(coinCountEl, String(inv.coins));
+  const tip = `Red ${inv.red} · Yellow ${inv.yellow} · Blue ${inv.blue}`;
+  if (backpackChip.__lastTip !== tip) { backpackChip.__lastTip = tip; backpackChip.title = tip; }
 
   if (messageTimer > 0) {
     messageTimer -= dt;

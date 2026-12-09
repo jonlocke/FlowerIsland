@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- HUD icon chips (`index.html`, `src/style.css`, `src/main.js`): a backpack
+  chip (boxy CSS/SVG icon) shows flowers collected plus bundles made, and a
+  wallet chip shows coins; hovering the backpack gives the per-colour flower
+  breakdown. Replaces the old plain-text inventory line.
 - Idle behaviour: stand still for ~3 s and the player cat morphs into a sit
   and licks its paws (head dips to the front paws, tongue out); in third
   person the camera slowly orbits the idle cat after 2 s and fades back to
