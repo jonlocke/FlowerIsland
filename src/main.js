@@ -93,14 +93,33 @@ playerCat.group.visible = false; // only shown in third person
 let thirdPerson = false;
 
 let stallPos = null;
+let worldLoaded = false;
+const STALL_CAT_FORWARD = 3; // "3 cat lengths": stand clear of the stall posts
+
+/**
+ * Put the shopkeeper cat in front of the stall (toward the player's approach
+ * side, the way it faces) so it is clearly outside the posts/counter instead
+ * of sitting inside the stall structure. Needs world-info + the loaded world
+ * (for the ground raycast), so both call sites run it.
+ */
+const stallCatDir = new THREE.Vector3();
+function placeStallCat() {
+  if (!stallPos || !worldLoaded) return;
+  stallCatDir.set(SPAWN.x - stallPos.x, 0, SPAWN.z - stallPos.z).normalize();
+  const x = stallPos.x + stallCatDir.x * STALL_CAT_FORWARD;
+  const z = stallPos.z + stallCatDir.z * STALL_CAT_FORWARD;
+  const g = groundBelow(x, z, 30, 60);
+  // stall.y is the ground block index; the walkable surface is one up
+  stallCat.group.position.set(x, g ?? stallPos.y + 1, z);
+  stallCat.group.rotation.y = Math.atan2(SPAWN.x - x, SPAWN.z - z);
+}
+
 fetch('/models/world-info.json')
   .then((r) => (r.ok ? r.json() : null))
   .then((info) => {
     if (info && info.stall) {
       stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
-      // stall.y is the ground block index; the walkable surface is one up
-      stallCat.group.position.set(info.stall.x, info.stall.y + 1, info.stall.z);
-      stallCat.group.rotation.y = Math.atan2(SPAWN.x - info.stall.x, SPAWN.z - info.stall.z);
+      placeStallCat();
     }
   })
   .catch(() => {}); // graceful: selling just won't be available
@@ -112,6 +131,8 @@ loader.load(
     prepareMeshes(gltf.scene);
     worlds.blender.add(gltf.scene);
     flowers.populate(gltf.scene);
+    worldLoaded = true;
+    placeStallCat();
     respawn();
   },
   undefined,

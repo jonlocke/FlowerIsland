@@ -29,6 +29,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   (sunrise), the world starts mid-morning.
 
 ### Changed
+- The shopkeeper cat now sits 3 units in front of the market stall (toward
+  the player's approach side, the way it faces) on ground found by raycast,
+  so it is clearly outside the stall posts/counter instead of inside the
+  structure (`src/main.js`).
 - Third-person view (V, `src/main.js`): the camera sits behind/above the
   player and pulls in along a terrain ray so it never clips into the island;
   the cat avatar is hidden in first person (it used to clip through the near

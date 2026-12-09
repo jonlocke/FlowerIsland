@@ -2,50 +2,61 @@
 
 Working log so sessions don't redo work. Keep this detailed and up to date.
 
-## Current goal
+## Current goal (session 2026-12-09b)
 
-Feature (user request, 2026-12-09) — **DONE, committed**: third-person view +
-cat clipping fix. V now toggles first/third person. First person hides the
-cat (it clipped the near plane and walls); third person pulls the camera
-behind/above the player with a terrain ray so it never sinks into the island.
-Player physics run on a logical `player` feet vector; `camera.position` is
-derived each frame by `updateCamera()`. Flower aiming takes an explicit
-origin+dir (`flowers.js`: `aimFlower(origin, dir)` / `pick(origin, dir)`) so
-it works from both views.
+Unattended run: implement Jon's 12-item list (Features-and-fixes.md - do NOT
+edit/commit it) on branch `tess/fixes-features-20261209`, one item at a time,
+each: code -> Playwright test -> `npm.cmd run build` -> CHANGELOG line ->
+commit. Status tracked below.
 
-Verified in Playwright (headless): first person cat hidden; third person cat
-visible, camera pulled back 4.5 behind player (evaluate + clean screenshot:
-tabby centred, no terrain clipping); 0 console errors; `npm run build` passes.
+Items: 1 stall-cat forward 3 cat-lengths; 2 idle sit/lick + 3rd-person idle
+orbit; 3 backpack+wallet HUD; 4 house safe (savings); 5 house crafting table;
+6 bed/food/drink + hunger/thirst HUD; 7 swipe (LMB) + pounce (F) melee;
+8 clan NPC cats w/ name labels; 9 title from repo name + splash cat avatar +
+"earn 500 coins" goal + fishing rod unlock at stall; 10 speech-bubble menus
+near cats; 11 Web Audio SFX (swoosh/meow/chatter, M mute, ctx on first
+gesture); 12 pentatonic background music.
 
-Previous features — DONE, committed: cats (1477c82), flowers/stall/jetty
-(275b381), day/night (5b167e9).
+Status: item 1 DONE (committed). Item 2 in progress.
 
 ## Environment notes
 
 - Windows only, root `C:\Users\jonlo\projects\voxel-starter`. npm as
   `npm.cmd`. Vite on 127.0.0.1:5173 (already running; never start it).
 - Blender portable 4.5 at `C:\Users\jonlo\Apps\blender` (Blender MCP).
-- `npm run world` regenerates world.glb + world-info.json.
-- `window.__game = { camera, scene, player, playerCat, stallCat, flowers }`
-  debug handle in main.js for Playwright browser_evaluate.
+- `npm run world` regenerates world.glb + world-info.json (deterministic).
+- `window.__game` debug handle in main.js for Playwright browser_evaluate.
 
-## Key constants (main.js)
+## Key world facts (from generators + world-info.json)
 
-EYE_HEIGHT 1.7, PLAYER_RADIUS 0.3, WALK 5, RUN 9, JUMP 7.5, GRAVITY 22,
-STEP_HEIGHT 1.05, SELL_RANGE 3, PICK_RANGE 3.5, THIRD_DIST 4.5,
-THIRD_HEIGHT 1.6, SPAWN (14.5,0,21.5), LOOK_AT (23.5,0,3).
+- Hut HUT x0=18 z0=12 w=5 d=6; door -z side at x=20,z=12; interior 3 wide
+  (x19..21) x 4 deep (z13..16); interior floor surface y = hutFloor+2.
+- Stall at (16, y=3, 25.5) per world-info; sea/jetty is +z from the stall
+  (jetty planks z=28..31, walk surface y=3). Stall cat now sits ~3 units in
+  front of the stall on the approach side (item 1 fix).
+- Day cycle: t=0 is 06:00, CYCLE_SECONDS=120; dark roughly t>0.52.
 
 ## Next steps / ideas
 
-- Optional: run `blender/make_world.py` via Blender MCP and compare export
-  (WARNING: overwrites world.glb — back it up first).
-- Ideas: cat meow sounds, pet the stall cat (E near it), orbit-style
-  third-person mouse control instead of fixed behind-player, hotbar.
+- Item 2: idle sit/lick for player cat after a few seconds still; third-person
+  camera slow orbit while idle; any move/mouse input cancels orbit smoothly.
+  Needs cat.js pose work (sit transition + lick) and main.js idle timer +
+  orbit yaw in third person.
+- Items 4-6: prefer runtime-placed hut furniture from a `hut` entry in
+  world-info.json (add to BOTH generators + `npm.cmd run world`, verify
+  world.glb byte-identical via git diff); hardcode HUT constants in a new
+  src/house.js only if regenerating proves risky.
 
 ## Notes / decisions
 
+- Item 1 DONE: "3 cat lengths" = 3 world units toward the player's approach
+  side (spawn direction = the way the cat faces), ground via raycast; cat
+  sits in open grass in front of the stall. Sea side rejected: on the jetty
+  the cat would hide behind the counter from the land approach.
+- Playwright gotcha: pose the player AFTER the glb load callback (respawn()
+  resets player to SPAWN); verify framing via projected cat NDC before
+  screenshotting. First-load evaluates can race the world load.
+- Item 8: no novel available - placeholder clan-cat names, Jon can rename.
 - Third-person camera yaw comes from PointerLock mouse look; movement stays
-  camera-relative in both modes (camera.getWorldDirection).
-- Flowers are runtime objects, not baked into world.glb; stall location from
-  world-info.json, never hardcoded in main.js.
-- Water walkable (pre-existing) — out of scope.
+  camera-relative in both modes.
+- Flowers are runtime objects; stall location from world-info.json only.
