@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Voice-bubble dialogue with the cats (`src/main.js`, `index.html`,
+  `src/style.css`): press E near the shopkeeper or any clan cat and a speech
+  bubble opens over the cat's head (clamped to the viewport, tail pointing at
+  the cat) with mouse-clickable options. Shopkeeper options follow game
+  state - sell flowers & bundles, about the fishing rod before the 500-credit
+  goal, buy the rod once it is unlocked, chat, bye - while clan cats greet
+  you and talk about the island. Movement keys are ignored while talking,
+  E/Esc closes the bubble and brings back the start overlay for mouse
+  re-capture; the bubble hovers over the cat each frame. Selling through the
+  bubble reuses the stall logic via a new `sellAll()` helper.
 - The game is now called **Flower Island** (from the git repo name): page
   title and splash heading renamed, and the start overlay gained a boxy
   pixel-art avatar of the cat sitting and licking its paw. On starting play

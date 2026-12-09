@@ -71,3 +71,24 @@ canvas { display: block; }
 }
 #safe-panel div { margin: 4px 0; }
 #safe-panel .sp-close { opacity: 0.7; font-size: 13px; margin-top: 8px; }
+
+#dialogue {
+  position: fixed; z-index: 7; transform: translate(-50%, calc(-100% - 14px));
+  min-width: 230px; max-width: 310px; padding: 10px 14px 12px; border-radius: 12px;
+  background: rgba(255, 251, 240, 0.96); color: #33261a; border: 2px solid #caa66a;
+  font: 14px system-ui, sans-serif;
+}
+#dialogue.hidden { display: none; }
+/* tail pointing down at the talking cat */
+#dialogue::after {
+  content: ''; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%);
+  border: 6px solid transparent; border-top: 8px solid #caa66a; border-bottom: 0;
+}
+#dlg-name { font-weight: 700; margin-bottom: 4px; color: #7a4a1f; letter-spacing: 0.5px; }
+#dlg-line { margin-bottom: 8px; line-height: 1.4; }
+#dlg-options { display: flex; flex-direction: column; gap: 6px; }
+.dlg-opt {
+  padding: 6px 10px; border-radius: 8px; border: 1px solid #caa66a;
+  background: #fff6e6; color: #5b3a1e; font: inherit; text-align: left; cursor: pointer;
+}
+.dlg-opt:hover { background: #ffe9c2; }

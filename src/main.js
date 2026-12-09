@@ -215,7 +215,9 @@ const hintLabel = document.getElementById('hint');
 
 overlay.addEventListener('click', () => controls.lock());
 controls.addEventListener('lock', () => { overlay.classList.add('hidden'); showChallenge(); });
-controls.addEventListener('unlock', () => overlay.classList.remove('hidden'));
+// while a speech bubble is open the mouse is free for clicking replies, so
+// the overlay must stay hidden on unlock
+controls.addEventListener('unlock', () => { if (!dialogueOpen) overlay.classList.remove('hidden'); });
 
 // ---------------------------------------------------------------- flowers UI
 const SELL_RANGE = 3; // how close to the stall counts as "at the stall"
@@ -374,7 +376,21 @@ function tryDrink() {
   showMessage('The cat drinks from the bowl');
 }
 
+/** Sell everything sellable at the stall; returns the sale or null. */
+function sellAll() {
+  const sold = flowers.sellAtStall();
+  if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return null; }
+  lifetimeEarned += sold.coins;
+  showMessage(sold.kind === 'bundle'
+    ? `Sold a bundle for ${sold.coins} coins!`
+    : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
+  checkGoal(); // after the sale message so the announcement survives
+  return sold;
+}
+
 function tryInteract() {
+  const t = talkTarget();
+  if (t) { openDialogue(t); return; }
   const spot = computeSpot();
   if (spot) {
     if (spot.id === 'safe') setSafeOpen(true);
@@ -384,16 +400,7 @@ function tryInteract() {
     else tryDrink();
     return;
   }
-  if (nearStall()) {
-    const sold = flowers.sellAtStall();
-    if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return; }
-    lifetimeEarned += sold.coins;
-    showMessage(sold.kind === 'bundle'
-      ? `Sold a bundle for ${sold.coins} coins!`
-      : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
-    checkGoal(); // after the sale message so the announcement survives
-    return;
-  }
+  if (nearStall()) { sellAll(); return; }
   camera.getWorldDirection(viewDir);
   const color = flowers.pick(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir);
   if (color) showMessage(`Picked a ${color} flower`);
@@ -404,9 +411,151 @@ function tryCraft() {
   else showMessage('Bundle needs 1 red + 1 yellow + 1 blue flower');
 }
 
+// ---------------------------------------------------------------- talk
+// Cats converse through speech bubbles: press E beside a cat and pick one of
+// the mouse-clickable replies (sell / buy the rod / chat / bye with the
+// shopkeeper; say hello / ask about the island among the clan friends).
+const TALK_RANGE = 2.4;
+const dialogueEl = document.getElementById('dialogue');
+const dlgNameEl = document.getElementById('dlg-name');
+const dlgLineEl = document.getElementById('dlg-line');
+const dlgOptionsEl = document.getElementById('dlg-options');
+const dlgAnchor = new THREE.Vector3();
+let talkCat = null; // { cat, kind: 'shop' | 'clan' }
+let dialogueOpen = false;
+let dlgReply = null;
+
+const SHOP_CHATTER = [
+  'These blooms were cut at sunrise - smell them!',
+  'Bundles pay best: one red, one yellow, one blue.',
+  'The sea cats say the fish run deep when the moon is high.',
+];
+const CLAN_ASK = [
+  'The tall grass by the jetty hides a thousand butterflies.',
+  'I dug by the rocks all morning and found only pretty stones.',
+  'The hut smoke smells like fish today - lucky day!',
+  'Sleep on the warm planks and the whole island hums.',
+  'Rain or shine, the flowers win. That is the clan way.',
+];
+
+function talkName(t) { return t.kind === 'shop' ? 'Shopkeeper' : t.cat.name; }
+
+function talkTarget() {
+  if (!worldLoaded) return null;
+  let best = null;
+  const consider = (cat, kind) => {
+    const d = Math.hypot(player.x - cat.group.position.x, player.z - cat.group.position.z);
+    if (cat.group.visible && d < TALK_RANGE && (!best || d < best.dist)) best = { cat, kind, dist: d };
+  };
+  consider(stallCat, 'shop');
+  for (const c of clanCats) consider(c, 'clan');
+  return best;
+}
+
+function dialogueOptions() {
+  const opts = [];
+  if (talkCat.kind === 'shop') {
+    opts.push({
+      label: 'Sell flowers & bundles',
+      run: () => {
+        const sold = sellAll();
+        dlgReply = sold
+          ? (sold.kind === 'bundle'
+            ? `A fine bundle - ${sold.coins} coins for you!`
+            : `A ${sold.color} bloom, ${sold.coins} coins. The clan will smile.`)
+          : 'Nothing to sell? Pick some flowers out there.';
+        renderDialogue();
+      },
+    });
+    if (!goalDone) {
+      opts.push({
+        label: 'About the fishing rod',
+        run: () => {
+          dlgReply = `Earn ${GOAL_CREDITS - lifetimeEarned} more credits and the rod is yours to buy.`;
+          renderDialogue();
+        },
+      });
+    } else if (!hasRod) {
+      opts.push({
+        label: `Buy the fishing rod (${ROD_PRICE})`,
+        run: () => {
+          const short = flowers.inventory.coins < ROD_PRICE;
+          tryBuyRod();
+          dlgReply = short
+            ? `You're ${ROD_PRICE - flowers.inventory.coins} coins short - keep selling!`
+            : 'Purr! The rod is yours. Go catch the moon-high fish!';
+          renderDialogue();
+        },
+      });
+    }
+    opts.push({
+      label: 'Chat',
+      run: () => {
+        dlgReply = SHOP_CHATTER[Math.floor(Math.random() * SHOP_CHATTER.length)];
+        renderDialogue();
+      },
+    });
+  } else {
+    const i = Math.max(0, clanCats.indexOf(talkCat.cat));
+    opts.push({
+      label: 'Say hello',
+      run: () => {
+        dlgReply = `${talkCat.cat.name} purrs: "Hello, friend! The island is kind today."`;
+        renderDialogue();
+      },
+    });
+    opts.push({
+      label: 'Ask about the island',
+      run: () => {
+        dlgReply = CLAN_ASK[i % CLAN_ASK.length];
+        renderDialogue();
+      },
+    });
+  }
+  opts.push({ label: 'Bye', run: closeDialogue });
+  return opts;
+}
+
+function renderDialogue() {
+  dlgNameEl.textContent = talkName(talkCat);
+  dlgLineEl.textContent = dlgReply ?? (talkCat.kind === 'shop'
+    ? 'Fresh flowers, bundles too! What can I do for you?'
+    : `${talkCat.cat.name} blinks at you, tail curled.`);
+  dlgOptionsEl.innerHTML = '';
+  for (const opt of dialogueOptions()) {
+    const b = document.createElement('button');
+    b.className = 'dlg-opt';
+    b.textContent = opt.label;
+    b.addEventListener('click', opt.run);
+    dlgOptionsEl.appendChild(b);
+  }
+}
+
+function openDialogue(t) {
+  talkCat = t;
+  dialogueOpen = true;
+  dlgReply = null;
+  keys.clear();
+  controls.unlock(); // the unlock handler keeps the overlay hidden while talking
+  renderDialogue();
+  dialogueEl.classList.remove('hidden');
+}
+
+function closeDialogue() {
+  dialogueOpen = false;
+  talkCat = null;
+  dlgReply = null;
+  dialogueEl.classList.add('hidden');
+  overlay.classList.remove('hidden'); // click to re-capture the mouse
+}
+
 const keys = new Set();
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
+  if (dialogueOpen) {
+    if (e.code === 'KeyE' || e.code === 'Escape') closeDialogue();
+    return;
+  }
   if (e.repeat) { keys.add(e.code); return; }
   if (e.code === 'KeyC') toggleWorld();
   if (e.code === 'KeyE') {
@@ -699,6 +848,21 @@ window.__game = {
     spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),
   get goal() { return { lifetimeEarned, goalDone, hasRod }; },
+  get dialogue() {
+    return {
+      open: dialogueOpen,
+      name: talkCat ? talkName(talkCat) : null,
+      line: dlgLineEl.textContent,
+      options: [...dlgOptionsEl.children].map((b) => b.textContent),
+    };
+  },
+  talk: () => { const t = talkTarget(); if (t) openDialogue(t); return !!t; },
+  dlgSelect: (sel) => {
+    const kids = [...dlgOptionsEl.children];
+    const b = typeof sel === 'number' ? kids[sel] : kids.find((k) => k.textContent.includes(sel));
+    if (b) b.click();
+  },
+  dlgClose: closeDialogue,
   buyRod: tryBuyRod,
   showChallenge,
   swipe: trySwipe,
@@ -769,9 +933,12 @@ function updateHud(dt) {
   }
 
   let hint = '';
-  if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
+  if (dialogueOpen) hint = '';
+  else if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
   else if (activeWorld === 'blender') {
-    if (spot) hint = SPOT_HINTS[spot.id];
+    const t = talkTarget();
+    if (t) hint = `E - talk to ${talkName(t)}`;
+    else if (spot) hint = SPOT_HINTS[spot.id];
     else if (nearStall()) {
       hint = 'E - sell at the stall';
       if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
@@ -797,6 +964,17 @@ renderer.setAnimationLoop(() => {
   updateCamera(dt);
   dayNight.update(dt);
   updateHud(dt);
+  if (dialogueOpen && talkCat) {
+    // keep the bubble hovering over the talking cat's head
+    const p = talkCat.cat.group.position;
+    dlgAnchor.set(p.x, p.y + 2.1, p.z).project(camera);
+    const bx = (dlgAnchor.x * 0.5 + 0.5) * window.innerWidth;
+    const by = (-dlgAnchor.y * 0.5 + 0.5) * window.innerHeight;
+    const bh = dialogueEl.offsetHeight || 200;
+    const bw = dialogueEl.offsetWidth || 230;
+    dialogueEl.style.left = `${Math.min(Math.max(bx, bw / 2 + 8), window.innerWidth - bw / 2 - 8)}px`;
+    dialogueEl.style.top = `${Math.min(Math.max(by, bh + 22), window.innerHeight - 30)}px`;
+  }
   if (playerCat.group.visible) {
     camera.getWorldDirection(catDir);
     if (!thirdPerson) catYaw = Math.atan2(catDir.x, catDir.z); // stay in sync for V toggles

@@ -9,8 +9,22 @@ edit/commit it) on branch `tess/fixes-features-20261209`, one item at a time,
 each: code -> Playwright test -> `npm.cmd run build` -> CHANGELOG line ->
 commit.
 
-Status: items 1-5, 13, 6, 7, 8, 9 DONE (committed). Next: 10, 11, 12.
+Status: items 1-5, 13, 6, 7, 8, 9, 10 DONE (committed). Next: 11, 12.
 
+- 10 DONE: voice-bubble dialogue. main.js: TALK_RANGE 2.4, talkTarget()
+  (stallCat + clanCats, visible + dist), dialogueOptions() (shop: sell /
+  rod-about|buy-rod / chat / bye; clan: hello / ask-island / bye),
+  openDialogue/closeDialogue (unlock handler keeps overlay hidden while
+  talking; close shows overlay to re-capture), keydown ignores everything
+  but E/Esc while open, hint "E - talk to <name>", loop projects cat head
+  (y+2.1) to screen and clamps bubble (offsetHeight/offsetWidth based),
+  sellAll() extracted from stall E block. index.html #dialogue bubble div,
+  style.css bubble + .dlg-opt buttons. __game: dialogue getter, talk(),
+  dlgSelect(num|substring), dlgClose(). Playwright: shop sell x42 -> 504
+  earned -> goal fires, option swaps to Buy rod (250), purchase 504->254
+  coins + hasRod, Chat/ask/hello lines, w suppressed while open, E closes +
+  overlay + hint "E - talk to Bramble", bubble screenshot OK, 0 console
+  errors; build passes.
 - 9 DONE: index.html title/h1 "Flower Island", #splash-avatar boxy SVG cat
   licking paw, goal chip (#goal-text) in #stats, R hint line; style.css
   #splash-avatar + overlay scrollable (overflow:auto, panel margin:auto);
@@ -30,9 +44,11 @@ Status: items 1-5, 13, 6, 7, 8, 9 DONE (committed). Next: 10, 11, 12.
   workaround if it happens: write `index.html.new` then
   `copy /y index.html.new index.html`. (Plain `edit` worked on 2026-12-09.)
 - `window.__game` debug handle: teleport/lookAt/interact/setHours/deposit/
-  withdraw/closeSafe/setView/swipe/pounce + debug() (idleTime, orbitWeight,
-  thirdPerson, catYaw, camOrbitYaw, hunger, thirst, hours, spot, swiping,
-  pouncing) + camera/scene/player/flowers/house/clanCats objects.
+  withdraw/closeSafe/setView/swipe/pounce/buyRod/showChallenge/talk/
+  dlgSelect/dlgClose + goal & dialogue getters + debug() (idleTime,
+  orbitWeight, thirdPerson, catYaw, camOrbitYaw, hunger, thirst, hours,
+  spot, swiping, pouncing) + camera/scene/player/playerCat/flowers/house/
+  stallCat/clanCats objects.
 
 ## Key world facts
 
@@ -61,9 +77,8 @@ Status: items 1-5, 13, 6, 7, 8, 9 DONE (committed). Next: 10, 11, 12.
   until placeClanCats() after glb load; CLAN_SPOTS [[8,8],[26,7],[7,18],
   [25,20],[10,26]] + spiral nudge, skips inHutFootprint; __game.clanCats.
   Verified: 5 distinct coat hexes, ground y per spot, head yaw tracks player.
-- 9 DONE (details at top). 10-12 TODO. Item 10: voice-bubble dialogue with
-  mouse-selectable responses (sell bundles / buy rod). Items 11/12: Web
-  Audio synthesis only, no files.
+- 10 DONE (details at top). 11-12 TODO. Items 11/12: Web Audio synthesis
+  only, no files or packages.
 
 ## Notes / decisions
 
