@@ -330,12 +330,18 @@ writeFileSync(OUT, Buffer.concat([header, jh, json, bh, binPadded]));
 
 // Sidecar so the runtime (src/main.js) knows where the stall/jetty are without
 // hardcoding generator output.
-const worldInfo = shore
-  ? {
-      stall: { x: shore.sx - shore.dx * 1.5, y: shore.f, z: shore.sz - shore.dz * 1.5 },
-      jetty: { x: shore.sx + shore.dx * shore.len, y: SEA_TOP + 1, z: shore.sz + shore.dz * shore.len },
-    }
-  : { stall: null, jetty: null };
+const worldInfo = {
+  // hut interior so runtime furniture (safe/crafting table/bed) can be placed
+  // without hardcoding terrain-derived values; floorY = walkable interior surface
+  hut: { x0: HUT.x0, z0: HUT.z0, w: HUT.w, d: HUT.d, floorY: hutFloor + 2 },
+};
+if (shore) {
+  worldInfo.stall = { x: shore.sx - shore.dx * 1.5, y: shore.f, z: shore.sz - shore.dz * 1.5 };
+  worldInfo.jetty = { x: shore.sx + shore.dx * shore.len, y: SEA_TOP + 1, z: shore.sz + shore.dz * shore.len };
+} else {
+  worldInfo.stall = null;
+  worldInfo.jetty = null;
+}
 writeFileSync(resolve(dirname(OUT), 'world-info.json'), JSON.stringify(worldInfo, null, 2) + '\n');
 
 const landCols = top.flat().filter((t) => t !== null).length;

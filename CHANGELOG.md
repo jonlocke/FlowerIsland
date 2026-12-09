@@ -6,6 +6,74 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Background music (`src/audio.js`, `src/main.js`): a gentle, quiet looping
+  melody synthesised with Web Audio - a soft pentatonic line (triangle voice
+  over a sub-octave sine) scheduled a little ahead of time so it never
+  stutters. It starts with the first start-overlay click, alongside the
+  sound effects; no audio files, no packages.
+- Synthesised sound effects (`src/audio.js`, `src/main.js`): a tiny Web
+  Audio module - no audio files, no packages. Jumping and pouncing play a
+  band-passed noise swoosh, a swipe answers with an aggressive meow (sawtooth
+  with vibrato and a sharp pitch fall), and every voice bubble render (open
+  or reply) chirps little "mew" blips. The AudioContext is created on the
+  first start-overlay click to respect browser autoplay rules.
+- Voice-bubble dialogue with the cats (`src/main.js`, `index.html`,
+  `src/style.css`): press E near the shopkeeper or any clan cat and a speech
+  bubble opens over the cat's head (clamped to the viewport, tail pointing at
+  the cat) with mouse-clickable options. Shopkeeper options follow game
+  state - sell flowers & bundles, about the fishing rod before the 500-credit
+  goal, buy the rod once it is unlocked, chat, bye - while clan cats greet
+  you and talk about the island. Movement keys are ignored while talking,
+  E/Esc closes the bubble and brings back the start overlay for mouse
+  re-capture; the bubble hovers over the cat each frame. Selling through the
+  bubble reuses the stall logic via a new `sellAll()` helper.
+- The game is now called **Flower Island** (from the git repo name): page
+  title and splash heading renamed, and the start overlay gained a boxy
+  pixel-art avatar of the cat sitting and licking its paw. On starting play
+  the player is given the first challenge - earn 500 credits - tracked by a
+  lifetime-earnings counter (spending or depositing doesn't lower it) and a
+  new HUD goal chip. At 500 credits a fishing rod goes on sale at the market
+  stall: the stall hint offers `R - buy rod (250)` and buying deducts the
+  coins from the wallet.
+- Clan-friend NPC cats on the island (`src/cat.js`, `src/main.js`): five
+  differently-coated cats (Bramble, Snowpaw, Storm, Thistle, Ember) are
+  placed on the grass once the world loads (small spiral fallback if a spot
+  is water or inside the hut footprint), each facing the island centre. They
+  idle with a slow tail sway and glances around; when the player comes within
+  ~5 units they turn their head to watch and wag their tail faster, like a
+  friendly greeting. `buildCat()` now takes fur / belly / eye palette colours
+  so every cat can have its own coat.
+- Cat defensive melee moves (`src/main.js`, `src/cat.js`): left mouse button
+  swipes (the front-right paw swings forward with a body twist, 0.5 s
+  cooldown) and F pounces (a short forward burst with a hop, stretched lunge
+  pose, 1.4 s cooldown, ground only). Both are driven through the cat's
+  animation context and listed on the start overlay.
+- Bed, food and drink in the hut (`src/house.js`, `src/main.js`,
+  `src/skyCycle.js`, `index.html`, `src/style.css`): a boxy bed in the
+  back-left cell (E sleeps until morning, but only while the sky is dark),
+  a fish bowl and a water bowl in the feeding corner. Two new HUD chips show
+  hunger / thirst meter bars that drain slowly and refill by eating, drinking
+  or a night's sleep, with a one-off warning when they run low. The old
+  per-furniture proximity checks were replaced by one nearest-wins
+  `computeSpot()` covering all five hut interactions.
+- Hut crafting table (`src/house.js`, `src/main.js`): a runtime-placed wooden
+  table in the hut's front-left cell. Press E beside it to craft a flower
+  bundle with the same rule as the B key (1 red + 1 yellow + 1 blue); a
+  contextual hint shows while you stand near it.
+- Hut safe: runtime-placed furniture inside the hut (new `src/house.js`,
+  positioned from the `hut` entry that both world generators now write to
+  `world-info.json`). Press E beside it to open a savings panel: 1 deposits
+  all coins, 2 withdraws all, E closes (it also closes when you walk away).
+  A new HUD chip shows the savings balance.
+- HUD icon chips (`index.html`, `src/style.css`, `src/main.js`): a backpack
+  chip (boxy CSS/SVG icon) shows flowers collected plus bundles made, and a
+  wallet chip shows coins; hovering the backpack gives the per-colour flower
+  breakdown. Replaces the old plain-text inventory line.
+- Idle behaviour: stand still for ~3 s and the player cat morphs into a sit
+  and licks its paws (head dips to the front paws, tongue out); in third
+  person the camera slowly orbits the idle cat after 2 s and fades back to
+  normal control on any movement or mouse input (`src/cat.js`,
+  `src/main.js`, plus a test-only clock setter in `src/skyCycle.js`).
 - Cats (`src/cat.js`): box-built orange tabbies. Press V for a third-person
   view of your cat avatar, which follows your movement with a leg-swing
   walk/run cycle, a jump pose and a wagging tail. A shopkeeper
@@ -29,6 +97,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   (sunrise), the world starts mid-morning.
 
 ### Changed
+- The start overlay panel now scrolls on short screens (the avatar and extra
+  hint line made it taller than small viewports); it stays centred using
+  `margin: auto` instead of flex centering.
+- Third-person idle orbit and turning (`src/main.js`, `index.html`): the idle
+  orbit no longer rotates the cat with the camera — the cat stays still (still
+  sitting/licking) while the camera orbits it, and mouse movement now steers
+  the orbit angle so you can rotate the camera around the cat. A / D turn the
+  cat (third person) or the view (first person) instead of strafing; W / S walk
+  forward / back along the cat's facing. Start-overlay hints updated.
+- The shopkeeper cat now sits 3 units in front of the market stall (toward
+  the player's approach side, the way it faces) on ground found by raycast,
+  so it is clearly outside the stall posts/counter instead of inside the
+  structure (`src/main.js`).
 - Third-person view (V, `src/main.js`): the camera sits behind/above the
   player and pulls in along a terrain ray so it never clips into the island;
   the cat avatar is hidden in first person (it used to clip through the near

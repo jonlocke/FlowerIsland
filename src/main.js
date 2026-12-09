@@ -7,10 +7,12 @@
 //   2. src/voxelChunk.js        - a chunk generated in code from a 3D array,
 //      drawn with InstancedMesh. This is the one you can make editable.
 //
-// Player: PointerLockControls for mouse look, WASD to walk, Space to jump.
+// Player: PointerLockControls for mouse look, W/S to walk, A/D to turn the
+// cat (no strafing), Space to jump. In third person the camera follows the
+// cat and the mouse orbits it; idle, the camera circles the still cat.
 // Gravity pulls the player down; a ray cast straight down from the feet finds
-// the ground (works on both worlds). Sideways movement is blocked by rays at
-// knee and chest height, with a small automatic step-up for 1-block steps.
+// the ground (works on both worlds). Movement is blocked by rays at knee and
+// chest height, with a small automatic step-up for 1-block steps.
 
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
@@ -18,7 +20,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VoxelChunk } from './voxelChunk.js';
 import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
-import { createPlayerCat, createStallCat } from './cat.js';
+import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
+import { createHouse } from './house.js';
+import { initAudio, audioState, swoosh, meow, chirp, startMusic, musicInfo } from './audio.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -28,8 +32,17 @@ const RUN_SPEED = 9;
 const JUMP_SPEED = 7.5;
 const GRAVITY = 22;
 const STEP_HEIGHT = 1.05;    // can walk up steps up to this high
+const TURN_SPEED = 2.4;      // A/D turn rate for the cat, rad/s
+const SWIPE_TIME = 0.28;     // seconds of the swipe paw swing
+const SWIPE_COOLDOWN = 0.5;  // min seconds between swipes
+const POUNCE_TIME = 0.3;     // seconds of the pounce forward burst
+const POUNCE_COOLDOWN = 1.4; // min seconds between pounces
+const POUNCE_SPEED = 10;     // units per second during the burst
+const ORBIT_MOUSE_SENS = 0.002; // third-person mouse orbit rate, rad per px
 const SPAWN = new THREE.Vector3(14.5, 0, 21.5); // x,z on the island; y found by raycast
 const LOOK_AT = new THREE.Vector3(23.5, 0, 3);  // spawn faces this point (the hut)
+// ?debug=1 enables the extra window.__game test hooks (teleport/lookAt).
+const DEBUG = new URLSearchParams(window.location.search).has('debug');
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -88,19 +101,80 @@ scene.add(flowers.group);
 // physics raycasts never hit them.
 const playerCat = createPlayerCat();
 const stallCat = createStallCat();
-scene.add(playerCat.group, stallCat.group);
+const clanCats = CLAN_CATS.map((c) => createClanCat(c));
+for (const c of clanCats) c.group.visible = false; // placed once the world loads
+scene.add(playerCat.group, stallCat.group, ...clanCats.map((c) => c.group));
+
+// Hut furniture (safe now, crafting table and bed later), placed at runtime
+// from the `hut` entry of world-info.json.
+const house = createHouse();
+scene.add(house.group);
 playerCat.group.visible = false; // only shown in third person
 let thirdPerson = false;
 
 let stallPos = null;
+let worldLoaded = false;
+const STALL_CAT_FORWARD = 3; // "3 cat lengths": stand clear of the stall posts
+
+/**
+ * Put the shopkeeper cat in front of the stall (toward the player's approach
+ * side, the way it faces) so it is clearly outside the posts/counter instead
+ * of sitting inside the stall structure. Needs world-info + the loaded world
+ * (for the ground raycast), so both call sites run it.
+ */
+const stallCatDir = new THREE.Vector3();
+function placeStallCat() {
+  if (!stallPos || !worldLoaded) return;
+  stallCatDir.set(SPAWN.x - stallPos.x, 0, SPAWN.z - stallPos.z).normalize();
+  const x = stallPos.x + stallCatDir.x * STALL_CAT_FORWARD;
+  const z = stallPos.z + stallCatDir.z * STALL_CAT_FORWARD;
+  const g = groundBelow(x, z, 30, 60);
+  // stall.y is the ground block index; the walkable surface is one up
+  stallCat.group.position.set(x, g ?? stallPos.y + 1, z);
+  stallCat.group.rotation.y = Math.atan2(SPAWN.x - x, SPAWN.z - z);
+}
+
+// Clan friends scattered around the island (coats from CLAN_CATS in cat.js).
+const CLAN_SPOTS = [[8, 8], [26, 7], [7, 18], [25, 20], [10, 26]];
+const CLAN_NUDGE = [
+  [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2],
+  [2, 2], [-2, -2], [2, -2], [-2, 2], [3, 0], [-3, 0], [0, 3], [0, -3],
+];
+
+function inHutFootprint(x, z) {
+  return x > 17 && x < 23.5 && z > 11 && z < 18.5;
+}
+
+/**
+ * Drop each clan cat on grass near its spot (small spiral if the spot is
+ * water or inside the hut). Needs the loaded world for the ground raycast.
+ */
+function placeClanCats() {
+  if (!worldLoaded) return;
+  clanCats.forEach((cat, i) => {
+    const [sx, sz] = CLAN_SPOTS[i % CLAN_SPOTS.length];
+    for (const [dx, dz] of CLAN_NUDGE) {
+      const x = sx + dx;
+      const z = sz + dz;
+      if (inHutFootprint(x, z)) continue;
+      const g = groundBelow(x, z, 30, 60);
+      if (g == null) continue;
+      cat.group.position.set(x, g, z);
+      cat.group.rotation.y = Math.atan2(16 - x, 16 - z); // face the island centre
+      cat.group.visible = true;
+      return;
+    }
+    cat.group.visible = false; // no ground found: keep it out of the void
+  });
+}
+
 fetch('/models/world-info.json')
   .then((r) => (r.ok ? r.json() : null))
   .then((info) => {
+    if (info && info.hut) house.place(info.hut);
     if (info && info.stall) {
       stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
-      // stall.y is the ground block index; the walkable surface is one up
-      stallCat.group.position.set(info.stall.x, info.stall.y + 1, info.stall.z);
-      stallCat.group.rotation.y = Math.atan2(SPAWN.x - info.stall.x, SPAWN.z - info.stall.z);
+      placeStallCat();
     }
   })
   .catch(() => {}); // graceful: selling just won't be available
@@ -112,6 +186,9 @@ loader.load(
     prepareMeshes(gltf.scene);
     worlds.blender.add(gltf.scene);
     flowers.populate(gltf.scene);
+    worldLoaded = true;
+    placeStallCat();
+    placeClanCats();
     respawn();
   },
   undefined,
@@ -130,13 +207,18 @@ const overlay = document.getElementById('overlay');
 const worldLabel = document.getElementById('world-label');
 const clockLabel = document.getElementById('clock');
 const fpsLabel = document.getElementById('fps');
-const inventoryLabel = document.getElementById('inventory');
+const flowerCountEl = document.getElementById('flower-count');
+const bundleCountEl = document.getElementById('bundle-count');
+const coinCountEl = document.getElementById('coin-count');
+const backpackChip = document.getElementById('chip-backpack');
 const messageLabel = document.getElementById('message');
 const hintLabel = document.getElementById('hint');
 
-overlay.addEventListener('click', () => controls.lock());
-controls.addEventListener('lock', () => overlay.classList.add('hidden'));
-controls.addEventListener('unlock', () => overlay.classList.remove('hidden'));
+overlay.addEventListener('click', () => { initAudio(); startMusic(); controls.lock(); });
+controls.addEventListener('lock', () => { overlay.classList.add('hidden'); showChallenge(); });
+// while a speech bubble is open the mouse is free for clicking replies, so
+// the overlay must stay hidden on unlock
+controls.addEventListener('unlock', () => { if (!dialogueOpen) overlay.classList.remove('hidden'); });
 
 // ---------------------------------------------------------------- flowers UI
 const SELL_RANGE = 3; // how close to the stall counts as "at the stall"
@@ -154,15 +236,172 @@ function nearStall() {
     Math.hypot(player.x - stallPos.x, player.z - stallPos.z) < SELL_RANGE;
 }
 
-function tryInteract() {
-  if (nearStall()) {
-    const sold = flowers.sellAtStall();
-    if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return; }
-    showMessage(sold.kind === 'bundle'
-      ? `Sold a bundle for ${sold.coins} coins!`
-      : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
+// ---------------------------------------------------------------- hut safe
+// Savings account: deposit/withdraw coins at the safe inside the hut.
+// While the panel is open, 1 deposits and 2 withdraws; E closes it.
+let savings = 0;
+let safeOpen = false;
+const savingsCountEl = document.getElementById('savings-count');
+const safePanel = document.getElementById('safe-panel');
+const spDeposit = document.getElementById('sp-deposit');
+const spWithdraw = document.getElementById('sp-withdraw');
+
+function updateSafePanel() {
+  spDeposit.textContent = `1 - deposit all ${flowers.inventory.coins} coins`;
+  spWithdraw.textContent = `2 - withdraw all ${savings} coins`;
+}
+
+function setSafeOpen(v) {
+  safeOpen = v;
+  safePanel.classList.toggle('hidden', !v);
+  if (v) updateSafePanel();
+}
+
+function depositAll() {
+  const n = flowers.inventory.coins;
+  if (n <= 0) { showMessage('No coins to deposit'); return; }
+  flowers.inventory.coins = 0;
+  savings += n;
+  showMessage(`Deposited ${n} coins into the safe`);
+}
+
+function withdrawAll() {
+  if (savings <= 0) { showMessage('The safe holds no coins'); return; }
+  flowers.inventory.coins += savings;
+  showMessage(`Withdrew ${savings} coins from the safe`);
+  savings = 0;
+}
+
+// ---------------------------------------------------------------- first goal
+// The load-time challenge: earn GOAL_CREDITS. lifetimeEarned counts every
+// coin ever sold at the stall, so deposits and rod purchases never lower it.
+// Reaching the goal puts a fishing rod up for sale at the stall (R key).
+const GOAL_CREDITS = 500;
+const ROD_PRICE = 250;
+let lifetimeEarned = 0;
+let goalDone = false;
+let hasRod = false;
+let challengeShown = false;
+const goalTextEl = document.getElementById('goal-text');
+
+function showChallenge() {
+  if (challengeShown) return;
+  challengeShown = true;
+  showMessage(`First goal: earn ${GOAL_CREDITS} credits selling flowers!`, 6);
+}
+
+function checkGoal() {
+  if (goalDone || lifetimeEarned < GOAL_CREDITS) return;
+  goalDone = true;
+  showMessage('Goal reached! A fishing rod is now for sale at the stall (R)', 5);
+}
+
+function tryBuyRod() {
+  if (hasRod) { showMessage('The cat already has a fishing rod'); return; }
+  if (!nearStall()) { showMessage('The fishing rod is for sale at the stall'); return; }
+  if (!goalDone) {
+    showMessage(`The stallkeeper wants proof: earn ${GOAL_CREDITS - lifetimeEarned} more credits first`);
     return;
   }
+  if (flowers.inventory.coins < ROD_PRICE) { showMessage(`The fishing rod costs ${ROD_PRICE} coins`); return; }
+  flowers.inventory.coins -= ROD_PRICE;
+  hasRod = true;
+  showMessage(`Bought the fishing rod for ${ROD_PRICE} coins!`);
+}
+
+// ---------------------------------------------------------------- hut spots
+// The hut holds several interactions (safe, table, bed, food, water). The
+// nearest one within range wins, so overlapping reach zones stay unambiguous.
+const HUT_SPOTS = [
+  { id: 'safe', range: 1.5 },
+  { id: 'table', range: 1.5 },
+  { id: 'bed', range: 1.5 },
+  { id: 'food', range: 0.9 },
+  { id: 'water', range: 0.9 },
+];
+const HUT_POS = {
+  safe: () => house.safePos, table: () => house.tablePos, bed: () => house.bedPos,
+  food: () => house.foodPos, water: () => house.waterPos,
+};
+const SPOT_HINTS = {
+  safe: 'E - use the safe',
+  table: 'E - craft a bundle at the table',
+  bed: 'E - sleep until morning (only when dark)',
+  food: 'E - eat the fish',
+  water: 'E - drink from the bowl',
+};
+
+function computeSpot() {
+  if (activeWorld !== 'blender' || !house.placed) return null;
+  let best = null;
+  for (const s of HUT_SPOTS) {
+    const p = HUT_POS[s.id]();
+    const d = Math.hypot(player.x - p.x, player.z - p.z);
+    if (d < s.range && (!best || d < best.dist)) best = { id: s.id, dist: d };
+  }
+  return best;
+}
+
+// ---------------------------------------------------------------- bed, food, drink
+// Hunger and thirst are gentle meters (0..1, no death): they drain slowly and
+// refill at the hut's food / water bowls; a night's sleep refreshes a little.
+let hunger = 0.75;
+let thirst = 0.75;
+const HUNGER_DECAY = 1 / 360; // full -> empty in ~6 minutes of play
+const THIRST_DECAY = 1 / 300;
+const hungerBarEl = document.getElementById('hunger-bar');
+const thirstBarEl = document.getElementById('thirst-bar');
+let hungryWarned = false;
+let thirstyWarned = false;
+
+function trySleep() {
+  if (!dayNight.isDarkNow()) {
+    showMessage('Still too light to sleep - the cat naps only at night');
+    return;
+  }
+  dayNight.setHours(7);
+  hunger = Math.min(1, hunger + 0.25);
+  thirst = Math.min(1, thirst + 0.25);
+  showMessage('The cat curls up and sleeps until morning');
+}
+
+function tryEat() {
+  if (hunger > 0.99) { showMessage('The cat is too full to eat'); return; }
+  hunger = Math.min(1, hunger + 0.5);
+  showMessage('The cat eats the fish');
+}
+
+function tryDrink() {
+  if (thirst > 0.99) { showMessage('The cat is not thirsty'); return; }
+  thirst = Math.min(1, thirst + 0.5);
+  showMessage('The cat drinks from the bowl');
+}
+
+/** Sell everything sellable at the stall; returns the sale or null. */
+function sellAll() {
+  const sold = flowers.sellAtStall();
+  if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return null; }
+  lifetimeEarned += sold.coins;
+  showMessage(sold.kind === 'bundle'
+    ? `Sold a bundle for ${sold.coins} coins!`
+    : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
+  checkGoal(); // after the sale message so the announcement survives
+  return sold;
+}
+
+function tryInteract() {
+  const t = talkTarget();
+  if (t) { openDialogue(t); return; }
+  const spot = computeSpot();
+  if (spot) {
+    if (spot.id === 'safe') setSafeOpen(true);
+    else if (spot.id === 'table') tryCraft(); // same bundle rule as the B key
+    else if (spot.id === 'bed') trySleep();
+    else if (spot.id === 'food') tryEat();
+    else tryDrink();
+    return;
+  }
+  if (nearStall()) { sellAll(); return; }
   camera.getWorldDirection(viewDir);
   const color = flowers.pick(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir);
   if (color) showMessage(`Picked a ${color} flower`);
@@ -173,18 +412,205 @@ function tryCraft() {
   else showMessage('Bundle needs 1 red + 1 yellow + 1 blue flower');
 }
 
+// ---------------------------------------------------------------- talk
+// Cats converse through speech bubbles: press E beside a cat and pick one of
+// the mouse-clickable replies (sell / buy the rod / chat / bye with the
+// shopkeeper; say hello / ask about the island among the clan friends).
+const TALK_RANGE = 2.4;
+const dialogueEl = document.getElementById('dialogue');
+const dlgNameEl = document.getElementById('dlg-name');
+const dlgLineEl = document.getElementById('dlg-line');
+const dlgOptionsEl = document.getElementById('dlg-options');
+const dlgAnchor = new THREE.Vector3();
+let talkCat = null; // { cat, kind: 'shop' | 'clan' }
+let dialogueOpen = false;
+let dlgReply = null;
+
+const SHOP_CHATTER = [
+  'These blooms were cut at sunrise - smell them!',
+  'Bundles pay best: one red, one yellow, one blue.',
+  'The sea cats say the fish run deep when the moon is high.',
+];
+const CLAN_ASK = [
+  'The tall grass by the jetty hides a thousand butterflies.',
+  'I dug by the rocks all morning and found only pretty stones.',
+  'The hut smoke smells like fish today - lucky day!',
+  'Sleep on the warm planks and the whole island hums.',
+  'Rain or shine, the flowers win. That is the clan way.',
+];
+
+function talkName(t) { return t.kind === 'shop' ? 'Shopkeeper' : t.cat.name; }
+
+function talkTarget() {
+  if (!worldLoaded) return null;
+  let best = null;
+  const consider = (cat, kind) => {
+    const d = Math.hypot(player.x - cat.group.position.x, player.z - cat.group.position.z);
+    if (cat.group.visible && d < TALK_RANGE && (!best || d < best.dist)) best = { cat, kind, dist: d };
+  };
+  consider(stallCat, 'shop');
+  for (const c of clanCats) consider(c, 'clan');
+  return best;
+}
+
+function dialogueOptions() {
+  const opts = [];
+  if (talkCat.kind === 'shop') {
+    opts.push({
+      label: 'Sell flowers & bundles',
+      run: () => {
+        const sold = sellAll();
+        dlgReply = sold
+          ? (sold.kind === 'bundle'
+            ? `A fine bundle - ${sold.coins} coins for you!`
+            : `A ${sold.color} bloom, ${sold.coins} coins. The clan will smile.`)
+          : 'Nothing to sell? Pick some flowers out there.';
+        renderDialogue();
+      },
+    });
+    if (!goalDone) {
+      opts.push({
+        label: 'About the fishing rod',
+        run: () => {
+          dlgReply = `Earn ${GOAL_CREDITS - lifetimeEarned} more credits and the rod is yours to buy.`;
+          renderDialogue();
+        },
+      });
+    } else if (!hasRod) {
+      opts.push({
+        label: `Buy the fishing rod (${ROD_PRICE})`,
+        run: () => {
+          const short = flowers.inventory.coins < ROD_PRICE;
+          tryBuyRod();
+          dlgReply = short
+            ? `You're ${ROD_PRICE - flowers.inventory.coins} coins short - keep selling!`
+            : 'Purr! The rod is yours. Go catch the moon-high fish!';
+          renderDialogue();
+        },
+      });
+    }
+    opts.push({
+      label: 'Chat',
+      run: () => {
+        dlgReply = SHOP_CHATTER[Math.floor(Math.random() * SHOP_CHATTER.length)];
+        renderDialogue();
+      },
+    });
+  } else {
+    const i = Math.max(0, clanCats.indexOf(talkCat.cat));
+    opts.push({
+      label: 'Say hello',
+      run: () => {
+        dlgReply = `${talkCat.cat.name} purrs: "Hello, friend! The island is kind today."`;
+        renderDialogue();
+      },
+    });
+    opts.push({
+      label: 'Ask about the island',
+      run: () => {
+        dlgReply = CLAN_ASK[i % CLAN_ASK.length];
+        renderDialogue();
+      },
+    });
+  }
+  opts.push({ label: 'Bye', run: closeDialogue });
+  return opts;
+}
+
+function renderDialogue() {
+  chirp(); // the cats answer with little mew-chirps
+  dlgNameEl.textContent = talkName(talkCat);
+  dlgLineEl.textContent = dlgReply ?? (talkCat.kind === 'shop'
+    ? 'Fresh flowers, bundles too! What can I do for you?'
+    : `${talkCat.cat.name} blinks at you, tail curled.`);
+  dlgOptionsEl.innerHTML = '';
+  for (const opt of dialogueOptions()) {
+    const b = document.createElement('button');
+    b.className = 'dlg-opt';
+    b.textContent = opt.label;
+    b.addEventListener('click', opt.run);
+    dlgOptionsEl.appendChild(b);
+  }
+}
+
+function openDialogue(t) {
+  talkCat = t;
+  dialogueOpen = true;
+  dlgReply = null;
+  keys.clear();
+  controls.unlock(); // the unlock handler keeps the overlay hidden while talking
+  renderDialogue();
+  dialogueEl.classList.remove('hidden');
+}
+
+function closeDialogue() {
+  dialogueOpen = false;
+  talkCat = null;
+  dlgReply = null;
+  dialogueEl.classList.add('hidden');
+  overlay.classList.remove('hidden'); // click to re-capture the mouse
+}
+
 const keys = new Set();
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
+  if (dialogueOpen) {
+    if (e.code === 'KeyE' || e.code === 'Escape') closeDialogue();
+    return;
+  }
   if (e.repeat) { keys.add(e.code); return; }
   if (e.code === 'KeyC') toggleWorld();
-  if (e.code === 'KeyE') tryInteract();
+  if (e.code === 'KeyE') {
+    if (safeOpen) setSafeOpen(false);
+    else tryInteract();
+  }
+  if (e.code === 'Digit1' && safeOpen) { depositAll(); updateSafePanel(); }
+  if (e.code === 'Digit2' && safeOpen) { withdrawAll(); updateSafePanel(); }
   if (e.code === 'KeyB') tryCraft();
+  if (e.code === 'KeyR') tryBuyRod();
+  if (e.code === 'KeyF') tryPounce();
   if (e.code === 'KeyV') setThirdPerson(!thirdPerson);
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
+
+// ---------------------------------------------------------------- melee
+// Defensive moves: LMB swipe (a paw swing) and F pounce (a short forward
+// burst with a hop). Cooldowns stop spamming; both drive the cat's pose.
+let swipeT = 0, swipeCd = 0;
+let pounceT = 0, pounceCd = 0, pounceAir = false;
+
+function trySwipe() {
+  if (swipeCd > 0) return;
+  swipeCd = SWIPE_COOLDOWN;
+  swipeT = SWIPE_TIME;
+  meow();
+}
+
+function tryPounce() {
+  if (pounceCd > 0 || !onGround) return;
+  pounceCd = POUNCE_COOLDOWN;
+  pounceT = POUNCE_TIME;
+  pounceAir = true;
+  velocity.y = JUMP_SPEED * 0.75;
+  onGround = false;
+  swoosh();
+}
+
+window.addEventListener('mousedown', (e) => {
+  if (e.button === 0 && controls.isLocked) trySwipe();
+});
+
+// Idle tracking: seconds since the last movement or mouse input. Drives the
+// player cat's sit-and-lick idle and (in third person) the slow camera orbit.
+let idleTime = 0;
+let camOrbitYaw = 0; // third person: the camera's orbit angle around the cat
+window.addEventListener('mousemove', (e) => {
+  if (e.movementX || e.movementY) idleTime = 0;
+  // Third person: moving the mouse left/right rotates the camera around the cat.
+  if (thirdPerson && e.movementX) camOrbitYaw -= e.movementX * ORBIT_MOUSE_SENS;
+});
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -193,10 +619,22 @@ window.addEventListener('resize', () => {
 });
 
 function setThirdPerson(v) {
+  if (v === thirdPerson) return;
   thirdPerson = v;
   // first person hides the avatar: standing under the camera it would clip
   // through the near plane and into walls
   playerCat.group.visible = v;
+  if (v) {
+    // start the orbit from behind the cat, along the current look direction
+    camera.getWorldDirection(camDir);
+    catYaw = Math.atan2(camDir.x, camDir.z);
+    camOrbitYaw = catYaw + Math.PI;
+    orbitWeight = 0;
+  } else {
+    // back to first person: look level along the cat's facing
+    camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
+    camera.lookAt(player.x + Math.sin(catYaw), player.y + EYE_HEIGHT, player.z + Math.cos(catYaw));
+  }
 }
 
 function toggleWorld() {
@@ -216,6 +654,7 @@ function toggleWorld() {
 const player = new THREE.Vector3(SPAWN.x, 0, SPAWN.z);
 const velocity = new THREE.Vector3();
 let onGround = false;
+let catYaw = 0; // the cat's facing angle; third person keeps it, A/D turns it
 const ray = new THREE.Raycaster();
 const DOWN = new THREE.Vector3(0, -1, 0);
 
@@ -260,15 +699,32 @@ function blocked(pos, dir, dist) {
 
 const sideDirs = [new THREE.Vector3()];
 const forward = new THREE.Vector3();
-const right = new THREE.Vector3();
+const moveVec = new THREE.Vector3();
 function updatePlayer(dt) {
-  // input direction in the camera's horizontal plane
+  swipeCd = Math.max(0, swipeCd - dt);
+  pounceCd = Math.max(0, pounceCd - dt);
+  if (swipeT > 0) swipeT -= dt;
+
+  // W/S walk along the facing; A/D TURN the cat (no more strafing). In first
+  // person turning rotates the camera (the cat follows the camera yaw); in
+  // third person it rotates the cat's own facing.
   const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
-  const r = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
-  camera.getWorldDirection(forward); forward.y = 0; forward.normalize();
-  right.crossVectors(forward, camera.up).normalize();
-  const move = new THREE.Vector3().addScaledVector(forward, f).addScaledVector(right, r);
-  if (move.lengthSq() > 0) move.normalize();
+  const turn = (keys.has('KeyA') ? 1 : 0) - (keys.has('KeyD') ? 1 : 0);
+  if (turn !== 0) {
+    if (thirdPerson) {
+      catYaw += turn * TURN_SPEED * dt;
+    } else {
+      turnQuat.setFromAxisAngle(UP, turn * TURN_SPEED * dt);
+      camera.quaternion.premultiply(turnQuat);
+    }
+  }
+  if (thirdPerson) {
+    moveVec.set(Math.sin(catYaw) * f, 0, Math.cos(catYaw) * f);
+  } else {
+    camera.getWorldDirection(forward); forward.y = 0; forward.normalize();
+    moveVec.copy(forward).multiplyScalar(f);
+  }
+  const move = moveVec;
   const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN_SPEED : WALK_SPEED;
 
   // horizontal movement one axis at a time (lets you slide along walls)
@@ -300,8 +756,24 @@ function updatePlayer(dt) {
     }
   }
 
+  // pounce: a short forward burst along the facing, with the same wall check
+  if (pounceT > 0) {
+    if (thirdPerson) forward.set(Math.sin(catYaw), 0, Math.cos(catYaw));
+    else { camera.getWorldDirection(forward); forward.y = 0; forward.normalize(); }
+    const delta = POUNCE_SPEED * dt;
+    for (const axis of ['x', 'z']) {
+      if (forward[axis] === 0) continue;
+      sideDirs[0].set(axis === 'x' ? Math.sign(forward[axis]) : 0, 0,
+        axis === 'z' ? Math.sign(forward[axis]) : 0);
+      if (!blocked(player, sideDirs[0], Math.abs(forward[axis]) * delta)) {
+        player[axis] += forward[axis] * delta;
+      }
+    }
+    pounceT -= dt;
+  }
+
   // jump + gravity
-  if (keys.has('Space') && onGround) { velocity.y = JUMP_SPEED; onGround = false; }
+  if (keys.has('Space') && onGround) { velocity.y = JUMP_SPEED; onGround = false; swoosh(); }
   velocity.y -= GRAVITY * dt;
   player.y += velocity.y * dt;
 
@@ -312,6 +784,7 @@ function updatePlayer(dt) {
     player.y = g;
     velocity.y = 0;
     onGround = true;
+    pounceAir = false;
   } else {
     onGround = false;
   }
@@ -321,47 +794,149 @@ function updatePlayer(dt) {
 }
 
 // ---------------------------------------------------------------- camera
-const THIRD_DIST = 4.5;   // how far behind the player the camera sits
+const THIRD_DIST = 4.5;   // how far from the cat the camera sits
 const THIRD_HEIGHT = 1.6; // how far above the feet
-const camTarget = new THREE.Vector3();
+const ORBIT_AFTER = 2.0;  // idle seconds before the camera starts circling the cat
+const ORBIT_SPEED = 0.22; // idle orbit rate, rad/s
 const camDesired = new THREE.Vector3();
 const camDir = new THREE.Vector3();
+const turnQuat = new THREE.Quaternion();
 
-function updateCamera() {
+// Third person: the camera follows the cat from the orbit angle camOrbitYaw
+// (steered with the mouse) and always looks at it. While the cat sits idle the
+// orbit angle also drifts slowly, so the camera circles the still cat; any
+// input fades the drift back out.
+let orbitWeight = 0;
+const orbitPivot = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Pull a desired camera position in to the first terrain hit. */
+function clipCamera(desired, pivot) {
+  camDir.subVectors(desired, pivot);
+  const len = camDir.length();
+  ray.set(pivot, camDir.normalize());
+  ray.far = len;
+  const hits = ray.intersectObject(activeRoot(), true);
+  if (hits.length) desired.copy(pivot).addScaledVector(camDir, Math.max(hits[0].distance - 0.3, 0.5));
+}
+
+function updateCamera(dt) {
   if (!thirdPerson) {
     camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
     return;
   }
-  // behind and above the player, along the current look direction
-  camera.getWorldDirection(camDir);
-  camTarget.set(player.x, player.y + EYE_HEIGHT, player.z);
+  // fade the idle drift in once the cat has been still, out on any input
+  const target = idleTime > ORBIT_AFTER && onGround ? 1 : 0;
+  orbitWeight += (target - orbitWeight) * Math.min(1, dt * 2.5);
+  if (orbitWeight < 0.001) orbitWeight = 0;
+  camOrbitYaw += dt * ORBIT_SPEED * orbitWeight;
+
+  orbitPivot.set(player.x, player.y + 0.9, player.z);
   camDesired.set(
-    player.x - camDir.x * THIRD_DIST,
+    orbitPivot.x + Math.sin(camOrbitYaw) * THIRD_DIST,
     player.y + THIRD_HEIGHT,
-    player.z - camDir.z * THIRD_DIST,
+    orbitPivot.z + Math.cos(camOrbitYaw) * THIRD_DIST,
   );
-  // don't let the camera sink into terrain: pull it in to the first hit
-  camDir.subVectors(camDesired, camTarget);
-  const len = camDir.length();
-  ray.set(camTarget, camDir.normalize());
-  ray.far = len;
-  const hits = ray.intersectObject(activeRoot(), true);
-  if (hits.length) camDesired.copy(camTarget).addScaledVector(camDir, Math.max(hits[0].distance - 0.3, 0.5));
+  clipCamera(camDesired, orbitPivot);
   camera.position.copy(camDesired);
+  camera.lookAt(orbitPivot);
 }
 
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
-window.__game = { camera, scene, player, playerCat, stallCat, flowers };
+window.__game = {
+  camera, scene, player, playerCat, stallCat, clanCats, flowers, house,
+  debug: () => ({
+    idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
+    catYaw, camOrbitYaw, hunger, thirst, hours: dayNight.getTime().hours,
+    spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
+  }),
+  get goal() { return { lifetimeEarned, goalDone, hasRod }; },
+  get dialogue() {
+    return {
+      open: dialogueOpen,
+      name: talkCat ? talkName(talkCat) : null,
+      line: dlgLineEl.textContent,
+      options: [...dlgOptionsEl.children].map((b) => b.textContent),
+    };
+  },
+  talk: () => { const t = talkTarget(); if (t) openDialogue(t); return !!t; },
+  dlgSelect: (sel) => {
+    const kids = [...dlgOptionsEl.children];
+    const b = typeof sel === 'number' ? kids[sel] : kids.find((k) => k.textContent.includes(sel));
+    if (b) b.click();
+  },
+  dlgClose: closeDialogue,
+  sound: (name) => {
+    initAudio();
+    const fn = { swoosh, meow, chirp }[name];
+    if (fn) fn();
+    return audioState();
+  },
+  music: () => { initAudio(); startMusic(); return musicInfo(); },
+  buyRod: tryBuyRod,
+  showChallenge,
+  swipe: trySwipe,
+  pounce: tryPounce,
+  setView: setThirdPerson,
+  setHours: (h) => dayNight.setHours(h),
+  teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
+  lookAt: (x, y, z) => camera.lookAt(x, y, z),
+  interact: tryInteract,
+  deposit: () => { depositAll(); updateSafePanel(); },
+  withdraw: () => { withdrawAll(); updateSafePanel(); },
+  closeSafe: () => setSafeOpen(false),
+};
 
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
-let lastInvText = '';
+
+/** Set textContent only when it changed (avoid per-frame DOM churn). */
+function setLabel(el, text) {
+  if (el.__last !== text) { el.__last = text; el.textContent = text; }
+}
+
+/** Repaint a meter bar only when the whole-percent value changed. */
+function updateMeter(bar, v) {
+  const pct = Math.round(v * 100);
+  if (bar.__last !== pct) {
+    bar.__last = pct;
+    bar.style.width = `${pct}%`;
+    bar.classList.toggle('low', pct <= 50 && pct > 20);
+    bar.classList.toggle('crit', pct <= 20);
+  }
+}
 
 function updateHud(dt) {
   const inv = flowers.inventory;
-  const text = `R:${inv.red}  Y:${inv.yellow}  B:${inv.blue}   Bundles: ${inv.bundles}   Coins: ${inv.coins}`;
-  if (text !== lastInvText) { inventoryLabel.textContent = text; lastInvText = text; }
+  setLabel(flowerCountEl, String(inv.red + inv.yellow + inv.blue));
+  setLabel(bundleCountEl, `${inv.bundles} bdl`);
+  setLabel(coinCountEl, String(inv.coins));
+  setLabel(savingsCountEl, String(savings));
+  setLabel(goalTextEl, hasRod ? 'rod owned' : goalDone ? 'rod at stall!'
+    : `${Math.min(lifetimeEarned, GOAL_CREDITS)}/${GOAL_CREDITS}`);
+  const tip = `Red ${inv.red} · Yellow ${inv.yellow} · Blue ${inv.blue}`;
+  if (backpackChip.__lastTip !== tip) { backpackChip.__lastTip = tip; backpackChip.title = tip; }
+
+  // walking away from the safe closes the panel
+  const spot = computeSpot();
+  if (safeOpen && (!spot || spot.id !== 'safe')) setSafeOpen(false);
+
+  // gentle meters: drain, repaint the bars, warn once when they get low
+  hunger = Math.max(0, hunger - dt * HUNGER_DECAY);
+  thirst = Math.max(0, thirst - dt * THIRST_DECAY);
+  updateMeter(hungerBarEl, hunger);
+  updateMeter(thirstBarEl, thirst);
+  if (hunger < 0.25 && !hungryWarned) {
+    hungryWarned = true;
+    showMessage('The cat is getting hungry - eat at the hut bowl');
+  }
+  if (hunger > 0.4) hungryWarned = false;
+  if (thirst < 0.25 && !thirstyWarned) {
+    thirstyWarned = true;
+    showMessage('The cat is thirsty - drink at the hut bowl');
+  }
+  if (thirst > 0.4) thirstyWarned = false;
 
   if (messageTimer > 0) {
     messageTimer -= dt;
@@ -369,8 +944,16 @@ function updateHud(dt) {
   }
 
   let hint = '';
-  if (activeWorld === 'blender') {
-    if (nearStall()) hint = 'E - sell at the stall';
+  if (dialogueOpen) hint = '';
+  else if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
+  else if (activeWorld === 'blender') {
+    const t = talkTarget();
+    if (t) hint = `E - talk to ${talkName(t)}`;
+    else if (spot) hint = SPOT_HINTS[spot.id];
+    else if (nearStall()) {
+      hint = 'E - sell at the stall';
+      if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
+    }
     else {
       camera.getWorldDirection(viewDir);
       if (flowers.aimFlower(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir)) {
@@ -385,23 +968,41 @@ const catDir = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   updatePlayer(dt);
-  updateCamera();
+  const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
+  const moving = keys.has('KeyW') || keys.has('KeyS');
+  const turning = keys.has('KeyA') || keys.has('KeyD');
+  idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
+  updateCamera(dt);
   dayNight.update(dt);
   updateHud(dt);
+  if (dialogueOpen && talkCat) {
+    // keep the bubble hovering over the talking cat's head
+    const p = talkCat.cat.group.position;
+    dlgAnchor.set(p.x, p.y + 2.1, p.z).project(camera);
+    const bx = (dlgAnchor.x * 0.5 + 0.5) * window.innerWidth;
+    const by = (-dlgAnchor.y * 0.5 + 0.5) * window.innerHeight;
+    const bh = dialogueEl.offsetHeight || 200;
+    const bw = dialogueEl.offsetWidth || 230;
+    dialogueEl.style.left = `${Math.min(Math.max(bx, bw / 2 + 8), window.innerWidth - bw / 2 - 8)}px`;
+    dialogueEl.style.top = `${Math.min(Math.max(by, bh + 22), window.innerHeight - 30)}px`;
+  }
   if (playerCat.group.visible) {
     camera.getWorldDirection(catDir);
-    const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const moving = keys.has('KeyW') || keys.has('KeyS') || keys.has('KeyA') || keys.has('KeyD');
+    if (!thirdPerson) catYaw = Math.atan2(catDir.x, catDir.z); // stay in sync for V toggles
     playerCat.update(dt, {
       x: player.x, z: player.z,
       feetY: player.y,
-      yaw: Math.atan2(catDir.x, catDir.z),
+      yaw: catYaw,
       speed: moving ? (running ? RUN_SPEED : WALK_SPEED) : 0,
       running,
       onGround,
+      idleTime,
+      swipe: swipeT > 0 ? 1 - swipeT / SWIPE_TIME : 0,
+      pounce: pounceAir,
     });
   }
   stallCat.update(dt, player);
+  for (const cat of clanCats) cat.update(dt, player);
   renderer.render(scene, camera);
   frames++; fpsTime += dt;
   if (fpsTime >= 0.5) {
