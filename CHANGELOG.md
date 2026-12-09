@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Synthesised sound effects (`src/audio.js`, `src/main.js`): a tiny Web
+  Audio module - no audio files, no packages. Jumping and pouncing play a
+  band-passed noise swoosh, a swipe answers with an aggressive meow (sawtooth
+  with vibrato and a sharp pitch fall), and every voice bubble render (open
+  or reply) chirps little "mew" blips. The AudioContext is created on the
+  first start-overlay click to respect browser autoplay rules.
 - Voice-bubble dialogue with the cats (`src/main.js`, `index.html`,
   `src/style.css`): press E near the shopkeeper or any clan cat and a speech
   bubble opens over the cat's head (clamped to the viewport, tail pointing at

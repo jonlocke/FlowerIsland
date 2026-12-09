@@ -22,6 +22,7 @@ import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createHouse } from './house.js';
+import { initAudio, audioState, swoosh, meow, chirp } from './audio.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -213,7 +214,7 @@ const backpackChip = document.getElementById('chip-backpack');
 const messageLabel = document.getElementById('message');
 const hintLabel = document.getElementById('hint');
 
-overlay.addEventListener('click', () => controls.lock());
+overlay.addEventListener('click', () => { initAudio(); controls.lock(); });
 controls.addEventListener('lock', () => { overlay.classList.add('hidden'); showChallenge(); });
 // while a speech bubble is open the mouse is free for clicking replies, so
 // the overlay must stay hidden on unlock
@@ -517,6 +518,7 @@ function dialogueOptions() {
 }
 
 function renderDialogue() {
+  chirp(); // the cats answer with little mew-chirps
   dlgNameEl.textContent = talkName(talkCat);
   dlgLineEl.textContent = dlgReply ?? (talkCat.kind === 'shop'
     ? 'Fresh flowers, bundles too! What can I do for you?'
@@ -583,6 +585,7 @@ function trySwipe() {
   if (swipeCd > 0) return;
   swipeCd = SWIPE_COOLDOWN;
   swipeT = SWIPE_TIME;
+  meow();
 }
 
 function tryPounce() {
@@ -592,6 +595,7 @@ function tryPounce() {
   pounceAir = true;
   velocity.y = JUMP_SPEED * 0.75;
   onGround = false;
+  swoosh();
 }
 
 window.addEventListener('mousedown', (e) => {
@@ -769,7 +773,7 @@ function updatePlayer(dt) {
   }
 
   // jump + gravity
-  if (keys.has('Space') && onGround) { velocity.y = JUMP_SPEED; onGround = false; }
+  if (keys.has('Space') && onGround) { velocity.y = JUMP_SPEED; onGround = false; swoosh(); }
   velocity.y -= GRAVITY * dt;
   player.y += velocity.y * dt;
 
@@ -863,6 +867,12 @@ window.__game = {
     if (b) b.click();
   },
   dlgClose: closeDialogue,
+  sound: (name) => {
+    initAudio();
+    const fn = { swoosh, meow, chirp }[name];
+    if (fn) fn();
+    return audioState();
+  },
   buyRod: tryBuyRod,
   showChallenge,
   swipe: trySwipe,

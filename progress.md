@@ -9,8 +9,16 @@ edit/commit it) on branch `tess/fixes-features-20261209`, one item at a time,
 each: code -> Playwright test -> `npm.cmd run build` -> CHANGELOG line ->
 commit.
 
-Status: items 1-5, 13, 6, 7, 8, 9, 10 DONE (committed). Next: 11, 12.
+Status: items 1-5, 13, 6, 7, 8, 9, 10, 11 DONE (committed). Next: 12.
 
+- 11 DONE: src/audio.js Web Audio synth (initAudio on overlay click,
+  audioState, swoosh = bandpass noise sweep, meow = saw+vibrato+fall,
+  chirp = 2-3 random triangle blips). main.js: jump + pounce -> swoosh(),
+  trySwipe -> meow(), renderDialogue -> chirp(); __game.sound(name) inits +
+  plays + returns ctx state. Playwright headless: ctx "running" (Playwright
+  autoplay flag), swoosh/meow/chirp + jump/pounce/talk paths 0 errors;
+  build passes. GOTCHA: headless AudioContext runs because Playwright
+  launches with --autoplay-policy=no-user-gesture-required.
 - 10 DONE: voice-bubble dialogue. main.js: TALK_RANGE 2.4, talkTarget()
   (stallCat + clanCats, visible + dist), dialogueOptions() (shop: sell /
   rod-about|buy-rod / chat / bye; clan: hello / ask-island / bye),
@@ -45,7 +53,7 @@ Status: items 1-5, 13, 6, 7, 8, 9, 10 DONE (committed). Next: 11, 12.
   `copy /y index.html.new index.html`. (Plain `edit` worked on 2026-12-09.)
 - `window.__game` debug handle: teleport/lookAt/interact/setHours/deposit/
   withdraw/closeSafe/setView/swipe/pounce/buyRod/showChallenge/talk/
-  dlgSelect/dlgClose + goal & dialogue getters + debug() (idleTime,
+  dlgSelect/dlgClose/sound + goal & dialogue getters + debug() (idleTime,
   orbitWeight, thirdPerson, catYaw, camOrbitYaw, hunger, thirst, hours,
   spot, swiping, pouncing) + camera/scene/player/playerCat/flowers/house/
   stallCat/clanCats objects.
@@ -77,8 +85,9 @@ Status: items 1-5, 13, 6, 7, 8, 9, 10 DONE (committed). Next: 11, 12.
   until placeClanCats() after glb load; CLAN_SPOTS [[8,8],[26,7],[7,18],
   [25,20],[10,26]] + spiral nudge, skips inHutFootprint; __game.clanCats.
   Verified: 5 distinct coat hexes, ground y per spot, head yaw tracks player.
-- 10 DONE (details at top). 11-12 TODO. Items 11/12: Web Audio synthesis
-  only, no files or packages.
+- 11 DONE (details at top). 12 TODO: background gentle soft melody - add a
+  scheduler + soft note voices to src/audio.js, start on first gesture, keep
+  it quiet and looping. No files or packages.
 
 ## Notes / decisions
 
