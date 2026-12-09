@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Hut safe: runtime-placed furniture inside the hut (new `src/house.js`,
+  positioned from the `hut` entry that both world generators now write to
+  `world-info.json`). Press E beside it to open a savings panel: 1 deposits
+  all coins, 2 withdraws all, E closes (it also closes when you walk away).
+  A new HUD chip shows the savings balance.
 - HUD icon chips (`index.html`, `src/style.css`, `src/main.js`): a backpack
   chip (boxy CSS/SVG icon) shows flowers collected plus bundles made, and a
   wallet chip shows coins; hovering the backpack gives the per-colour flower

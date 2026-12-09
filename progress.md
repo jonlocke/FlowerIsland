@@ -17,7 +17,7 @@ orbit; 3 backpack+wallet HUD; 4 house safe (savings); 5 house crafting table;
 near cats; 11 Web Audio SFX (swoosh/meow/chatter, M mute, ctx on first
 gesture); 12 pentatonic background music.
 
-Status: items 1-3 DONE (committed). Item 4 (house safe) next.
+Status: items 1-4 DONE (committed). Item 5 (crafting table) next.
 
 ## Environment notes
 
@@ -38,14 +38,18 @@ Status: items 1-3 DONE (committed). Item 4 (house safe) next.
 
 ## Next steps / ideas
 
-- Item 4: house safe - deposit/withdraw savings with E near it; HUD savings.
-- Items 4-6: prefer runtime-placed hut furniture from a `hut` entry in
-  world-info.json (add to BOTH generators + `npm.cmd run world`, verify
-  world.glb byte-identical via git diff); hardcode HUT constants in a new
-  src/house.js only if regenerating proves risky.
+- Item 5: crafting table in the hut (E near it, same bundle rule as B):
+  extend src/house.js with a table mesh + nearTable(), wire tryInteract.
+- Item 6: bed (sleep when dark -> morning via dayNight), food/drink props,
+  hunger+thirst meters in HUD; same runtime-furniture pattern in house.js.
+- Furniture lives in src/house.js placed from the world-info `hut` entry;
+  safe sits at (21.5, 7, 16.5) = hut back-right corner, floor surface y=7.
 
 ## Notes / decisions
 
+- Item 4 DONE: safe in src/house.js; E opens panel (1 deposit / 2 withdraw),
+  auto-closes when >2 blocks away; HUD chip `chip-safe` + `savings-count`.
+  `__game` gained teleport/lookAt/interact/deposit/withdraw/closeSafe.
 - Item 1 DONE: "3 cat lengths" = 3 world units toward the player's approach
   side (spawn direction = the way the cat faces), ground via raycast; cat
   sits in open grass in front of the stall. Sea side rejected: on the jetty

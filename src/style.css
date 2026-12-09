@@ -45,3 +45,17 @@ canvas { display: block; }
   color: #fff; z-index: 5; font: 15px system-ui, sans-serif;
   text-shadow: 0 1px 3px #000; pointer-events: none;
 }
+
+#safe-panel {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: 6; min-width: 240px; padding: 14px 20px; border-radius: 10px;
+  background: rgba(20, 30, 40, 0.88); border: 2px solid rgba(201, 178, 106, 0.6);
+  color: #fff; font: 15px system-ui, sans-serif; text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+#safe-panel.hidden { display: none; }
+#safe-panel .sp-title {
+  font-weight: 700; margin-bottom: 8px; color: #e8d9a8; letter-spacing: 1px;
+}
+#safe-panel div { margin: 4px 0; }
+#safe-panel .sp-close { opacity: 0.7; font-size: 13px; margin-top: 8px; }

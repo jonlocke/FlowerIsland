@@ -17,7 +17,8 @@
           <li><b>Space</b> jump</li>
           <li><b>Shift</b> walk faster</li>
           <li><b>C</b> switch Blender world / code-generated chunk</li>
-          <li><b>E</b> pick a flower / sell at the stall</li>
+          <li><b>E</b> pick a flower / sell at the stall / use the safe</li>
+          <li><b>1 / 2</b> deposit / withdraw at the hut safe</li>
           <li><b>B</b> craft a bundle (1 red + 1 yellow + 1 blue)</li>
           <li><b>V</b> third-person view (see your cat avatar)</li>
           <li><b>Esc</b> release the mouse</li>
@@ -49,6 +50,21 @@
         </svg>
         <span class="num" id="coin-count">0</span>
       </div>
+      <div class="chip" id="chip-safe" title="Savings in the hut safe">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="2" fill="#4a4f57"/>
+          <rect x="6.5" y="6.5" width="11" height="11" rx="1" fill="#33373d"/>
+          <circle cx="11" cy="12" r="3" fill="#c9b26a"/>
+          <rect x="14.5" y="10.8" width="3.5" height="2.4" rx="1" fill="#c9b26a"/>
+        </svg>
+        <span class="num" id="savings-count">0</span>
+      </div>
+    </div>
+    <div id="safe-panel" class="hidden">
+      <div class="sp-title">HUT SAFE</div>
+      <div id="sp-deposit"></div>
+      <div id="sp-withdraw"></div>
+      <div class="sp-close">E - close</div>
     </div>
     <div id="message"></div>
     <div id="hint"></div>

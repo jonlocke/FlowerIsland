@@ -19,6 +19,7 @@ import { VoxelChunk } from './voxelChunk.js';
 import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat } from './cat.js';
+import { createHouse } from './house.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -30,6 +31,8 @@ const GRAVITY = 22;
 const STEP_HEIGHT = 1.05;    // can walk up steps up to this high
 const SPAWN = new THREE.Vector3(14.5, 0, 21.5); // x,z on the island; y found by raycast
 const LOOK_AT = new THREE.Vector3(23.5, 0, 3);  // spawn faces this point (the hut)
+// ?debug=1 enables the extra window.__game test hooks (teleport/lookAt).
+const DEBUG = new URLSearchParams(window.location.search).has('debug');
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -89,6 +92,11 @@ scene.add(flowers.group);
 const playerCat = createPlayerCat();
 const stallCat = createStallCat();
 scene.add(playerCat.group, stallCat.group);
+
+// Hut furniture (safe now, crafting table and bed later), placed at runtime
+// from the `hut` entry of world-info.json.
+const house = createHouse();
+scene.add(house.group);
 playerCat.group.visible = false; // only shown in third person
 let thirdPerson = false;
 
@@ -117,6 +125,7 @@ function placeStallCat() {
 fetch('/models/world-info.json')
   .then((r) => (r.ok ? r.json() : null))
   .then((info) => {
+    if (info && info.hut) house.place(info.hut);
     if (info && info.stall) {
       stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
       placeStallCat();
@@ -178,7 +187,51 @@ function nearStall() {
     Math.hypot(player.x - stallPos.x, player.z - stallPos.z) < SELL_RANGE;
 }
 
+// ---------------------------------------------------------------- hut safe
+// Savings account: deposit/withdraw coins at the safe inside the hut.
+// While the panel is open, 1 deposits and 2 withdraws; E closes it.
+let savings = 0;
+let safeOpen = false;
+const savingsCountEl = document.getElementById('savings-count');
+const safePanel = document.getElementById('safe-panel');
+const spDeposit = document.getElementById('sp-deposit');
+const spWithdraw = document.getElementById('sp-withdraw');
+
+function updateSafePanel() {
+  spDeposit.textContent = `1 - deposit all ${flowers.inventory.coins} coins`;
+  spWithdraw.textContent = `2 - withdraw all ${savings} coins`;
+}
+
+function setSafeOpen(v) {
+  safeOpen = v;
+  safePanel.classList.toggle('hidden', !v);
+  if (v) updateSafePanel();
+}
+
+function depositAll() {
+  const n = flowers.inventory.coins;
+  if (n <= 0) { showMessage('No coins to deposit'); return; }
+  flowers.inventory.coins = 0;
+  savings += n;
+  showMessage(`Deposited ${n} coins into the safe`);
+}
+
+function withdrawAll() {
+  if (savings <= 0) { showMessage('The safe holds no coins'); return; }
+  flowers.inventory.coins += savings;
+  showMessage(`Withdrew ${savings} coins from the safe`);
+  savings = 0;
+}
+
+function atSafe() {
+  return activeWorld === 'blender' && house.nearSafe(player);
+}
+
 function tryInteract() {
+  if (atSafe()) {
+    setSafeOpen(true);
+    return;
+  }
   if (nearStall()) {
     const sold = flowers.sellAtStall();
     if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return; }
@@ -202,7 +255,12 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
   if (e.repeat) { keys.add(e.code); return; }
   if (e.code === 'KeyC') toggleWorld();
-  if (e.code === 'KeyE') tryInteract();
+  if (e.code === 'KeyE') {
+    if (safeOpen) setSafeOpen(false);
+    else tryInteract();
+  }
+  if (e.code === 'Digit1' && safeOpen) { depositAll(); updateSafePanel(); }
+  if (e.code === 'Digit2' && safeOpen) { withdrawAll(); updateSafePanel(); }
   if (e.code === 'KeyB') tryCraft();
   if (e.code === 'KeyV') setThirdPerson(!thirdPerson);
   keys.add(e.code);
@@ -435,9 +493,15 @@ function updateCamera(dt) {
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
 window.__game = {
-  camera, scene, player, playerCat, stallCat, flowers,
-  debug: () => ({ idleTime, orbitWeight, thirdPerson, sit: playerCat.sit }),
+  camera, scene, player, playerCat, stallCat, flowers, house,
+  debug: () => ({ idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings }),
   setHours: (h) => dayNight.setHours(h),
+  teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
+  lookAt: (x, y, z) => camera.lookAt(x, y, z),
+  interact: tryInteract,
+  deposit: () => { depositAll(); updateSafePanel(); },
+  withdraw: () => { withdrawAll(); updateSafePanel(); },
+  closeSafe: () => setSafeOpen(false),
 };
 
 const clock = new THREE.Clock();
@@ -453,8 +517,12 @@ function updateHud(dt) {
   setLabel(flowerCountEl, String(inv.red + inv.yellow + inv.blue));
   setLabel(bundleCountEl, `${inv.bundles} bdl`);
   setLabel(coinCountEl, String(inv.coins));
+  setLabel(savingsCountEl, String(savings));
   const tip = `Red ${inv.red} · Yellow ${inv.yellow} · Blue ${inv.blue}`;
   if (backpackChip.__lastTip !== tip) { backpackChip.__lastTip = tip; backpackChip.title = tip; }
+
+  // walking away from the safe closes the panel
+  if (safeOpen && !atSafe()) setSafeOpen(false);
 
   if (messageTimer > 0) {
     messageTimer -= dt;
@@ -462,8 +530,10 @@ function updateHud(dt) {
   }
 
   let hint = '';
-  if (activeWorld === 'blender') {
-    if (nearStall()) hint = 'E - sell at the stall';
+  if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
+  else if (activeWorld === 'blender') {
+    if (atSafe()) hint = 'E - use the safe';
+    else if (nearStall()) hint = 'E - sell at the stall';
     else {
       camera.getWorldDirection(viewDir);
       if (flowers.aimFlower(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir)) {

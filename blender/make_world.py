@@ -329,14 +329,17 @@ def build():
     # Sidecar so the runtime (src/main.js) knows where the stall/jetty are
     # without hardcoding generator output. Kept in sync with the mjs version.
     import json
-    world_info = (
-        {
-            "stall": {"x": shore["sx"] - shore["dx"] * 1.5, "y": shore["f"], "z": shore["sz"] - shore["dz"] * 1.5},
-            "jetty": {"x": shore["sx"] + shore["dx"] * shore["len"], "y": SEA_TOP + 1, "z": shore["sz"] + shore["dz"] * shore["len"]},
-        }
-        if shore
-        else {"stall": None, "jetty": None}
-    )
+    # hut interior so runtime furniture (safe/crafting table/bed) can be placed
+    # without hardcoding terrain-derived values; floor_y = walkable interior surface
+    world_info = {
+        "hut": {"x0": HUT["x0"], "z0": HUT["z0"], "w": HUT["w"], "d": HUT["d"], "floorY": hut_floor + 2},
+    }
+    if shore:
+        world_info["stall"] = {"x": shore["sx"] - shore["dx"] * 1.5, "y": shore["f"], "z": shore["sz"] - shore["dz"] * 1.5}
+        world_info["jetty"] = {"x": shore["sx"] + shore["dx"] * shore["len"], "y": SEA_TOP + 1, "z": shore["sz"] + shore["dz"] * shore["len"]}
+    else:
+        world_info["stall"] = None
+        world_info["jetty"] = None
     info_path = os.path.join(os.path.dirname(out), "world-info.json")
     with open(info_path, "w") as fh:
         json.dump(world_info, fh, indent=2)
