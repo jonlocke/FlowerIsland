@@ -9,7 +9,8 @@ edit/commit it) on branch `tess/fixes-features-20261209`, one item at a time,
 each: code -> Playwright test -> `npm.cmd run build` -> CHANGELOG line ->
 commit.
 
-Status: items 1-5, 13, 6, 7, 8, 9, 10, 11 DONE (committed). Next: 12.
+Status: ALL 13 items DONE (1-5, 13, 6-12 committed). Finishing now: final
+summary section below, then stop.
 
 - 11 DONE: src/audio.js Web Audio synth (initAudio on overlay click,
   audioState, swoosh = bandpass noise sweep, meow = saw+vibrato+fall,
@@ -53,7 +54,7 @@ Status: items 1-5, 13, 6, 7, 8, 9, 10, 11 DONE (committed). Next: 12.
   `copy /y index.html.new index.html`. (Plain `edit` worked on 2026-12-09.)
 - `window.__game` debug handle: teleport/lookAt/interact/setHours/deposit/
   withdraw/closeSafe/setView/swipe/pounce/buyRod/showChallenge/talk/
-  dlgSelect/dlgClose/sound + goal & dialogue getters + debug() (idleTime,
+  dlgSelect/dlgClose/sound/music + goal & dialogue getters + debug() (idleTime,
   orbitWeight, thirdPerson, catYaw, camOrbitYaw, hunger, thirst, hours,
   spot, swiping, pouncing) + camera/scene/player/playerCat/flowers/house/
   stallCat/clanCats objects.
@@ -85,9 +86,13 @@ Status: items 1-5, 13, 6, 7, 8, 9, 10, 11 DONE (committed). Next: 12.
   until placeClanCats() after glb load; CLAN_SPOTS [[8,8],[26,7],[7,18],
   [25,20],[10,26]] + spiral nudge, skips inHutFootprint; __game.clanCats.
   Verified: 5 distinct coat hexes, ground y per spot, head yaw tracks player.
-- 11 DONE (details at top). 12 TODO: background gentle soft melody - add a
-  scheduler + soft note voices to src/audio.js, start on first gesture, keep
-  it quiet and looping. No files or packages.
+- 12 DONE: background melody in src/audio.js - MELODY 32-step pentatonic
+  (semitones over A3=220 Hz), melodyNote() triangle + sub-octave sine (peak
+  gain 0.06, 1.15 s), scheduleMusic() with 0.6 s lookahead on a 250 ms
+  interval, startMusic() guarded by musicTimer, musicInfo() export. main.js:
+  overlay click does initAudio() + startMusic() + lock; __game.music() hook.
+  Playwright: state "running", step 1 -> 31 over ~19 s wall (~0.62 s/step,
+  correct rate), 0 console errors; build passes.
 
 ## Notes / decisions
 

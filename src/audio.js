@@ -89,6 +89,64 @@ export function meow() {
   vib.stop(t + dur);
 }
 
+// ---------------------------------------------------------------- melody
+// Gentle looping background melody: a soft pentatonic line over a quiet
+// sub-octave, scheduled a little ahead of time so it never stutters.
+
+const MELODY = [
+  0, null, 4, null, 7, null, 9, 12,
+  9, null, 7, null, 4, null, 2, null,
+  0, null, 4, null, 7, null, 9, 12,
+  14, null, 12, null, 9, null, 7, null,
+];
+const MELODY_BASE = 220; // A3
+const STEP_SECONDS = 0.62;
+let musicTimer = null;
+let musicStep = 0;
+let musicNext = 0;
+
+function melodyNote(freq, t) {
+  const dur = 1.15;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.06, t + 0.14);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(master);
+  const osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.value = freq;
+  osc.connect(g);
+  const sub = ctx.createOscillator();
+  sub.type = 'sine';
+  sub.frequency.value = freq / 2;
+  const subG = ctx.createGain();
+  subG.gain.value = 0.4;
+  sub.connect(subG);
+  subG.connect(g);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
+  sub.start(t);
+  sub.stop(t + dur + 0.05);
+}
+
+function scheduleMusic() {
+  while (musicNext < ctx.currentTime + 0.6) {
+    const semi = MELODY[musicStep % MELODY.length];
+    if (semi !== null) melodyNote(MELODY_BASE * Math.pow(2, semi / 12), musicNext);
+    musicStep++;
+    musicNext += STEP_SECONDS;
+  }
+}
+
+export function startMusic() {
+  if (!ctx || musicTimer) return;
+  musicNext = ctx.currentTime + 0.3;
+  musicTimer = setInterval(scheduleMusic, 250);
+  scheduleMusic();
+}
+
+export function musicInfo() { return { state: audioState(), step: musicStep }; }
+
 /** Conversation: a few short chirpy "mew" blips at random pitches. */
 export function chirp() {
   if (!ctx) return;

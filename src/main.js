@@ -22,7 +22,7 @@ import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createHouse } from './house.js';
-import { initAudio, audioState, swoosh, meow, chirp } from './audio.js';
+import { initAudio, audioState, swoosh, meow, chirp, startMusic, musicInfo } from './audio.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -214,7 +214,7 @@ const backpackChip = document.getElementById('chip-backpack');
 const messageLabel = document.getElementById('message');
 const hintLabel = document.getElementById('hint');
 
-overlay.addEventListener('click', () => { initAudio(); controls.lock(); });
+overlay.addEventListener('click', () => { initAudio(); startMusic(); controls.lock(); });
 controls.addEventListener('lock', () => { overlay.classList.add('hidden'); showChallenge(); });
 // while a speech bubble is open the mouse is free for clicking replies, so
 // the overlay must stay hidden on unlock
@@ -873,6 +873,7 @@ window.__game = {
     if (fn) fn();
     return audioState();
   },
+  music: () => { initAudio(); startMusic(); return musicInfo(); },
   buyRod: tryBuyRod,
   showChallenge,
   swipe: trySwipe,

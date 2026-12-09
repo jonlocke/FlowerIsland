@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Background music (`src/audio.js`, `src/main.js`): a gentle, quiet looping
+  melody synthesised with Web Audio - a soft pentatonic line (triangle voice
+  over a sub-octave sine) scheduled a little ahead of time so it never
+  stutters. It starts with the first start-overlay click, alongside the
+  sound effects; no audio files, no packages.
 - Synthesised sound effects (`src/audio.js`, `src/main.js`): a tiny Web
   Audio module - no audio files, no packages. Jumping and pouncing play a
   band-passed noise swoosh, a swipe answers with an aggressive meow (sawtooth
