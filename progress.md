@@ -17,51 +17,48 @@ orbit; 3 backpack+wallet HUD; 4 house safe (savings); 5 house crafting table;
 near cats; 11 Web Audio SFX (swoosh/meow/chatter, M mute, ctx on first
 gesture); 12 pentatonic background music.
 
-Status: items 1-4 DONE (committed). Item 5 (crafting table) next.
+Status: items 1-5 DONE (committed). Item 6 (bed, food/drink, hunger/thirst
+HUD) next.
 
 ## Environment notes
 
 - Windows only, root `C:\Users\jonlo\projects\voxel-starter`. npm as
   `npm.cmd`. Vite on 127.0.0.1:5173 (already running; never start it).
-- Blender portable 4.5 at `C:\Users\jonlo\Apps\blender` (Blender MCP).
 - `npm run world` regenerates world.glb + world-info.json (deterministic).
-- `window.__game` debug handle in main.js for Playwright browser_evaluate.
+- `window.__game` debug handle in main.js for Playwright browser_evaluate:
+  teleport/lookAt/interact/setHours/deposit/withdraw/closeSafe, plus
+  camera/scene/player/flowers/house objects.
 
 ## Key world facts (from generators + world-info.json)
 
-- Hut HUT x0=18 z0=12 w=5 d=6; door -z side at x=20,z=12; interior 3 wide
-  (x19..21) x 4 deep (z13..16); interior floor surface y = hutFloor+2.
-- Stall at (16, y=3, 25.5) per world-info; sea/jetty is +z from the stall
-  (jetty planks z=28..31, walk surface y=3). Stall cat now sits ~3 units in
-  front of the stall on the approach side (item 1 fix).
+- Hut x0=18 z0=12 w=5 d=6; door -z side x=20,z=12; interior 3x4 cells
+  (x19..21, z13..16); floor surface y=7. Stall (16,3,25.5); jetty +z of it.
 - Day cycle: t=0 is 06:00, CYCLE_SECONDS=120; dark roughly t>0.52.
 
-## Next steps / ideas
+## Next steps
 
-- Item 5: crafting table in the hut (E near it, same bundle rule as B):
-  extend src/house.js with a table mesh + nearTable(), wire tryInteract.
-- Item 6: bed (sleep when dark -> morning via dayNight), food/drink props,
-  hunger+thirst meters in HUD; same runtime-furniture pattern in house.js.
-- Furniture lives in src/house.js placed from the world-info `hut` entry;
-  safe sits at (21.5, 7, 16.5) = hut back-right corner, floor surface y=7.
+- Item 6: bed (sleep when dark -> morning), food/drink props, hunger+thirst
+  meters in HUD (no death). Runtime-furniture pattern in house.js; bed along
+  -x wall centre ~ (19.5, 7, 15.5) clears door, table and safe. Sleep: reuse
+  skyCycle (setHours hook exists) to jump t to morning.
+- Items 7-12 as listed above; 11/12 need Web Audio synthesis (no audio files).
 
 ## Notes / decisions
 
-- Item 4 DONE: safe in src/house.js; E opens panel (1 deposit / 2 withdraw),
-  auto-closes when >2 blocks away; HUD chip `chip-safe` + `savings-count`.
-  `__game` gained teleport/lookAt/interact/deposit/withdraw/closeSafe.
-- Item 1 DONE: "3 cat lengths" = 3 world units toward the player's approach
-  side (spawn direction = the way the cat faces), ground via raycast; cat
-  sits in open grass in front of the stall. Sea side rejected: on the jetty
-  the cat would hide behind the counter from the land approach.
-- Playwright gotcha: pose the player AFTER the glb load callback (respawn()
-  resets player to SPAWN); verify framing via projected cat NDC before
-  screenshotting. First-load evaluates can race the world load.
+- Item 5 DONE: crafting table (19.5, 7, 13.5) front-left cell in house.js;
+  E near it calls tryCraft() (same rule as B); hint 'E - craft a bundle at
+  the table'; house.nearTable/tablePos exposed via __game.house.
+- Item 4 DONE: safe (21.5, 7, 16.5) back-right; E opens panel (1 deposit /
+  2 withdraw), auto-closes >2 away; HUD chip `chip-safe` + `savings-count`.
+- Item 1 DONE: "3 cat lengths" = 3 units toward the player's approach side,
+  ground via raycast; cat sits in open grass in front of the stall.
 - Item 8: no novel available - placeholder clan-cat names, Jon can rename.
+- Playwright gotcha: pose the player AFTER the glb load callback (respawn()
+  resets to SPAWN); hide #overlay via classList.add('hidden') for clean
+  screenshots; first-load evaluates can race the world load.
 - Third-person camera yaw comes from PointerLock mouse look; movement stays
   camera-relative in both modes.
 - Flowers are runtime objects; stall location from world-info.json only.
-- GOTCHA: the pre-existing Vite dev server hung mid-run (accepts TCP, never
-  responds). Had to taskkill it and restart `npm.cmd run dev` in background.
-  If Playwright/HTTP probes time out on 5173, the server is hung: kill the
-  node PID listening on 5173 and restart it.
+- GOTCHA: the pre-existing Vite dev server can hang (accepts TCP, never
+  responds). Kill the node PID on 5173 and restart `npm.cmd run dev` in
+  background if probes time out.

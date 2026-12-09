@@ -227,9 +227,17 @@ function atSafe() {
   return activeWorld === 'blender' && house.nearSafe(player);
 }
 
+function atTable() {
+  return activeWorld === 'blender' && house.nearTable(player);
+}
+
 function tryInteract() {
   if (atSafe()) {
     setSafeOpen(true);
+    return;
+  }
+  if (atTable()) {
+    tryCraft(); // same bundle rule as the B key
     return;
   }
   if (nearStall()) {
@@ -533,6 +541,7 @@ function updateHud(dt) {
   if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
   else if (activeWorld === 'blender') {
     if (atSafe()) hint = 'E - use the safe';
+    else if (atTable()) hint = 'E - craft a bundle at the table';
     else if (nearStall()) hint = 'E - sell at the stall';
     else {
       camera.getWorldDirection(viewDir);

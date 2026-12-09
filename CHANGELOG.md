@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Hut crafting table (`src/house.js`, `src/main.js`): a runtime-placed wooden
+  table in the hut's front-left cell. Press E beside it to craft a flower
+  bundle with the same rule as the B key (1 red + 1 yellow + 1 blue); a
+  contextual hint shows while you stand near it.
 - Hut safe: runtime-placed furniture inside the hut (new `src/house.js`,
   positioned from the `hut` entry that both world generators now write to
   `world-info.json`). Press E beside it to open a savings panel: 1 deposits
