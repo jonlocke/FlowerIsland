@@ -47,6 +47,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   (sunrise), the world starts mid-morning.
 
 ### Changed
+- Third-person idle orbit and turning (`src/main.js`, `index.html`): the idle
+  orbit no longer rotates the cat with the camera — the cat stays still (still
+  sitting/licking) while the camera orbits it, and mouse movement now steers
+  the orbit angle so you can rotate the camera around the cat. A / D turn the
+  cat (third person) or the view (first person) instead of strafing; W / S walk
+  forward / back along the cat's facing. Start-overlay hints updated.
 - The shopkeeper cat now sits 3 units in front of the market stall (toward
   the player's approach side, the way it faces) on ground found by raycast,
   so it is clearly outside the stall posts/counter instead of inside the

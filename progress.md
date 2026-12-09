@@ -17,13 +17,15 @@ orbit; 3 backpack+wallet HUD; 4 house safe (savings); 5 house crafting table;
 near cats; 11 Web Audio SFX (swoosh/meow/chatter, M mute, ctx on first
 gesture); 12 pentatonic background music.
 
-Status: items 1-5 DONE (committed). Item 6 (bed, food/drink, hunger/thirst
-HUD) next.
+Status: items 1-5 DONE (committed), item 13 DONE (committed). Item 6 (bed,
+food/drink, hunger/thirst HUD) next; then 7,8,9,10,11,12.
 
 ## Environment notes
 
 - Windows only, root `C:\Users\jonlo\projects\voxel-starter`. npm as
-  `npm.cmd`. Vite on 127.0.0.1:5173 (already running; never start it).
+  `npm.cmd`. Vite on 127.0.0.1:5173. NOTE: this session Vite was NOT running
+  at start (probe refused); per the gotcha below I started `npm.cmd run dev`
+  in background (task bg_e0342bb9). Leave it running; do not start a 2nd.
 - `npm run world` regenerates world.glb + world-info.json (deterministic).
 - `window.__game` debug handle in main.js for Playwright browser_evaluate:
   teleport/lookAt/interact/setHours/deposit/withdraw/closeSafe, plus
@@ -42,6 +44,15 @@ HUD) next.
   -x wall centre ~ (19.5, 7, 15.5) clears door, table and safe. Sleep: reuse
   skyCycle (setHours hook exists) to jump t to morning.
 - Items 7-12 as listed above; 11/12 need Web Audio synthesis (no audio files).
+
+## Item 13 (DONE)
+
+- Third person: catYaw kept, A/D turn cat (no strafe), W/S walk along facing;
+  mouse movementX steers camOrbitYaw; idle orbit ramps orbitWeight 1 after
+  ORBIT_AFTER and cat stays still (verified: catRotDelta 0 over 1.6 s while
+  camera moved 1.64 u). First person: A/D premultiply yaw quat on camera.
+- __game.debug() now returns idleTime/orbitWeight/thirdPerson/catYaw/
+  camOrbitYaw; __game.setView(v) toggles third person.
 
 ## Notes / decisions
 
