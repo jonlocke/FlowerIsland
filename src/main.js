@@ -32,6 +32,11 @@ const JUMP_SPEED = 7.5;
 const GRAVITY = 22;
 const STEP_HEIGHT = 1.05;    // can walk up steps up to this high
 const TURN_SPEED = 2.4;      // A/D turn rate for the cat, rad/s
+const SWIPE_TIME = 0.28;     // seconds of the swipe paw swing
+const SWIPE_COOLDOWN = 0.5;  // min seconds between swipes
+const POUNCE_TIME = 0.3;     // seconds of the pounce forward burst
+const POUNCE_COOLDOWN = 1.4; // min seconds between pounces
+const POUNCE_SPEED = 10;     // units per second during the burst
 const ORBIT_MOUSE_SENS = 0.002; // third-person mouse orbit rate, rad per px
 const SPAWN = new THREE.Vector3(14.5, 0, 21.5); // x,z on the island; y found by raycast
 const LOOK_AT = new THREE.Vector3(23.5, 0, 3);  // spawn faces this point (the hut)
@@ -335,11 +340,37 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit1' && safeOpen) { depositAll(); updateSafePanel(); }
   if (e.code === 'Digit2' && safeOpen) { withdrawAll(); updateSafePanel(); }
   if (e.code === 'KeyB') tryCraft();
+  if (e.code === 'KeyF') tryPounce();
   if (e.code === 'KeyV') setThirdPerson(!thirdPerson);
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
+
+// ---------------------------------------------------------------- melee
+// Defensive moves: LMB swipe (a paw swing) and F pounce (a short forward
+// burst with a hop). Cooldowns stop spamming; both drive the cat's pose.
+let swipeT = 0, swipeCd = 0;
+let pounceT = 0, pounceCd = 0, pounceAir = false;
+
+function trySwipe() {
+  if (swipeCd > 0) return;
+  swipeCd = SWIPE_COOLDOWN;
+  swipeT = SWIPE_TIME;
+}
+
+function tryPounce() {
+  if (pounceCd > 0 || !onGround) return;
+  pounceCd = POUNCE_COOLDOWN;
+  pounceT = POUNCE_TIME;
+  pounceAir = true;
+  velocity.y = JUMP_SPEED * 0.75;
+  onGround = false;
+}
+
+window.addEventListener('mousedown', (e) => {
+  if (e.button === 0 && controls.isLocked) trySwipe();
+});
 
 // Idle tracking: seconds since the last movement or mouse input. Drives the
 // player cat's sit-and-lick idle and (in third person) the slow camera orbit.
@@ -440,6 +471,10 @@ const sideDirs = [new THREE.Vector3()];
 const forward = new THREE.Vector3();
 const moveVec = new THREE.Vector3();
 function updatePlayer(dt) {
+  swipeCd = Math.max(0, swipeCd - dt);
+  pounceCd = Math.max(0, pounceCd - dt);
+  if (swipeT > 0) swipeT -= dt;
+
   // W/S walk along the facing; A/D TURN the cat (no more strafing). In first
   // person turning rotates the camera (the cat follows the camera yaw); in
   // third person it rotates the cat's own facing.
@@ -491,6 +526,22 @@ function updatePlayer(dt) {
     }
   }
 
+  // pounce: a short forward burst along the facing, with the same wall check
+  if (pounceT > 0) {
+    if (thirdPerson) forward.set(Math.sin(catYaw), 0, Math.cos(catYaw));
+    else { camera.getWorldDirection(forward); forward.y = 0; forward.normalize(); }
+    const delta = POUNCE_SPEED * dt;
+    for (const axis of ['x', 'z']) {
+      if (forward[axis] === 0) continue;
+      sideDirs[0].set(axis === 'x' ? Math.sign(forward[axis]) : 0, 0,
+        axis === 'z' ? Math.sign(forward[axis]) : 0);
+      if (!blocked(player, sideDirs[0], Math.abs(forward[axis]) * delta)) {
+        player[axis] += forward[axis] * delta;
+      }
+    }
+    pounceT -= dt;
+  }
+
   // jump + gravity
   if (keys.has('Space') && onGround) { velocity.y = JUMP_SPEED; onGround = false; }
   velocity.y -= GRAVITY * dt;
@@ -503,6 +554,7 @@ function updatePlayer(dt) {
     player.y = g;
     velocity.y = 0;
     onGround = true;
+    pounceAir = false;
   } else {
     onGround = false;
   }
@@ -567,8 +619,10 @@ window.__game = {
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
     catYaw, camOrbitYaw, hunger, thirst, hours: dayNight.getTime().hours,
-    spot: computeSpot(),
+    spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),
+  swipe: trySwipe,
+  pounce: tryPounce,
   setView: setThirdPerson,
   setHours: (h) => dayNight.setHours(h),
   teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
@@ -669,6 +723,8 @@ renderer.setAnimationLoop(() => {
       running,
       onGround,
       idleTime,
+      swipe: swipeT > 0 ? 1 - swipeT / SWIPE_TIME : 0,
+      pounce: pounceAir,
     });
   }
   stallCat.update(dt, player);

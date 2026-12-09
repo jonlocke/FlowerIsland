@@ -195,7 +195,7 @@ export function createPlayerCat() {
     // ---- legs: walk swing / jump tuck, blended into the folded sit pose
     const swing = moving && ctx.onGround ? Math.sin(cycle) * 0.7 : 0;
     let legTarget;
-    if (!ctx.onGround) legTarget = [-0.9, -0.9, 0.9, 0.9];       // jump tuck
+    if (!ctx.onGround) legTarget = ctx.pounce ? [-1.2, -1.2, 0.9, 0.9] : [-0.9, -0.9, 0.9, 0.9];
     else if (moving) legTarget = [swing, -swing, -swing, swing]; // walk cycle
     else legTarget = [0, 0, 0, 0];
     for (let i = 0; i < 4; i++) {
@@ -219,6 +219,9 @@ export function createPlayerCat() {
       // jump pose: tail up
       parts.tail.rotation.x = THREE.MathUtils.lerp(SIT.tailRotX * sit, -0.6, standing);
     }
+    // pouncing stretches the body into a lunge; otherwise level again
+    const pitch = ctx.pounce && !ctx.onGround ? -0.3 : 0;
+    parts.body.rotation.x = THREE.MathUtils.lerp(parts.body.rotation.x, pitch, Math.min(1, dt * 10));
 
     // ---- paw licking once fully sat: head dips to the front paws, tongue out
     let headX = 0;
@@ -232,6 +235,16 @@ export function createPlayerCat() {
       }
       parts.tail.rotation.y = Math.sin(t * 1.3) * 0.15; // slow contented swish
     }
+
+    // ---- swipe: the front-right paw swing and a body twist into it
+    const sw = ctx.swipe ?? 0;
+    const k = sw > 0 ? Math.sin(Math.min(1, sw) * Math.PI) : 0;
+    if (k > 0) {
+      parts.legFR.rotation.x = -1.4 * k;
+      headX = Math.max(headX, 0.25 * k);
+    }
+    parts.body.rotation.y = 0.3 * k;
+
     parts.head.rotation.x = headX;
     parts.tongue.visible = licking;
   }

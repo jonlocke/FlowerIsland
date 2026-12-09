@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Cat defensive melee moves (`src/main.js`, `src/cat.js`): left mouse button
+  swipes (the front-right paw swings forward with a body twist, 0.5 s
+  cooldown) and F pounces (a short forward burst with a hop, stretched lunge
+  pose, 1.4 s cooldown, ground only). Both are driven through the cat's
+  animation context and listed on the start overlay.
 - Bed, food and drink in the hut (`src/house.js`, `src/main.js`,
   `src/skyCycle.js`, `index.html`, `src/style.css`): a boxy bed in the
   back-left cell (E sleeps until morning, but only while the sky is dark),

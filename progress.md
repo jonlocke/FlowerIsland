@@ -9,8 +9,7 @@ edit/commit it) on branch `tess/fixes-features-20261209`, one item at a time,
 each: code -> Playwright test -> `npm.cmd run build` -> CHANGELOG line ->
 commit.
 
-Status: items 1-5, 13 DONE (committed). Item 6 DONE (bed/food/drink +
-hunger/thirst HUD). Next: 7, 8, 9, 10, 11, 12.
+Status: items 1-5, 13, 6, 7 DONE (committed). Next: 8, 9, 10, 11, 12.
 
 ## Environment notes
 
@@ -18,12 +17,13 @@ hunger/thirst HUD). Next: 7, 8, 9, 10, 11, 12.
   `npm.cmd`. Vite on 127.0.0.1:5173. GOTCHA: the Vite dev server can hang
   (accepts TCP, never responds); kill the node PID on 5173 and restart
   `npm.cmd run dev` in background, leave it running.
-- GOTCHA: the edit/write tool's atomic rename EPERMs on index.html;
-  workaround: write `index.html.new` then `copy /y index.html.new index.html`.
+- GOTCHA: the edit/write tool's atomic rename can EPERM on index.html;
+  workaround if it happens: write `index.html.new` then
+  `copy /y index.html.new index.html`. (Plain `edit` worked on 2026-12-09.)
 - `window.__game` debug handle: teleport/lookAt/interact/setHours/deposit/
-  withdraw/closeSafe/setView + debug() (idleTime, orbitWeight, thirdPerson,
-  catYaw, camOrbitYaw, hunger, thirst, hours, spot) + camera/scene/player/
-  flowers/house objects.
+  withdraw/closeSafe/setView/swipe/pounce + debug() (idleTime, orbitWeight,
+  thirdPerson, catYaw, camOrbitYaw, hunger, thirst, hours, spot, swiping,
+  pouncing) + camera/scene/player/flowers/house objects.
 
 ## Key world facts
 
@@ -41,7 +41,12 @@ hunger/thirst HUD). Next: 7, 8, 9, 10, 11, 12.
   isDarkNow() -> setHours(7) + 0.25 both meters; tryEat/tryDrink + 0.5.
   HUD chips `chip-hunger`/`chip-thirst` with `.meter-fill` bars (low <=50
   orange, crit <=20 red); decay 1/360 and 1/300 per second; warn once <0.25.
-- 7-12 TODO. Item 8: no novel available - placeholder clan-cat names.
+- 7 DONE: LMB swipe (SWIPE_TIME 0.28 s, cooldown 0.5) and F pounce (burst
+  POUNCE_SPEED 10 for 0.3 s + hop, cooldown 1.4, ground only). Poses in
+  cat.js via ctx.swipe (0..1 progress) / ctx.pounce: paw swing + body twist,
+  lunge pitch -0.3 and stretched legs. Cat is hidden in first person, so
+  test poses in third person (setView(true)).
+- 8-12 TODO. Item 8: no novel available - placeholder clan-cat names.
   Items 11/12: Web Audio synthesis only, no audio files.
 
 ## Notes / decisions
