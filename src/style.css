@@ -2,14 +2,19 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #87b5e0; }
 canvas { display: block; }
 
 #overlay {
-  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  position: fixed; inset: 0; display: flex; overflow: auto;
   background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer;
   font-family: system-ui, sans-serif; z-index: 10;
 }
 #overlay.hidden { display: none; }
+/* margin: auto centres the panel but keeps it scrollable when it overflows */
 #overlay .panel {
-  background: rgba(20, 30, 40, 0.85); padding: 24px 36px; border-radius: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.25); text-align: center;
+  margin: auto; background: rgba(20, 30, 40, 0.85); padding: 24px 36px;
+  border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.25); text-align: center;
+}
+#splash-avatar {
+  width: 96px; height: 96px; display: block; margin: 0 auto 6px;
+  image-rendering: pixelated;
 }
 #overlay h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: 1px; }
 #overlay .big { font-size: 22px; margin: 8px 0 16px; }

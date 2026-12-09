@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- The game is now called **Flower Island** (from the git repo name): page
+  title and splash heading renamed, and the start overlay gained a boxy
+  pixel-art avatar of the cat sitting and licking its paw. On starting play
+  the player is given the first challenge - earn 500 credits - tracked by a
+  lifetime-earnings counter (spending or depositing doesn't lower it) and a
+  new HUD goal chip. At 500 credits a fishing rod goes on sale at the market
+  stall: the stall hint offers `R - buy rod (250)` and buying deducts the
+  coins from the wallet.
 - Clan-friend NPC cats on the island (`src/cat.js`, `src/main.js`): five
   differently-coated cats (Bramble, Snowpaw, Storm, Thistle, Ember) are
   placed on the grass once the world loads (small spiral fallback if a spot
@@ -68,6 +76,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   (sunrise), the world starts mid-morning.
 
 ### Changed
+- The start overlay panel now scrolls on short screens (the avatar and extra
+  hint line made it taller than small viewports); it stays centred using
+  `margin: auto` instead of flex centering.
 - Third-person idle orbit and turning (`src/main.js`, `index.html`): the idle
   orbit no longer rotates the cat with the camera — the cat stays still (still
   sitting/licking) while the camera orbits it, and mouse movement now steers

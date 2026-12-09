@@ -214,7 +214,7 @@ const messageLabel = document.getElementById('message');
 const hintLabel = document.getElementById('hint');
 
 overlay.addEventListener('click', () => controls.lock());
-controls.addEventListener('lock', () => overlay.classList.add('hidden'));
+controls.addEventListener('lock', () => { overlay.classList.add('hidden'); showChallenge(); });
 controls.addEventListener('unlock', () => overlay.classList.remove('hidden'));
 
 // ---------------------------------------------------------------- flowers UI
@@ -267,6 +267,43 @@ function withdrawAll() {
   flowers.inventory.coins += savings;
   showMessage(`Withdrew ${savings} coins from the safe`);
   savings = 0;
+}
+
+// ---------------------------------------------------------------- first goal
+// The load-time challenge: earn GOAL_CREDITS. lifetimeEarned counts every
+// coin ever sold at the stall, so deposits and rod purchases never lower it.
+// Reaching the goal puts a fishing rod up for sale at the stall (R key).
+const GOAL_CREDITS = 500;
+const ROD_PRICE = 250;
+let lifetimeEarned = 0;
+let goalDone = false;
+let hasRod = false;
+let challengeShown = false;
+const goalTextEl = document.getElementById('goal-text');
+
+function showChallenge() {
+  if (challengeShown) return;
+  challengeShown = true;
+  showMessage(`First goal: earn ${GOAL_CREDITS} credits selling flowers!`, 6);
+}
+
+function checkGoal() {
+  if (goalDone || lifetimeEarned < GOAL_CREDITS) return;
+  goalDone = true;
+  showMessage('Goal reached! A fishing rod is now for sale at the stall (R)', 5);
+}
+
+function tryBuyRod() {
+  if (hasRod) { showMessage('The cat already has a fishing rod'); return; }
+  if (!nearStall()) { showMessage('The fishing rod is for sale at the stall'); return; }
+  if (!goalDone) {
+    showMessage(`The stallkeeper wants proof: earn ${GOAL_CREDITS - lifetimeEarned} more credits first`);
+    return;
+  }
+  if (flowers.inventory.coins < ROD_PRICE) { showMessage(`The fishing rod costs ${ROD_PRICE} coins`); return; }
+  flowers.inventory.coins -= ROD_PRICE;
+  hasRod = true;
+  showMessage(`Bought the fishing rod for ${ROD_PRICE} coins!`);
 }
 
 // ---------------------------------------------------------------- hut spots
@@ -350,9 +387,11 @@ function tryInteract() {
   if (nearStall()) {
     const sold = flowers.sellAtStall();
     if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return; }
+    lifetimeEarned += sold.coins;
     showMessage(sold.kind === 'bundle'
       ? `Sold a bundle for ${sold.coins} coins!`
       : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
+    checkGoal(); // after the sale message so the announcement survives
     return;
   }
   camera.getWorldDirection(viewDir);
@@ -377,6 +416,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit1' && safeOpen) { depositAll(); updateSafePanel(); }
   if (e.code === 'Digit2' && safeOpen) { withdrawAll(); updateSafePanel(); }
   if (e.code === 'KeyB') tryCraft();
+  if (e.code === 'KeyR') tryBuyRod();
   if (e.code === 'KeyF') tryPounce();
   if (e.code === 'KeyV') setThirdPerson(!thirdPerson);
   keys.add(e.code);
@@ -658,6 +698,9 @@ window.__game = {
     catYaw, camOrbitYaw, hunger, thirst, hours: dayNight.getTime().hours,
     spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),
+  get goal() { return { lifetimeEarned, goalDone, hasRod }; },
+  buyRod: tryBuyRod,
+  showChallenge,
   swipe: trySwipe,
   pounce: tryPounce,
   setView: setThirdPerson,
@@ -695,6 +738,8 @@ function updateHud(dt) {
   setLabel(bundleCountEl, `${inv.bundles} bdl`);
   setLabel(coinCountEl, String(inv.coins));
   setLabel(savingsCountEl, String(savings));
+  setLabel(goalTextEl, hasRod ? 'rod owned' : goalDone ? 'rod at stall!'
+    : `${Math.min(lifetimeEarned, GOAL_CREDITS)}/${GOAL_CREDITS}`);
   const tip = `Red ${inv.red} · Yellow ${inv.yellow} · Blue ${inv.blue}`;
   if (backpackChip.__lastTip !== tip) { backpackChip.__lastTip = tip; backpackChip.title = tip; }
 
@@ -727,7 +772,10 @@ function updateHud(dt) {
   if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
   else if (activeWorld === 'blender') {
     if (spot) hint = SPOT_HINTS[spot.id];
-    else if (nearStall()) hint = 'E - sell at the stall';
+    else if (nearStall()) {
+      hint = 'E - sell at the stall';
+      if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
+    }
     else {
       camera.getWorldDirection(viewDir);
       if (flowers.aimFlower(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir)) {

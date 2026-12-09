@@ -9,7 +9,16 @@ edit/commit it) on branch `tess/fixes-features-20261209`, one item at a time,
 each: code -> Playwright test -> `npm.cmd run build` -> CHANGELOG line ->
 commit.
 
-Status: items 1-5, 13, 6, 7, 8 DONE (committed). Next: 9, 10, 11, 12.
+Status: items 1-5, 13, 6, 7, 8, 9 DONE (committed). Next: 10, 11, 12.
+
+- 9 DONE: index.html title/h1 "Flower Island", #splash-avatar boxy SVG cat
+  licking paw, goal chip (#goal-text) in #stats, R hint line; style.css
+  #splash-avatar + overlay scrollable (overflow:auto, panel margin:auto);
+  main.js GOAL_CREDITS 500 / ROD_PRICE 250, lifetimeEarned (sell flow),
+  goalDone/hasRod, showChallenge() on first pointer lock, tryBuyRod() on R,
+  hint "R - buy rod", __game.goal/buyRod/showChallenge. Playwright: goal
+  fires at 500 earned, rod needs goal + 250 coins, chip/hint states OK,
+  0 console errors; build passes.
 
 ## Environment notes
 
@@ -52,9 +61,9 @@ Status: items 1-5, 13, 6, 7, 8 DONE (committed). Next: 9, 10, 11, 12.
   until placeClanCats() after glb load; CLAN_SPOTS [[8,8],[26,7],[7,18],
   [25,20],[10,26]] + spiral nudge, skips inHutFootprint; __game.clanCats.
   Verified: 5 distinct coat hexes, ground y per spot, head yaw tracks player.
-- 9-12 TODO. Item 9: game name from git repo name (voxel-starter); splash
-  avatar = cat sitting licking paws; first goal 500 credits unlocks a fishing
-  rod for sale at the stall. Items 11/12: Web Audio synthesis only, no files.
+- 9 DONE (details at top). 10-12 TODO. Item 10: voice-bubble dialogue with
+  mouse-selectable responses (sell bundles / buy rod). Items 11/12: Web
+  Audio synthesis only, no files.
 
 ## Notes / decisions
 
