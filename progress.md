@@ -27,12 +27,14 @@ Feature (user request, 2026-12-08) — **DONE and committed**:
   part with stubbed bpy — finds the same shore (stall x16 y3 z25.5, jetty
   x16 z31) as the mjs sidecar. Full headless Blender export still untested.
 - Step 7: CHANGELOG [Unreleased] updated; commits made.
+- Step 8: Playwright spot-check PASSED end-to-end. Picked yellow/blue/red
+  flowers with E (R:0→1 Y:0→1 B:0→1), crafted a bundle with B (Bundles:1),
+  walked to the stall (hint "E - sell at the stall" appeared at dist ~3),
+  sold with E (Coins:12, Bundles:0). Console clean (0 errors). Pointer lock
+  DID work headless; synthetic mousemove/keyboard events drive the game fine.
 
 ## Next steps
 
-- Optional: Playwright spot-check of the game (E to pick near a flower, B to
-  bundle, walk to stall ~ (16,3,25.5) and E to sell). Pointer lock may not
-  work headless — use `browser_evaluate`/key presses.
 - Optional: actually run `blender/make_world.py` via Blender MCP once and
   compare the export (WARNING: overwrites world.glb — back it up first).
 

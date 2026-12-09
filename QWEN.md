@@ -75,3 +75,9 @@ images: say so instead of describing it. Make one small change at a time and ver
 - Keep progress.md up to date as you go: after each step you finish, and before any long tool call, update it with the current goal, what is done, what is in progress, the next steps, and any decisions or gotchas.
 - Keep it short (under about 60 lines); replace stale lines rather than appending forever.
 - Context is limited, so prefer small screenshots and start a new session per feature; progress.md is how work carries over.
+
+## Browser tests (Playwright)
+- Don't steer the camera with simulated mouse moves to reach or aim at things; it is slow and fiddly.
+- Instead expose a small test-only debug hook on `window.__game` (only when the URL has `?debug=1`), e.g. `teleport(x, y, z)`, `lookAt(x, y, z)`, `state()`, and drive tests through `browser_evaluate`.
+- Keep checks short: one screenshot per feature, read console errors, and assert on `state()` rather than on pixels.
+- If a Playwright tool is refused as "deferred", run `tool_search` with `select:<tool name>` first, then call it.
