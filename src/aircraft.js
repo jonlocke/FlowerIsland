@@ -1,0 +1,336 @@
+// Low-poly aircraft for the flight world (List 3 Phase 3).
+// PA-24-style prop plane with red-and-white paint scheme, registration 11P.
+// Arcade flight controls: no stalling, no flipping, forgiving for casual play.
+//
+// Local axes: +Z is forward (the direction the plane faces), Y is up,
+// +X is right. The group's origin is at the centre of the fuselage.
+
+import * as THREE from 'three';
+
+const RED = 0xcc2222;
+const WHITE = 0xf0f0f0;
+const DARK = 0x2a2a2a;
+const GLASS = 0x88ccee;
+const PROP = 0x4a3a2a;
+
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+function mat(color, opts = {}) {
+  return new THREE.MeshLambertMaterial({ color, ...opts });
+}
+
+function part(parent, color, w, h, d, x, y, z, opts = {}) {
+  const m = new THREE.Mesh(boxGeo, mat(color, opts));
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+
+/**
+ * Build the low-poly aircraft. Returns { group, propeller, passengers }.
+ * The propeller spins via group.userData.spinProp(dt).
+ */
+function buildAircraft() {
+  const group = new THREE.Group();
+  group.name = 'aircraft';
+
+  // Fuselage: elongated box, white with red stripe
+  const fuselage = new THREE.Group();
+  group.add(fuselage);
+  part(fuselage, WHITE, 0.8, 0.7, 3.2, 0, 0, 0); // main body
+  part(fuselage, RED, 0.82, 0.25, 3.22, 0, 0.15, 0); // red stripe
+  part(fuselage, DARK, 0.6, 0.5, 0.4, 0, -0.1, 1.8); // nose cone
+
+  // Cockpit: glass canopy
+  const cockpit = new THREE.Group();
+  cockpit.position.set(0, 0.35, 0.8);
+  part(cockpit, GLASS, 0.6, 0.4, 0.8, 0, 0, 0, { transparent: true, opacity: 0.6 });
+  fuselage.add(cockpit);
+
+  // Wings: straight, white with red tips
+  const wings = new THREE.Group();
+  wings.position.set(0, -0.1, 0);
+  part(wings, WHITE, 5.5, 0.12, 1.0, 0, 0, 0); // main wing
+  part(wings, RED, 0.4, 0.14, 1.02, -2.55, 0, 0); // left tip
+  part(wings, RED, 0.4, 0.14, 1.02, 2.55, 0, 0); // right tip
+  group.add(wings);
+
+  // Tail: vertical stabilizer + horizontal stabilizer
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.2, -1.4);
+  part(tail, WHITE, 0.12, 0.8, 0.6, 0, 0.4, 0); // vertical fin
+  part(tail, RED, 0.14, 0.3, 0.62, 0, 0.6, 0); // fin tip
+  part(tail, WHITE, 1.8, 0.1, 0.5, 0, 0, 0); // horizontal stab
+  group.add(tail);
+
+  // Propeller: spinning disc at the nose
+  const propeller = new THREE.Group();
+  propeller.position.set(0, -0.1, 2.0);
+  const propBlade = part(propeller, PROP, 0.08, 1.2, 0.08, 0, 0, 0);
+  const propBlade2 = part(propeller, PROP, 1.2, 0.08, 0.08, 0, 0, 0);
+  part(propeller, DARK, 0.2, 0.2, 0.15, 0, 0, 0); // spinner hub
+  group.add(propeller);
+
+  // Landing gear: two wheels + tail skid
+  const gear = new THREE.Group();
+  part(gear, DARK, 0.15, 0.4, 0.15, -0.5, -0.55, 0.3); // left strut
+  part(gear, DARK, 0.15, 0.4, 0.15, 0.5, -0.55, 0.3); // right strut
+  part(gear, 0x1a1a1a, 0.25, 0.25, 0.1, -0.5, -0.75, 0.3); // left wheel
+  part(gear, 0x1a1a1a, 0.25, 0.25, 0.1, 0.5, -0.75, 0.3); // right wheel
+  part(gear, DARK, 0.1, 0.3, 0.1, 0, -0.5, -1.2); // tail skid
+  group.add(gear);
+
+  // Registration: "11P" on the fuselage side (simple boxes)
+  const regGroup = new THREE.Group();
+  regGroup.position.set(0.42, 0, -0.3);
+  regGroup.rotation.y = Math.PI / 2;
+  // "1"
+  part(regGroup, DARK, 0.04, 0.18, 0.04, -0.15, 0, 0);
+  // "1"
+  part(regGroup, DARK, 0.04, 0.18, 0.04, 0, 0, 0);
+  // "P"
+  part(regGroup, DARK, 0.04, 0.18, 0.04, 0.15, 0, 0);
+  part(regGroup, DARK, 0.04, 0.04, 0.08, 0.15, 0.07, 0.02);
+  group.add(regGroup);
+
+  // Passengers: visible through windows (simple box figures)
+  const passengers = new THREE.Group();
+  passengers.name = 'passengers';
+  const paxColors = [0x4a6fa5, 0x8b4513, 0x2e8b3a]; // varied coat colors
+  for (let i = 0; i < 3; i++) {
+    const pax = new THREE.Group();
+    pax.position.set(0, 0.15, 0.2 - i * 0.5);
+    part(pax, paxColors[i], 0.2, 0.25, 0.15, 0, 0, 0); // body
+    part(pax, 0xf5d0b0, 0.15, 0.15, 0.15, 0, 0.2, 0); // head
+    passengers.add(pax);
+  }
+  passengers.visible = false; // hidden until passengers board
+  group.add(passengers);
+
+  // Windows: small glass rectangles along the fuselage
+  const windows = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    part(windows, GLASS, 0.02, 0.15, 0.2, 0.41, 0.1, 0.2 - i * 0.5, { transparent: true, opacity: 0.5 });
+    part(windows, GLASS, 0.02, 0.15, 0.2, -0.41, 0.1, 0.2 - i * 0.5, { transparent: true, opacity: 0.5 });
+  }
+  group.add(windows);
+
+  group.userData.spinProp = (dt) => {
+    propBlade.rotation.z += dt * 15;
+    propBlade2.rotation.z += dt * 15;
+  };
+
+  return { group, propeller, passengers, fuselage };
+}
+
+// Flight physics constants (arcade-style, forgiving)
+const MAX_SPEED = 25; // units per second
+const MIN_SPEED = 8; // no stalling: speed never drops below this
+const ACCEL = 8;
+const PITCH_RATE = 1.2; // rad/s
+const ROLL_RATE = 2.0; // rad/s
+const YAW_RATE = 0.4; // coordinated turn
+const GRAVITY_EFFECT = 0.3; // gentle pull when nose is up
+
+/**
+ * Create the aircraft with flight controls. Returns { group, state, ... }.
+ * state: { airborne, throttle, pitch, roll, yaw, speed, position, destination }
+ */
+export function createAircraft() {
+  const { group, propeller, passengers, fuselage } = buildAircraft();
+  group.name = 'aircraft';
+
+  const state = {
+    airborne: false,
+    throttle: 0.5, // 0..1
+    pitch: 0, // rad, positive = nose up
+    roll: 0, // rad, positive = right bank
+    yaw: 0, // rad, heading
+    speed: MIN_SPEED,
+    position: new THREE.Vector3(),
+    destination: null, // { x, z, name }
+    routeLine: null, // THREE.Line for the blue route
+    passengersBoarded: false,
+    landed: false,
+  };
+
+  // Blue route line (created on demand)
+  const routeMat = new THREE.LineBasicMaterial({ color: 0x4488ff, linewidth: 2 });
+  const routeGeo = new THREE.BufferGeometry();
+  const routeLine = new THREE.Line(routeGeo, routeMat);
+  routeLine.visible = false;
+  routeLine.name = 'route-line';
+
+  return {
+    group,
+    state,
+    propeller,
+    passengers,
+    routeLine,
+
+    /** Board passengers (called when player enters aircraft at airport). */
+    boardPassengers(count = 3) {
+      // Show count passengers (max 3 for this model)
+      for (let i = 0; i < passengers.children.length; i++) {
+        passengers.children[i].visible = i < count;
+      }
+      passengers.visible = true;
+      state.passengersBoarded = true;
+    },
+
+    /** Disembark passengers (called after landing). */
+    disembarkPassengers() {
+      passengers.visible = false;
+      state.passengersBoarded = false;
+    },
+
+    /** Set the route to a destination airport. */
+    setRoute(destX, destZ, destName) {
+      state.destination = { x: destX, z: destZ, name: destName };
+      const start = group.position;
+      const points = [
+        new THREE.Vector3(start.x, start.y + 2, start.z),
+        new THREE.Vector3(destX, 15, destZ), // cruise altitude
+      ];
+      routeGeo.setFromPoints(points);
+      routeLine.visible = true;
+      state.routeLine = routeLine;
+    },
+
+    /** Clear the route (after landing or cancel). */
+    clearRoute() {
+      state.destination = null;
+      routeLine.visible = false;
+      state.routeLine = null;
+    },
+
+    /** Take off: set airborne, climb. */
+    takeoff() {
+      state.airborne = true;
+      state.speed = MAX_SPEED * 0.6;
+      state.pitch = 0.15; // slight nose up
+    },
+
+    /** Land: set landed, descend to runway. */
+    land(runwayY) {
+      state.airborne = false;
+      state.landed = true;
+      state.speed = 0;
+      state.pitch = 0;
+      state.roll = 0;
+      group.position.y = runwayY + 0.75; // sit on gear
+    },
+
+    /**
+     * Update flight state. dt in seconds, input = { pitch, roll, throttleDelta }.
+     * Returns true if the aircraft is in approach range of destination.
+     */
+    update(dt, input) {
+      group.userData.spinProp(dt);
+
+      if (!state.airborne) return false;
+
+      // Throttle
+      state.throttle = Math.max(0, Math.min(1, state.throttle + input.throttleDelta * dt));
+
+      // Speed: target based on throttle, but never stall
+      const targetSpeed = MIN_SPEED + state.throttle * (MAX_SPEED - MIN_SPEED);
+      state.speed += (targetSpeed - state.speed) * dt * 2;
+      state.speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, state.speed));
+
+      // Pitch and roll (arcade: direct control, auto-level roll when no input)
+      state.pitch += input.pitch * PITCH_RATE * dt;
+      state.pitch = Math.max(-0.5, Math.min(0.5, state.pitch)); // clamp pitch
+
+      if (Math.abs(input.roll) > 0.01) {
+        state.roll += input.roll * ROLL_RATE * dt;
+        state.roll = Math.max(-1.0, Math.min(1.0, state.roll)); // clamp roll
+      } else {
+        // Auto-level roll
+        state.roll *= (1 - dt * 2);
+      }
+
+      // Coordinated yaw from roll
+      state.yaw += state.roll * YAW_RATE * dt;
+
+      // Gravity effect: gentle pull when nose is up
+      if (state.pitch > 0.1) {
+        state.speed -= state.pitch * GRAVITY_EFFECT * dt * 10;
+        state.speed = Math.max(MIN_SPEED, state.speed);
+      }
+
+      // Move
+      const forward = new THREE.Vector3(
+        Math.sin(state.yaw) * Math.cos(state.pitch),
+        Math.sin(state.pitch),
+        Math.cos(state.yaw) * Math.cos(state.pitch),
+      );
+      group.position.add(forward.multiplyScalar(state.speed * dt));
+
+      // Apply rotation (YXZ order: yaw, pitch, roll)
+      group.rotation.set(state.pitch, state.yaw, state.roll, 'YXZ');
+
+      // Check approach range
+      if (state.destination) {
+        const dx = group.position.x - state.destination.x;
+        const dz = group.position.z - state.destination.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < 15 && group.position.y < 20) return true; // in approach
+      }
+      return false;
+    },
+
+    /** Reset for a new flight. */
+    reset(position) {
+      state.airborne = false;
+      state.landed = false;
+      state.throttle = 0.5;
+      state.pitch = 0;
+      state.roll = 0;
+      state.speed = MIN_SPEED;
+      state.destination = null;
+      state.passengersBoarded = false;
+      if (position) group.position.copy(position);
+      group.rotation.set(0, 0, 0);
+      passengers.visible = false;
+      routeLine.visible = false;
+    },
+  };
+}
+
+/**
+ * Create an airport terminal at an island. Returns { group, runwayEnd }.
+ * The terminal is a simple box building with a control tower.
+ */
+export function createAirport(name) {
+  const group = new THREE.Group();
+  group.name = `airport-${name}`;
+
+  // Terminal building
+  const terminal = new THREE.Group();
+  part(terminal, 0x8b7355, 3, 2, 2, 0, 1, 0); // main building
+  part(terminal, 0x6b5a3a, 3.2, 0.3, 2.2, 0, 2.15, 0); // roof
+  part(terminal, GLASS, 0.8, 0.6, 0.1, 0, 1.2, 1.05, { transparent: true, opacity: 0.6 }); // window
+  group.add(terminal);
+
+  // Control tower
+  const tower = new THREE.Group();
+  tower.position.set(2, 0, 0);
+  part(tower, 0x999999, 0.8, 3, 0.8, 0, 1.5, 0); // shaft
+  part(tower, 0x666666, 1.2, 0.8, 1.2, 0, 3.4, 0); // cab
+  part(tower, GLASS, 1.0, 0.5, 1.0, 0, 3.6, 0, { transparent: true, opacity: 0.5 }); // glass
+  group.add(tower);
+
+  // Windsock
+  const windsock = new THREE.Group();
+  windsock.position.set(-2, 0, 0);
+  part(windsock, 0x888888, 0.1, 2, 0.1, 0, 1, 0); // pole
+  part(windsock, 0xff6600, 0.3, 0.3, 0.6, 0.3, 1.8, 0); // sock
+  group.add(windsock);
+
+  // Runway end marker (where the plane lands)
+  const runwayEnd = new THREE.Vector3(0, 3.05, 8); // offset from runway center
+
+  return { group, terminal, tower, runwayEnd };
+}

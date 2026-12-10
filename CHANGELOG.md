@@ -31,6 +31,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   flight world, positioned beside the arrival spot. Returning through the
   return monolith transforms her back into the cat. Full co-pilot animations
   and flight guidance deferred to Phase 5.
+- Low-poly aircraft system with arcade flight controls (`src/aircraft.js`,
+  `src/main.js`): a box-built PA-24-style prop plane (red-and-white paint,
+  registration 11P, 3 visible passengers) with airport terminals at each
+  flight island. Press E near an airport to board, F to take off, 1/2/3 to
+  select a destination, W/S to pitch, A/D to roll, Q/E for throttle, L to
+  land, Esc to cancel. Flight physics are arcade-friendly: no stalling (min
+  speed 8), no flipping (clamped pitch/roll), auto-level roll, coordinated
+  turns. A blue route line guides the player to the selected destination.
+  Aircraft and airports are cleaned up on flight world unload.
 - Eating and drinking sounds, a hut lantern that comes on at dusk, and
   windows in the hut (`src/audio.js`, `src/skyCycle.js`, `src/house.js`,
   `src/main.js`, both world generators): the food bowl plays three short

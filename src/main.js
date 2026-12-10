@@ -31,7 +31,8 @@ import { createGirlPilot } from './girlPilot.js';
 import { createHouse } from './house.js';
 import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
-import { createFlightWorld } from './flightWorld.js';
+import { createFlightWorld, FLIGHT_ISLANDS } from './flightWorld.js';
+import { createAircraft, createAirport } from './aircraft.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo, munch, glug } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 
@@ -107,6 +108,7 @@ function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
   flightWorldData = createFlightWorld();
   worlds.flight.add(flightWorldData.group);
+  createAirports(); // add terminals at each island
   prepareMeshes(worlds.flight);
   // The group is brand new: refresh matrices NOW, or the arrival-probe
   // raycasts below would hit the un-rotated geometry (identity matrixWorld)
@@ -117,6 +119,18 @@ function loadFlightWorld() {
 function unloadFlightWorld() {
   if (!flightWorldData) return;
   worlds.flight.remove(flightWorldData.group);
+  // Clean up airports
+  for (const airport of airports) {
+    worlds.flight.remove(airport.group);
+    airport.group.traverse((o) => {
+      if (o.isMesh) {
+        o.geometry.dispose();
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) m.dispose();
+      }
+    });
+  }
+  airports.length = 0;
   // Free GPU memory: the flight world is only resident while the player is
   // inside it, so Flower Island keeps its full frame budget (List 3 item 1).
   flightWorldData.group.traverse((o) => {
@@ -166,6 +180,158 @@ playerGirl.group.visible = false; // only shown in the flight world
 const rodRig = createCatRod(); // the cat's line + bobber, rides on the avatar
 playerCat.group.add(rodRig.group);
 scene.add(rodRig.world); // line + bobber live in scene space, parked in the sea
+
+// Aircraft (List 3 Phase 3): low-poly PA-24-style plane for flight missions
+const aircraft = createAircraft();
+aircraft.group.visible = false; // hidden until flight world loads
+worlds.flight.add(aircraft.group);
+aircraft.group.add(aircraft.routeLine); // route line is part of aircraft
+
+// Flight mode state (Phase 3)
+const flightMode = {
+  active: false, // true when player is flying
+  boarding: false, // true when boarding at airport
+  paused: false, // true when flight is paused
+  inApproach: false, // true when near destination
+  currentAirport: null, // { name, x, z, runwayY }
+  destination: null, // { name, x, z, runwayY }
+};
+
+// Airports: one per island, created when flight world loads
+const airports = [];
+function createAirports() {
+  airports.length = 0;
+  for (const island of FLIGHT_ISLANDS) {
+    const airport = createAirport(island.name);
+    // Place terminal beside the runway (offset to the side)
+    airport.group.position.set(island.x + 8, 3, island.z);
+    worlds.flight.add(airport.group);
+    airports.push({
+      name: island.name,
+      group: airport.group,
+      x: island.x,
+      z: island.z,
+      runwayY: 3.05, // runway surface is at plateau y + 0.05
+    });
+  }
+}
+
+// Flight controls (Phase 3): arcade-style, keyboard-driven
+const flightInput = { pitch: 0, roll: 0, throttleDelta: 0 };
+const FLIGHT_APPROACH_RANGE = 15; // units from destination
+const FLIGHT_LANDING_SPEED = 5; // slow down for landing
+
+/** Find the nearest airport within boarding range. */
+function nearAirport() {
+  if (activeWorld !== 'flight' || flightMode.active) return null;
+  for (const a of airports) {
+    const dx = player.x - a.x;
+    const dz = player.z - a.z;
+    if (dx * dx + dz * dz < 25) return a; // within 5 units
+  }
+  return null;
+}
+
+/** Board the aircraft at the current airport. */
+function boardAircraft() {
+  const airport = nearAirport();
+  if (!airport) return;
+  flightMode.currentAirport = airport;
+  flightMode.boarding = true;
+  aircraft.boardPassengers(3);
+  // Position aircraft at runway start
+  aircraft.reset(new THREE.Vector3(airport.x, airport.runwayY + 0.75, airport.z));
+  aircraft.group.visible = true;
+  showMessage(`Boarded at ${airport.name} airport - press F to take off`);
+}
+
+/** Take off from the current airport. */
+function takeoff() {
+  if (!flightMode.boarding || flightMode.active) return;
+  flightMode.active = true;
+  flightMode.boarding = false;
+  aircraft.takeoff();
+  showMessage('Takeoff! Use W/S for pitch, A/D for roll, Q/E for throttle');
+}
+
+/** Select a destination and start the flight. */
+function selectDestination(destIndex) {
+  if (!flightMode.active || flightMode.destination) return;
+  const dest = airports[destIndex];
+  if (!dest || dest === flightMode.currentAirport) return;
+  flightMode.destination = dest;
+  aircraft.setRoute(dest.x, dest.z, dest.name);
+  showMessage(`Heading to ${dest.name} - follow the blue line`);
+}
+
+/** Land at the destination (auto-landing sequence). */
+function landAircraft() {
+  if (!flightMode.active || !flightMode.inApproach) return;
+  flightMode.active = false;
+  flightMode.inApproach = false;
+  const dest = flightMode.destination;
+  aircraft.land(dest.runwayY);
+  aircraft.clearRoute();
+  aircraft.disembarkPassengers();
+  // Position player at the airport
+  player.set(dest.x, dest.runwayY, dest.z);
+  flightMode.currentAirport = dest;
+  flightMode.destination = null;
+  showMessage(`Landed at ${dest.name} airport - passengers paid!`);
+}
+
+/** Cancel the flight and return to the ground. */
+function cancelFlight() {
+  if (!flightMode.active) return;
+  flightMode.active = false;
+  flightMode.inApproach = false;
+  aircraft.clearRoute();
+  aircraft.disembarkPassengers();
+  aircraft.reset(new THREE.Vector3(
+    flightMode.currentAirport.x,
+    flightMode.currentAirport.runwayY + 0.75,
+    flightMode.currentAirport.z,
+  ));
+  aircraft.group.visible = true;
+  player.set(flightMode.currentAirport.x, flightMode.currentAirport.runwayY, flightMode.currentAirport.z);
+  showMessage('Flight cancelled - returned to airport');
+}
+
+/** Update flight mode per frame. */
+function updateFlight(dt) {
+  if (activeWorld !== 'flight') return;
+
+  // Check if near an airport (for boarding hint)
+  const airport = nearAirport();
+  if (airport && !flightMode.active && !flightMode.boarding) {
+    // Show boarding hint (handled in updateHud)
+  }
+
+  if (!flightMode.active) return;
+
+  // Read keyboard input for flight controls
+  flightInput.pitch = 0;
+  flightInput.roll = 0;
+  flightInput.throttleDelta = 0;
+  if (keys.has('KeyW')) flightInput.pitch = 1; // nose up
+  if (keys.has('KeyS')) flightInput.pitch = -1; // nose down
+  if (keys.has('KeyA')) flightInput.roll = -1; // left roll
+  if (keys.has('KeyD')) flightInput.roll = 1; // right roll
+  if (keys.has('KeyQ')) flightInput.throttleDelta = -0.5; // throttle down
+  if (keys.has('KeyE')) flightInput.throttleDelta = 0.5; // throttle up
+
+  // Update aircraft
+  const inApproach = aircraft.update(dt, flightInput);
+  flightMode.inApproach = inApproach;
+
+  // Auto-landing hint
+  if (inApproach && !flightMode.landingHintShown) {
+    showMessage('Press L to land');
+    flightMode.landingHintShown = true;
+  } else if (!inApproach) {
+    flightMode.landingHintShown = false;
+  }
+}
 
 // Hut furniture (safe now, crafting table and bed later), placed at runtime
 // from the `hut` entry of world-info.json.
@@ -587,6 +753,11 @@ function sellAll() {
 }
 
 function tryInteract() {
+  // Flight world (Phase 3): board at airport
+  if (activeWorld === 'flight' && !flightMode.active && !flightMode.boarding) {
+    const airport = nearAirport();
+    if (airport) { boardAircraft(); return; }
+  }
   // a line out at the jetty end wins over everything: E is the strike key
   if (fishing.phase !== 'idle' && nearJettyTip()) { fishingInput(); return; }
   const t = talkTarget();
@@ -905,8 +1076,19 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Digit2' && safeOpen) { withdrawAll(); updateSafePanel(); }
   if (e.code === 'KeyB') tryCraft();
   if (e.code === 'KeyR') tryBuyRod();
-  if (e.code === 'KeyF') tryPounce();
+  if (e.code === 'KeyF') {
+    if (flightMode.boarding) takeoff();
+    else tryPounce();
+  }
   if (e.code === 'KeyV') setThirdPerson(!thirdPerson);
+  // Flight controls (Phase 3)
+  if (e.code === 'KeyL' && flightMode.active && flightMode.inApproach) landAircraft();
+  if (e.code === 'Escape' && flightMode.active) cancelFlight();
+  if (flightMode.active && !flightMode.destination) {
+    if (e.code === 'Digit1') selectDestination(0);
+    if (e.code === 'Digit2') selectDestination(1);
+    if (e.code === 'Digit3') selectDestination(2);
+  }
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -999,6 +1181,7 @@ function setWorld(name) {
   // (The code world keeps the old behaviour - it is the edit/debug space.)
   // Phase 2: swap cat avatar for girl pilot in the flight world; the
   // fisherman becomes her visible co-pilot there.
+  // Phase 3: aircraft visible in flight world, hidden elsewhere.
   if (name === 'flight') {
     playerCat.group.visible = false;
     playerGirl.group.visible = thirdPerson;
@@ -1007,6 +1190,14 @@ function setWorld(name) {
     stallCat.group.visible = false;
     fisherman.group.visible = true; // co-pilot in the flight world
     for (const c of clanCats) c.group.visible = false;
+    aircraft.group.visible = true; // aircraft at the airport
+    // Reset flight mode when entering the flight world
+    flightMode.active = false;
+    flightMode.boarding = false;
+    flightMode.inApproach = false;
+    flightMode.currentAirport = null;
+    flightMode.destination = null;
+    aircraft.reset(new THREE.Vector3(airports[0].x, airports[0].runwayY + 0.75, airports[0].z));
   } else if (name === 'blender') {
     playerCat.group.visible = thirdPerson;
     playerGirl.group.visible = false;
@@ -1015,6 +1206,11 @@ function setWorld(name) {
     stallCat.group.visible = true;
     placeFisherman(); // re-place: keeps a no-ground clan cat / fisherman hidden
     placeClanCats();
+    aircraft.group.visible = false;
+    // Reset flight mode when leaving
+    flightMode.active = false;
+    flightMode.boarding = false;
+    flightMode.inApproach = false;
   }
   // The flight world has no Flower-Island spawn: travelGateway places the
   // player at the arrival spot right after switching.
@@ -1542,6 +1738,24 @@ window.__game = {
       islands: flightWorldData ? flightWorldData.islands.map((i) => ({ ...i })) : [],
     };
   },
+  get aircraft() {
+    return {
+      state: { ...aircraft.state },
+      position: { x: aircraft.group.position.x, y: aircraft.group.position.y, z: aircraft.group.position.z },
+      visible: aircraft.group.visible,
+    };
+  },
+  get flightMode() {
+    return { ...flightMode };
+  },
+  get airports() {
+    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY }));
+  },
+  boardAircraft,
+  takeoff,
+  selectDestination,
+  landAircraft,
+  cancelFlight,
   showChallenge,
   swipe: trySwipe,
   pounce: tryPounce,
@@ -1638,7 +1852,19 @@ function updateHud(dt) {
   if (dialogueOpen || journalOpen) hint = '';
   else if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
   else if (nearGateway()) hint = 'Step into the black stone to cross worlds';
-  else if (activeWorld === 'blender') {
+  else if (activeWorld === 'flight') {
+    // Flight world hints (Phase 3)
+    if (flightMode.active) {
+      if (flightMode.inApproach) hint = 'L - land at destination';
+      else if (!flightMode.destination) hint = '1/2/3 - select destination';
+      else hint = 'W/S pitch · A/D roll · Q/E throttle · Esc cancel';
+    } else if (flightMode.boarding) {
+      hint = 'F - take off';
+    } else {
+      const airport = nearAirport();
+      if (airport) hint = `E - board at ${airport.name} airport`;
+    }
+  } else if (activeWorld === 'blender') {
     if (fishing.phase !== 'idle') {
       hint = fishing.phase === 'bite'
         ? 'E - strike! the bobber dipped'
@@ -1668,7 +1894,7 @@ function updateHud(dt) {
 const catDir = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
-  updatePlayer(dt);
+  if (!flightMode.active) updatePlayer(dt);
   const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
   const moving = keys.has('KeyW') || keys.has('KeyS');
   const turning = keys.has('KeyA') || keys.has('KeyD');
@@ -1681,6 +1907,8 @@ renderer.setAnimationLoop(() => {
   elapsed += dt;
   updateFishing(dt, elapsed);
   updateGateway(dt, elapsed);
+  updateFlight(dt);
+  if (flightMode.active) player.copy(aircraft.group.position);
   if (fisherman.group.visible) updateFisherman(fisherman.group, elapsed);
   updateHud(dt);
   if (dialogueOpen && talkCat) {

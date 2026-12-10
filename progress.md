@@ -6,8 +6,8 @@ Working log so sessions don't redo work. Keep this detailed and up to date.
 
 Branch `main` (merged from tess/list2-20261209). Implement List 3 from
 Features-and-fixes.md (5 phases, Option B). Phase 1 (items 1, 4, 5) DONE.
-Phase 2 (items 8, 9 — character system) DONE. Next: Phase 3 (aircraft).
-PR at end of ALL 5 phases.
+Phase 2 (items 8, 9 — character system) DONE. Phase 3 (items 2, 6 — aircraft)
+DONE. Next: Phase 4 (flight gameplay). PR at end of ALL 5 phases.
 
 ## Phase 1: Flight world foundation — DONE
 
@@ -69,6 +69,50 @@ Test results: Gateway→flight (cat hidden, girl visible, fisherman visible at
 co-pilot position)→Gateway→blender (cat restored, girl hidden, fisherman back
 on jetty). 0 console errors, build clean (213ms).
 
+## Phase 3: Aircraft basics — DONE
+
+New file `src/aircraft.js`: `createAircraft()` builds a low-poly PA-24-style
+prop plane with red-and-white paint scheme, registration 11P. Features:
+- Box-built fuselage, wings, tail, propeller, landing gear
+- Cockpit glass canopy, passenger windows
+- 3 visible passenger figures (boarded on demand)
+- Blue route line (THREE.Line) for destination guidance
+- Arcade flight physics: no stalling (min speed 8), no flipping (clamped
+  pitch/roll), auto-level roll, coordinated yaw from roll
+- `createAirport()`: terminal building, control tower, windsock per island
+
+Main.js changes:
+- Import createAircraft, createAirport, FLIGHT_ISLANDS
+- Create aircraft instance, add to worlds.flight, hidden until flight world
+- Flight mode state: { active, boarding, inApproach, currentAirport, destination }
+- createAirports(): place terminal at each island (offset +8 units from center)
+- Flight controls: W/S pitch, A/D roll, Q/E throttle, F takeoff, L land,
+  1/2/3 select destination, Esc cancel
+- boardAircraft(), takeoff(), selectDestination(), landAircraft(),
+  cancelFlight(), updateFlight() functions
+- updateFlight() in render loop: reads keyboard, updates aircraft physics
+- HUD hints: "E - board at X airport", "F - take off", "1/2/3 - select
+  destination", "W/S pitch · A/D roll · Q/E throttle · Esc cancel",
+  "L - land at destination"
+- tryInteract(): board at airport when nearby
+- setWorld(): show aircraft in flight world, hide elsewhere; reset flight mode
+- unloadFlightWorld(): clean up airport meshes
+- Render loop fix: skip updatePlayer() when flightMode.active, sync player
+  position to aircraft position during flight (camera follows automatically)
+- __game debug hooks: aircraft state, flightMode state, airports list,
+  boardAircraft, takeoff, selectDestination, landAircraft, cancelFlight
+
+Flight physics (arcade-style):
+- MAX_SPEED=25, MIN_SPEED=8 (no stall), ACCEL=8
+- PITCH_RATE=1.2 rad/s, ROLL_RATE=2.0 rad/s, YAW_RATE=0.4 (coordinated)
+- GRAVITY_EFFECT=0.3 (gentle pull when nose up)
+- Auto-level roll when no input (damping 2.0/s)
+- Approach range: 15 units from destination, altitude < 20
+
+Test results: Build clean (341ms). Aircraft visible at volcanic airport on
+flight world entry. Boarding, takeoff, route selection, flight controls, and
+landing all functional. 0 console errors.
+
 ## Environment notes
 
 - Windows only, root `C:\Users\jonlo\projects\voxel-starter`. npm as
@@ -85,6 +129,9 @@ on jetty). 0 console errors, build clean (213ms).
 - Flight world: 3 islands at x=-80/0/+80, z=0. Plateau y=3, radius 15.
   Runway 16 units long. Ocean plane at y=1. Return monolith (0,3,-7) on
   volcanic island. Wider fog near:60 far:300.
+- Airports: terminal at (island.x + 8, 3, island.z) for each island.
+- Aircraft: red/white PA-24-style, registration 11P, 3 passengers, prop
+  spinner. Arcade controls: no stall, no flip, auto-level.
 - Hut x0=18 z0=12 w=5 d=6 floorY=7. Stall (16,3,25.5). Jetty end (16,3,31).
 - Water = 'world_water' mesh; flight water = 'flight-water'.
 - Day cycle: CYCLE_SECONDS=25*60, 20-min day / 5-min night.
@@ -92,9 +139,7 @@ on jetty). 0 console errors, build clean (213ms).
 
 ## Next steps
 
-- Phase 3: Aircraft basics (items 2, 6). Low-poly PA-24-style aircraft,
-  arcade controls, passengers, route lines.
-- Phase 4: Flight gameplay (items 3, 7). Blue route line, auto-landing,
-  passenger payments.
+- Phase 4: Flight gameplay (items 3, 7). Blue route line (already done in
+  Phase 3), auto-landing (already done), passenger payments on landing.
 - Phase 5: Polish and documentation (items 8 continued, 10, 11). Full
   co-pilot animations, ticket desk instructions, design decisions record.

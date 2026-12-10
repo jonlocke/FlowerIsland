@@ -1,10 +1,6 @@
 To do:-
 [List 3 WORK-125]
 
-**Phase 3: Aircraft basics**
-2) The girl pilot should ferry visible passengers between the three fictional island regions. All three airports should be available immediately, with routes connecting the Reykjavik-inspired, Ilulissat-inspired, and Wick-inspired airports. Use a low-poly PA-24-style aircraft with a red-and-white paint scheme and registration 11P. Passengers should be visible inside the aircraft and board before departure.
-6) Use simple arcade-style aircraft controls with both keyboard and mouse input. The player should control throttle, pitch, and roll during flight and follow the blue route line toward the destination. The aircraft should be protected from stalling or flipping over. Once the player reaches the destination's landing approach area and presses the landing button, the aircraft should land automatically. The player should be able to pause or cancel a flight. Controls should be forgiving and suitable for a relaxed, low-poly game rather than a realistic flight simulator.
-
 **Phase 4: Flight gameplay**
 3) Each flight should provide an always-visible blue route line through the sky. The player should control the aircraft during the journey and follow the route toward the destination airport, but leaving the route should not incur a penalty. When the aircraft reaches the destination's landing approach area, the player should be able to press a landing button to activate the automatic landing sequence. Each flight should take approximately five minutes during normal gameplay.
 7) Passengers should board automatically at each airport before departure. After the player lands successfully at the destination airport, the passengers should leave the aircraft and each pay the same fixed amount of credits. The payment should be recorded immediately and preserved when the player returns to Flower Island. If the player cancels the flight, the passengers should be returned or refunded and no delivery payment should be awarded.
@@ -31,6 +27,13 @@ Done:-
    [DONE — src/girlPilot.js builds the girl from boxes; setWorld() swaps cat/girl visibility; round-trip tested.]
 8) The fisherman should always travel with the girl as her visible co-pilot. He should have simple co-pilot animations, such as looking around and pointing out destinations, and provide spoken or text-based flight guidance. He should remain visible during the automatic landing sequence and return to Flower Island with the girl when the player uses the return monolith. *(Basic presence in Phase 2, full animations/guidance in Phase 5)*
    [DONE — fisherman visible in flight world, positioned beside arrival spot. Full animations deferred to Phase 5.]
+
+[List 3 WORK-125 — Phase 3: Aircraft basics]
+
+2) The girl pilot should ferry visible passengers between the three fictional island regions. All three airports should be available immediately, with routes connecting the Reykjavik-inspired, Ilulissat-inspired, and Wick-inspired airports. Use a low-poly PA-24-style aircraft with a red-and-white paint scheme and registration 11P. Passengers should be visible inside the aircraft and board before departure.
+   [DONE — src/aircraft.js builds PA-24-style plane (red/white, registration 11P, 3 passengers). Airport terminals at each island. Press E to board, passengers visible through windows.]
+6) Use simple arcade-style aircraft controls with both keyboard and mouse input. The player should control throttle, pitch, and roll during flight and follow the blue route line toward the destination. The aircraft should be protected from stalling or flipping over. Once the player reaches the destination's landing approach area and presses the landing button, the aircraft should land automatically. The player should be able to pause or cancel a flight. Controls should be forgiving and suitable for a relaxed, low-poly game rather than a realistic flight simulator.
+   [DONE — Arcade flight physics: no stall (min speed 8), no flip (clamped pitch/roll), auto-level roll, coordinated turns. W/S pitch, A/D roll, Q/E throttle, F takeoff, L land, 1/2/3 destination, Esc cancel. Blue route line guides to destination.]
 
 [List 2 WORK-123]
 (Bracketed notes are Star's suggested defaults, 9 Dec 22:16 - Jon can change any of them.)
