@@ -16,7 +16,7 @@ export const GATEWAY_CREDITS = 1000;
 export function createGatewayStone() {
   const group = new THREE.Group();
   const stone = new THREE.Mesh(
-    new THREE.BoxGeometry(1.4, 4.2, 0.6),
+    new THREE.BoxGeometry(2.4, 4.2, 0.6),
     new THREE.MeshLambertMaterial({ color: 0x0c0c12 }),
   );
   stone.name = 'gateway-stone'; // ground probes only count terrain (world_*/chunk_*)
@@ -26,7 +26,7 @@ export function createGatewayStone() {
   const seamMat = new THREE.MeshLambertMaterial({
     color: 0x0c0c12, emissive: 0x6a3fd0, emissiveIntensity: 0.4,
   });
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.3, 0.64), seamMat);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.3, 0.64), seamMat);
   seam.name = 'gateway-seam';
   seam.position.y = 2.0;
   group.add(stone, seam);

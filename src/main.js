@@ -936,7 +936,7 @@ function setWorld(name) {
   worldLabel.textContent = name === 'blender'
     ? 'World: Blender export (world.glb)'
     : 'World: code-generated chunk (voxelChunk.js)';
-  for (const [wn, stone] of Object.entries(gatewayStones)) stone.visible = wn === name;
+  for (const [wn, stone] of Object.entries(gatewayStones)) stone.group.visible = wn === name;
   respawn();
 }
 
@@ -1027,7 +1027,7 @@ function respawn() {
 // GATEWAY_CREDITS lifetime); stepping into a stone switches worlds and pops
 // the cat out on the far side of the other world's stone.
 const gatewayStones = {};
-const GATEWAY_TRIGGER = 1.3; // walk-into radius of a stone
+const GATEWAY_TRIGGER = 1.6; // walk-into radius of a stone (slab is 2.4 wide: half-width 1.2 + body radius 0.3, so the cat trips as it steps into the face)
 let gatewayRaised = false;
 let gatewayCd = 0;
 

@@ -202,8 +202,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   sitting on its little island (grass, dirt and stone layers with a flower
   blooming) holding a bundle of red, yellow and blue flowers, tail curled
   up behind - replacing the older paw-licking pose.
+- Gateway monolith widened by one voxel block (`src/gateway.js`,
+  `src/main.js`): the black slab is now 2.4 wide (was 1.4; the code chunk's
+  blocks are 1x1x1), the glowing violet seam scaled up with it (0.6 wide),
+  and the walk-into trigger radius bumped 1.3 -> 1.6 so the cat trips the
+  gateway as it steps into the wider face instead of having to walk onto it.
 
 ### Fixed
+- Gateway stones now actually hide/show when travelling (`src/main.js`):
+  `setWorld()` set `.visible` on the `gatewayStones` metadata record instead
+  of the Three.js group (`stone.group.visible`), so the code-world monolith
+  stayed invisible when the cat travelled there (its collision footprint and
+  travel trigger stayed active on an invisible stone).
 - The cat no longer stands on the sea surface: falling into water plays a
   new yelp + splash sound (`splashYelp` in `src/audio.js`) and immediately
   bounces the cat back to the nearest shore (`src/main.js`). Water is

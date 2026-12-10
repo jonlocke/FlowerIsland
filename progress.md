@@ -129,6 +129,18 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   drift 0 over 1s, no re-trigger; raiseGated false with no rod/credits.
   GOTCHA: dt clamped to 0.05, so gatewayCd (2s) drains slower than wall
   time in slow headless frames - poll travelGateway in tests, don't sleep.
+  PR #2 review fixes (this branch, on top of 58888f1): (1) setWorld() set
+  .visible on the gatewayStones metadata record, not the group -> code-world
+  stone invisible on arrival (collision/trigger stayed active). Fixed to
+  stone.group.visible; only spot of its kind (raiseGateway's place() sets
+  the group directly, fine). (2) Monolith widened one block: voxel blocks
+  are 1x1x1 (voxelChunk.js PlaneGeometry(1,1)) so slab 1.4->2.4 wide, seam
+  0.36->0.6, GATEWAY_TRIGGER 1.3->1.6 (half-width 1.2 + body radius 0.3;
+  arrivalSpotIn min distance = trigger+0.5 = 2.1, front probes 2.4+ still
+  outside). Test (?debug=1, poll-based): after travel to code, code stone
+  group visible=true / blender false, player on chunk_grass y=6 at 2.4u
+  from stone; round trip back lands on world_grass y=5, visibilities flip
+  correctly. npm run build clean.
 - To do 11: TODO (see brief order)
 
 ## Assumptions / decisions
