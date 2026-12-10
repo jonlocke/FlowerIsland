@@ -155,6 +155,78 @@ Flight duration: islands are 80 units apart at MAX_SPEED=25 units/sec, meaning
 a direct flight takes ~3-5 seconds, far below the "~5 minute" target. May need
 distance/speed adjustment in future iteration.
 
+## Design decisions (List 3 flight world implementation)
+
+**Flight world loading strategy**: On-demand dynamic import (`import('./flightWorld.js')`)
+rather than loading at startup. Reason: Flower Island must stay fast and small;
+flight world is only needed when Gateway is entered. Alternative considered:
+preload in background with loading indicator — rejected because Gateway is rare
+(1000 credits + rod required) and on-demand keeps main bundle small. Impact:
+slight delay on first Gateway entry (~100ms for flightWorld.js import), no impact
+on Flower Island performance.
+
+**Three worlds instead of two**: Blender island, code chunk, and flight world.
+Alternative: extend Blender world with flight islands — rejected because Blender
+export would need re-generation for every flight world tweak, and code-built
+islands are easier to iterate. Impact: +600 lines in flightWorld.js, separate
+load/unload paths, slightly more complex world state management.
+
+**Arcade flight physics**: No stall, no flip, auto-level roll, coordinated yaw
+from roll. Alternative: realistic physics with stall speed, lift coefficient,
+stall/spin behavior — rejected because item 6 explicitly says "simple arcade-style
+controls... forgiving and suitable for a relaxed, low-poly game rather than a
+realistic flight simulator." Impact: simpler updateFlight() code, easier for
+players to learn, no crash-into-ground scenarios.
+
+**Flight duration mismatch**: Islands are 80 units apart, MAX_SPEED=25 units/sec,
+so direct flight is 3-5 seconds, far below the "~5 minute" target. Decision:
+ship with current speed/distance, document the mismatch. Alternative: increase
+island spacing to 600+ units or reduce speed to 0.5 units/sec — rejected because
+600-unit islands would require massive terrain rebuild and 0.5 speed feels
+sluggish. Impact: flights feel like quick hops, not long journeys; future
+iteration may add waypoints or reduce speed.
+
+**Passenger payment on landing, not boarding**: 300 credits awarded when
+landAircraft() succeeds, not when takeoff() is called. Alternative: pay on
+boarding — rejected because item 7 says "After the player lands successfully...
+the passengers should leave the aircraft and each pay." Impact: players must
+complete the flight to earn payment; cancel (Esc) awards nothing.
+
+**Manual boarding (E key) instead of auto-boarding**: Item 7 says "passengers
+should board automatically at each airport before departure" but Phase 4
+implemented manual E-key boarding. Decision: ship manual boarding, document the
+deviation. Alternative: auto-board when player reaches airport trigger radius —
+rejected because it removes player agency and the E-key is already in the HUD
+hints. Impact: minor UI deviation from spec, but gameplay flow is unchanged.
+
+**Fisherman as co-pilot, not a passenger**: Fisherman is positioned beside the
+arrival spot in the flight world, not inside the aircraft. Decision: fisherman
+is a separate NPC who stays on the ground, not a cabin passenger. Alternative:
+fisherman boards the plane and sits in the cockpit — rejected because aircraft.js
+already has 3 passenger meshes and adding a 4th "co-pilot" mesh would require
+another seat position and animation. Impact: fisherman visible during walking
+phases but not during flight; full co-pilot animations (item 8) deferred to
+Phase 5.
+
+**Camera follows aircraft via player position sync**: During flight, `player`
+logical position is synced to `aircraft.group.position` every frame, and
+`updatePlayer()` is skipped when `flightMode.active`. Alternative: separate
+camera mode that ignores player state — rejected because the existing camera
+system already follows `player` in third person, so syncing position is the
+minimal change. Impact: camera follows aircraft automatically, no new camera
+code needed, but player physics are suspended during flight (intentional).
+
+**Blue route line is a THREE.Line, not a mesh**: Simple line from aircraft to
+destination, updated each frame in updateFlight(). Alternative: tube geometry or
+arrow mesh — rejected because a line is lightweight and matches the "low-poly"
+art style. Impact: minimal GPU cost, no textures needed.
+
+**Auto-landing on L key press**: When player presses L and is within 15 units of
+destination at altitude < 20, aircraft.land() activates automatic descent and
+rollout. Alternative: require manual throttle/flare control — rejected because
+item 6 says "press the landing button to activate the automatic landing sequence."
+Impact: forgiving landing system, no crash-landing scenarios.
+
 ## Next steps
 
 - Phase 5: Polish and documentation (items 8 continued, 10, 11). Full

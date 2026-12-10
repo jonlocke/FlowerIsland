@@ -96,6 +96,37 @@ export function updateFisherman(f, t) {
   p.bobber.position.y = WATER_Y + Math.sin(t * 2.2) * 0.03;
 }
 
+/** Co-pilot animation for flight world: pointing at destinations, looking around.
+ *  Returns animation state for the update loop to call.
+ */
+export function updateCopilotAnimation(parts, t, flightActive, destinationName) {
+  if (!parts) return;
+  
+  // Base idle motion
+  const headTurn = Math.sin(t * 0.8) * 0.4;
+  const headTilt = Math.sin(t * 0.5) * 0.1;
+  
+  if (flightActive && destinationName) {
+    // During flight: point forward occasionally, look around more
+    const pointCycle = (t * 0.3) % 1; // 3.3 second cycle
+    if (pointCycle < 0.2) {
+      // Pointing forward (arm raised)
+      parts.armR.rotation.x = -1.2 + Math.sin(t * 2) * 0.1;
+      parts.head.rotation.y = 0; // look forward
+    } else {
+      // Looking around
+      parts.armR.rotation.x = -0.7 + Math.sin(t * 1.1) * 0.06;
+      parts.head.rotation.y = headTurn;
+    }
+    parts.head.rotation.x = headTilt;
+  } else {
+    // On ground: casual looking around, occasional point
+    parts.armR.rotation.x = -0.7 + Math.sin(t * 1.1) * 0.06;
+    parts.head.rotation.y = headTurn;
+    parts.head.rotation.x = headTilt;
+  }
+}
+
 /**
  * The cat's rod rig. group (the rod) rides on the player cat; world (the
  * line + bobber) is added to the SCENE and parked by cast(x, y, z) in open

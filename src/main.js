@@ -29,7 +29,7 @@ import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createGirlPilot } from './girlPilot.js';
 import { createHouse } from './house.js';
-import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
+import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
 import { createFlightWorld, FLIGHT_ISLANDS } from './flightWorld.js';
 import { createAircraft, createAirport } from './aircraft.js';
@@ -212,6 +212,9 @@ function createAirports() {
       x: island.x,
       z: island.z,
       runwayY: 3.05, // runway surface is at plateau y + 0.05
+      ticketDesk: airport.ticketDesk,
+      ticketDeskX: island.x + 8, // ticket desk world position
+      ticketDeskZ: island.z - 0.3, // offset inside terminal
     });
   }
 }
@@ -230,6 +233,29 @@ function nearAirport() {
     if (dx * dx + dz * dz < 25) return a; // within 5 units
   }
   return null;
+}
+
+/** Find the nearest ticket desk within interaction range (Phase 5: item 10). */
+function nearTicketDesk() {
+  if (activeWorld !== 'flight') return null;
+  for (const a of airports) {
+    const dx = player.x - a.ticketDeskX;
+    const dz = player.z - a.ticketDeskZ;
+    if (dx * dx + dz * dz < 4) return a; // within 2 units
+  }
+  return null;
+}
+
+/** Show flight instructions when player is near a ticket desk (Phase 5: item 10). */
+let ticketDeskShown = false;
+function checkTicketDesk() {
+  const desk = nearTicketDesk();
+  if (desk && !ticketDeskShown) {
+    ticketDeskShown = true;
+    showMessage('Ticket desk: E to board, F to take off, 1/2/3 destination, W/S pitch, A/D roll, Q/E throttle, L to land, Esc cancel');
+  } else if (!desk) {
+    ticketDeskShown = false;
+  }
 }
 
 /** Board the aircraft at the current airport. */
@@ -1914,8 +1940,17 @@ renderer.setAnimationLoop(() => {
   updateFishing(dt, elapsed);
   updateGateway(dt, elapsed);
   updateFlight(dt);
+  checkTicketDesk();
   if (flightMode.active) player.copy(aircraft.group.position);
-  if (fisherman.group.visible) updateFisherman(fisherman.group, elapsed);
+  if (fisherman.group.visible) {
+    // Use co-pilot animation in flight world, regular idle on Flower Island
+    if (activeWorld === 'flight') {
+      const destName = flightMode.destination ? flightMode.destination.name : null;
+      updateCopilotAnimation(fisherman.group.userData.parts, elapsed, flightMode.active, destName);
+    } else {
+      updateFisherman(fisherman.group, elapsed);
+    }
+  }
   updateHud(dt);
   if (dialogueOpen && talkCat) {
     // keep the bubble hovering over the talking cat's head

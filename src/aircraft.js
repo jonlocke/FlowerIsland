@@ -329,8 +329,17 @@ export function createAirport(name) {
   part(windsock, 0xff6600, 0.3, 0.3, 0.6, 0.3, 1.8, 0); // sock
   group.add(windsock);
 
+  // Ticket desk inside the terminal (Phase 5: flight instructions)
+  const ticketDesk = new THREE.Group();
+  ticketDesk.position.set(0, 0.5, -0.3); // inside the terminal, near the back wall
+  ticketDesk.name = 'ticket-desk';
+  part(ticketDesk, 0x6b4423, 1.2, 0.8, 0.4, 0, 0.4, 0); // counter top
+  part(ticketDesk, 0x4a2f1a, 1.2, 0.1, 0.4, 0, 0, 0); // base
+  part(ticketDesk, 0x888888, 0.6, 0.4, 0.05, 0, 0.9, 0.2); // sign board
+  group.add(ticketDesk);
+
   // Runway end marker (where the plane lands)
   const runwayEnd = new THREE.Vector3(0, 3.05, 8); // offset from runway center
 
-  return { group, terminal, tower, runwayEnd };
+  return { group, terminal, tower, runwayEnd, ticketDesk };
 }
