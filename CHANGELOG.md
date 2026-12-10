@@ -174,6 +174,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   like a speech bubble and closes with J, E or Esc.
 
 ### Fixed
+- The cat no longer stands on the sea surface: falling into water plays a
+  new yelp + splash sound (`splashYelp` in `src/audio.js`) and immediately
+  bounces the cat back to the nearest shore (`src/main.js`). Water is
+  recognised by mesh name (`world_water`), so the code-generated chunk,
+  which has no water, is unaffected.
 - Exiting cat chat no longer re-shows the start/instructions overlay
   (`src/main.js`): closing a speech bubble now re-captures the mouse with a
   direct pointer-lock request (closing happens inside a click or keydown, so

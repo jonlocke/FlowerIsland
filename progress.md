@@ -78,7 +78,7 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
 - To do 4 splash font smaller: DONE (7c8db5d). style.css: h1 32->22px, .big
   22->15px, ul 16(default)->12.5px lh 1.55, avatar 96->72px, panel padding
   24/36->18/30. Screenshot-verified compact.
-- To do 5 lore + journal: DONE (HASH). src/lore.js (8 entries + SPLASH_LORE +
+- To do 5 lore + journal: DONE (9fbc2da). src/lore.js (8 entries + SPLASH_LORE +
   localStorage unlock persistence); main.js: J toggles #journal (z 11, above
   overlay), unlockLore() hooks in openDialogue(stall/clan/fisher), first
   catch, first bundle, rod buy; splash gets intro <p>; __game.journal
@@ -86,7 +86,15 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   lock/unlock bursts inside ONE browser_evaluate log Chrome "Pointer is
   already locked"; spaced calls are clean. Test: J opens, talk stall unlocks
   'stall' + persists, J closes.
-- To do 6-11: TODO (see brief order)
+- To do 6 water bounce: DONE (HASH). audio.js splashYelp (yelp cry + noise
+  splash); main.js: surfaceHit() returns the ray hit, isWaterHit() matches
+  /water/ up the parent chain (blender meshes world_*; chunk has no water and
+  its lowest ground is y=2 so height alone is unsafe), nearestLand() ring
+  scan (0.5 steps <r3 else 1), splashOut() = yelp + teleport to nearest land
+  + velocity.y 7 hop + showMessage; ground collision calls splashOut on water
+  hits (splashCd 1.5s). __game.groundY/isWaterAt hooks. Test: teleport over
+  sea (2.5,4,2.5) -> yelp message + player back on land y=3, not water.
+- To do 7-11: TODO (see brief order)
 
 ## Assumptions / decisions
 

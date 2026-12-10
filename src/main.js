@@ -23,7 +23,7 @@ import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createHouse } from './house.js';
 import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
-import { initAudio, audioState, swoosh, meow, chirp, startMusic, musicInfo } from './audio.js';
+import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 
 // ---------------------------------------------------------------- settings
@@ -919,12 +919,61 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 function activeRoot() { return worlds[activeWorld]; }
 
-/** Highest surface below (or slightly above) `fromY` at x,z, or null. */
-function groundBelow(x, z, fromY, maxDist = 200) {
+/** First surface hit below (or slightly above) `fromY` at x,z, or null. */
+function surfaceHit(x, z, fromY, maxDist = 200) {
   ray.set(new THREE.Vector3(x, fromY, z), DOWN);
   ray.far = maxDist;
   const hits = ray.intersectObject(activeRoot(), true);
-  return hits.length ? hits[0].point.y : null;
+  return hits.length ? hits[0] : null;
+}
+
+/** Highest surface below (or slightly above) `fromY` at x,z, or null. */
+function groundBelow(x, z, fromY, maxDist = 200) {
+  const hit = surfaceHit(x, z, fromY, maxDist);
+  return hit ? hit.point.y : null;
+}
+
+// To do 6: the sea rejects the cat. Water only exists in the Blender world
+// (surface y = 2; every walkable island surface is y >= 3), and the code
+// chunk has none, so water is recognised by mesh name (world_water), not by
+// height - the chunk's lowest ground can also sit at y = 2.
+const WATER_TOP = 2;
+let splashCd = 0;
+function isWaterHit(obj) {
+  for (let o = obj; o; o = o.parent) if (/water/i.test(o.name)) return true;
+  return false;
+}
+
+/** Nearest walkable, non-water surface around (x, z), ring by ring outward. */
+function nearestLand(x, z) {
+  for (let r = 0.5; r <= 24; r += 0.5) {
+    const step = r < 3 ? 0.5 : 1;
+    const n = Math.max(8, Math.round((2 * Math.PI * r) / step));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      const hit = surfaceHit(px, pz, 100);
+      if (hit && hit.point.y > WATER_TOP + 0.05 && !isWaterHit(hit.object))
+        return { x: px, y: hit.point.y, z: pz };
+    }
+  }
+  return null;
+}
+
+/** Yelp + splash, then an immediate bounce to the nearest land. */
+function splashOut() {
+  if (splashCd > 0) return;
+  splashCd = 1.5;
+  splashYelp();
+  const land = nearestLand(player.x, player.z);
+  if (land) {
+    player.set(land.x, land.y, land.z);
+    velocity.set(0, 7, 0);
+  } else {
+    respawn();
+  }
+  onGround = false;
+  showMessage('Yelp! Cold water! The cat scrambles back to land.', 2.5);
 }
 
 function respawn() {
@@ -962,6 +1011,7 @@ const moveVec = new THREE.Vector3();
 function updatePlayer(dt) {
   swipeCd = Math.max(0, swipeCd - dt);
   pounceCd = Math.max(0, pounceCd - dt);
+  splashCd = Math.max(0, splashCd - dt);
   if (swipeT > 0) swipeT -= dt;
 
   // W/S walk along the facing; A/D TURN the cat (no more strafing). In first
@@ -1038,12 +1088,16 @@ function updatePlayer(dt) {
 
   // ground collision: cast down from just above the feet
   // start the ray STEP_HEIGHT above the feet so fast falls can't tunnel through a block
-  const g = groundBelow(player.x, player.z, player.y + STEP_HEIGHT, 60);
-  if (g !== null && player.y <= g + 0.001 && velocity.y <= 0) {
-    player.y = g;
-    velocity.y = 0;
-    onGround = true;
-    pounceAir = false;
+  const hit = surfaceHit(player.x, player.z, player.y + STEP_HEIGHT, 60);
+  if (hit !== null && player.y <= hit.point.y + 0.001 && velocity.y <= 0) {
+    if (isWaterHit(hit.object)) {
+      splashOut(); // the cat never stands on the water surface
+    } else {
+      player.y = hit.point.y;
+      velocity.y = 0;
+      onGround = true;
+      pounceAir = false;
+    }
   } else {
     onGround = false;
   }
@@ -1170,6 +1224,11 @@ window.__game = {
   respawnFlowers: () => flowers.respawn(),
   sellAll,
   teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
+  groundY: (x, z) => groundBelow(x, z, 100),
+  isWaterAt: (x, z) => {
+    const hit = surfaceHit(x, z, 100);
+    return hit !== null && isWaterHit(hit.object);
+  },
   lookAt: (x, y, z) => camera.lookAt(x, y, z),
   interact: tryInteract,
   deposit: () => { depositAll(); updateSafePanel(); },

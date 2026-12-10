@@ -147,6 +147,41 @@ export function startMusic() {
 
 export function musicInfo() { return { state: audioState(), step: musicStep }; }
 
+/** Falling in water: a startled yelp cry over a splash of filtered noise. */
+export function splashYelp() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(700, t);
+  osc.frequency.exponentialRampToValueAtTime(1250, t + 0.07);
+  osc.frequency.exponentialRampToValueAtTime(420, t + 0.4);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.24, t + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+  osc.connect(g);
+  g.connect(master);
+  osc.start(t);
+  osc.stop(t + 0.5);
+  const dur = 0.5;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer();
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(2400, t);
+  lp.frequency.exponentialRampToValueAtTime(300, t + dur);
+  const ng = ctx.createGain();
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.exponentialRampToValueAtTime(0.2, t + 0.04);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(lp);
+  lp.connect(ng);
+  ng.connect(master);
+  src.start(t);
+  src.stop(t + dur);
+}
+
 /** Conversation: a few short chirpy "mew" blips at random pitches. */
 export function chirp() {
   if (!ctx) return;
