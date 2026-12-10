@@ -1,17 +1,28 @@
 To do:-
 [List 3 WORK-125]
-1) The Code generated world should be replaced with Blender World 2. A new world will need to be designed, so that when the user goes thoguh the gateway, the fisher man, and the charachter spawn in a flight sim world. with three islands. Greenland, Iceland and the uk. Debug shortcuts such as fast-forward and autopilot, plus a way to jump straight to the Gateway without earning 1,000 credits.
-2) The charachter must ferry passengers between Rekjevick, Ilulissat, and Wick, the flights will be in a pa24 model. Red and White called 11P. 
-3) The plane should auto land when reaching the vecinity of the airports and have a blue line though the sky that the user must follow. The flights should take about 5 mins.
-4) This flight world replaces the empty Blender world behind the Gateway, and the return monolith stays.
-5) The islands are stylised and low-poly, like the rest of the game, and scaled so each leg takes about 5 minutes.
-6) Controls are simple arcade ones: you take off yourself using throttle, pitch and roll, follow the blue line, and the plane lands itself once you're near the destination.
-7) Passengers board at each airport and pay credits when you land.
-8) The fisherman rides along as co-pilot.
-9) The character turns into a 10yr old girl who is the pilot, and the fisherman (who is really her dad) is the co pilot. 
-10) The character should walk into the airport at the spawn point and talk to the ticket desk to get instructions. 
-11) Tess is to go ahead and record her choices, and architectural decisions along the way, for review afterwards.
-12) **Keeping the original game fast.** The flight world should load only when you go through the Gateway, so Flower Island doesn't slow down. Coming back should turn the girl back into the cat and keep your credits.
+
+**Phase 1: Flight world foundation**
+1) Replace the current code-generated world with a separate Blender flight world. When the player enters the Gateway, the cat immediately transforms into the girl pilot, and the fisherman appears as her co-pilot. The flight world contains three fictional low-poly island regions inspired by Greenland, Iceland, and the UK. The flight world should load only after entering the Gateway so Flower Island performance is not affected. Returning through the Gateway should unload the flight world, transform the girl back into the cat, and preserve the player's credits. In normal gameplay, the Gateway should still require 1,000 credits. Development shortcuts should allow testers to fast-forward time, enable autopilot, and open the Gateway without earning 1,000 credits. **Keep the original game fast.**
+4) The flight world should replace the current empty Blender world accessed through the Gateway. The return monolith should remain visible from the flight-world spawn point. The player must land and walk to the monolith to return to Flower Island. The player should return to the Flower Island location where they entered the Gateway.
+5) The three fictional island regions should use a stylised, low-poly art style consistent with Flower Island. Each region should have a distinct visual theme: volcanic, icy, or green coastal. The geography should be simplified for gameplay rather than geographically realistic. Each flight leg should take no more than five minutes during normal gameplay.
+
+**Phase 2: Character system**
+9) When the player enters the Gateway, the cat should transform into a 10-year-old girl using a separate character model and a visual transformation effect. The girl becomes the pilot, while the fisherman is revealed as her father and remains her co-pilot throughout the flight world. The girl should have the same movement and interaction abilities as the cat. When the player returns through the return monolith, the girl should transform back into the cat.
+8) The fisherman should always travel with the girl as her visible co-pilot. He should have simple co-pilot animations, such as looking around and pointing out destinations, and provide spoken or text-based flight guidance. He should remain visible during the automatic landing sequence and return to Flower Island with the girl when the player uses the return monolith. *(Basic presence in Phase 2, full animations/guidance in Phase 5)*
+
+**Phase 3: Aircraft basics**
+2) The girl pilot should ferry visible passengers between the three fictional island regions. All three airports should be available immediately, with routes connecting the Reykjavik-inspired, Ilulissat-inspired, and Wick-inspired airports. Use a low-poly PA-24-style aircraft with a red-and-white paint scheme and registration 11P. Passengers should be visible inside the aircraft and board before departure.
+6) Use simple arcade-style aircraft controls with both keyboard and mouse input. The player should control throttle, pitch, and roll during flight and follow the blue route line toward the destination. The aircraft should be protected from stalling or flipping over. Once the player reaches the destination's landing approach area and presses the landing button, the aircraft should land automatically. The player should be able to pause or cancel a flight. Controls should be forgiving and suitable for a relaxed, low-poly game rather than a realistic flight simulator.
+
+**Phase 4: Flight gameplay**
+3) Each flight should provide an always-visible blue route line through the sky. The player should control the aircraft during the journey and follow the route toward the destination airport, but leaving the route should not incur a penalty. When the aircraft reaches the destination's landing approach area, the player should be able to press a landing button to activate the automatic landing sequence. Each flight should take approximately five minutes during normal gameplay.
+7) Passengers should board automatically at each airport before departure. After the player lands successfully at the destination airport, the passengers should leave the aircraft and each pay the same fixed amount of credits. The payment should be recorded immediately and preserved when the player returns to Flower Island. If the player cancels the flight, the passengers should be returned or refunded and no delivery payment should be awarded.
+
+**Phase 5: Polish and documentation**
+8) *(Continued)* Full co-pilot animations and flight guidance.
+10) After arriving in the flight world, the girl should spawn outside the airport and walk inside to the ticket desk. When she is within the ticket desk's interaction vicinity, the desk should automatically display a text bubble explaining the flight controls, available destinations, passenger process, route guidance, landing process, and return monolith. The instructions should be available again later if the player needs a reminder.
+11) Tess should record major design and architectural decisions in `progress.md` as implementation proceeds. Each entry should include the decision, alternatives considered, reason for the choice, and any impact on gameplay, performance, or architecture. The record should be reviewed as part of the pull request for the flight-world implementation.
+
 
 Done:-
 [List 2 WORK-123]
@@ -38,15 +49,15 @@ Done:-
 
 [List 1]
 1) The cat in the stall is still in the stall walls. the cat needs to be moved forward 3 cat lengths.
-2) When idle the charachters cat should sit lick his paws and the camera should slowly orbit the cat in 3rd person.
-3) There needs to be a backpack icon showing how many flowers the cat has collected, and buches made. As well as a wallet with moeny in it.
+2) When idle the character's cat should sit lick his paws and the camera should slowly orbit the cat in 3rd person.
+3) There needs to be a backpack icon showing how many flowers the cat has collected, and bunches made. As well as a wallet with money in it.
 4) Inside the house there should be a safe for the cat to deposit money into, like a savings account.
-5) Inside the house there should be a crafting table where the cat makes buches out of flowers it picks. 
-6) Inside the house there should be a bed where the cat can sleep when its dxark and food the cat can eat and drink.
-7) The cat should have defensive mele moves like a swipe and a pounce.
-8) The cats friends, from its own clan should be on the island. different colors, like in the novel. These should be NPC cats.
-9) The title ans splash Screen need to be updated to the Games Name taken from the Git Repo Name. An avatar showing the cat sitting and licking paws should be on the splash. When the game loads a challenge should be given to obtain a first goal like 500 credits. When the cat gets to 500 credits a fishing rod should be made available to buy at the stall.
-10) The cats should be able to talk though voice bubbles, with the user selecting a question and response with the mouse. Like sell bundles or buy fishing rod.
-11) Sound effects: When the cat jumps a swoosh sould when the cat swipes an avressive meow. When the cats converse a cat chatting sounds should be played.
+5) Inside the house there should be a crafting table where the cat makes bunches out of flowers it picks. 
+6) Inside the house there should be a bed where the cat can sleep when it's dark and food the cat can eat and drink.
+7) The cat should have defensive melee moves like a swipe and a pounce.
+8) The cat's friends, from its own clan should be on the island. different colors, like in the novel. These should be NPC cats.
+9) The title and splash Screen need to be updated to the Game's Name taken from the Git Repo Name. An avatar showing the cat sitting and licking paws should be on the splash. When the game loads a challenge should be given to obtain a first goal like 500 credits. When the cat gets to 500 credits a fishing rod should be made available to buy at the stall.
+10) The cats should be able to talk through voice bubbles, with the user selecting a question and response with the mouse. Like sell bundles or buy fishing rod.
+11) Sound effects: When the cat jumps a swoosh sound; when the cat swipes, an aggressive meow. When the cats converse, cat chatting sounds should be played.
 12) In the background a gentle soft melody should play.
 13. Fix for item 2 (from Jon, 9 Dec 15:03): during the idle animation the cat currently rotates with the camera. The cat should stay still and the camera should orbit around it. In third person the camera should follow the cat, and moving the mouse left/right should rotate the camera. The A and D keys should rotate (turn) the cat, not strafe it.
