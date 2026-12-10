@@ -11,8 +11,8 @@ items. Order: 12, 13, then To do 1-11. Each item: code -> Playwright test
 commit "Item N: ..." -> push branch. PR body goes OUTSIDE the repo to
 C:\Users\jonlo\Apps\ai-game-lab\runs\tess-pr-body-20261209-list2.md.
 
-Status: items 12 (f760879) + 13 (e931759) DONE + pushed. Now To do 1-11 in
-brief order (1 = third person default). NOTE for tests: flowers added by
+Status: items 12 (f760879) + 13 (e931759) DONE + pushed. To do 1-10 DONE
+(10 = gateway monoliths, base 8c86e89 + hardened return trip). To do 11 left. NOTE for tests: flowers added by
 respawn() need one render frame before raycasts hit them (matrixWorld); await
 2 rAF in browser_evaluate after setHours/dawn/teleport before picking.
 Third-person picking = nearest flower in reach (no camera ray); hint matches.
@@ -114,7 +114,22 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   3 s after any stand; to force standing for a shot use a KeyA turn or a
   teleport drop (both reset idleTime) then shoot within 3 s. setHours(10)
   for daylight shots.
-- To do 10-11: TODO (see brief order)
+- To do 10 gateway black monoliths: DONE. src/gateway.js: createGatewayStone
+  (named gateway-stone/gateway-seam so ground probes ignore them),
+  GATEWAY_CREDITS = 1000 (second 1,000-credit goal). main.js: raiseGateway
+  (returns bool; non-dev gate = rod + 1000 lifetime; dev 'tt' combo and
+  __game hooks pass {dev:true}); travelGateway(to) with arrivalSpotIn ground
+  probe (front 2.4/3.2/4.2 + sidesteps + ring scan, all outside the 1.3
+  trigger; fallback = stone base + 8s cooldown); groundIn counts only terrain
+  meshes /^(world|chunk)_/, groundInJittered retries 4 offsets for unstable
+  grid-corner rays. Base 8c86e89; hardening commit on top (this branch).
+  Test (?debug=1, one evaluate): raise true, blender stone on world_grass,
+  code stone on chunk_grass y=6 (exact-corner ray misses - use jitter);
+  round trip code->blender lands 2.40u from island stone on world_grass y=5,
+  drift 0 over 1s, no re-trigger; raiseGated false with no rod/credits.
+  GOTCHA: dt clamped to 0.05, so gatewayCd (2s) drains slower than wall
+  time in slow headless frames - poll travelGateway in tests, don't sleep.
+- To do 11: TODO (see brief order)
 
 ## Assumptions / decisions
 

@@ -12,6 +12,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   in both views, so no forced switch is needed.
 
 ### Added
+- Two black Gateway monoliths linking the island and the code world
+  (`src/gateway.js`, `src/main.js`): once the cat owns the fishing rod and
+  has earned 1,000 lifetime coins, the stall cat's offer raises a pair of
+  tall black stones with glowing purple seams - one beside the island stall,
+  one on the code world's centre hill. Stepping into a stone switches worlds
+  and pops the cat out on solid ground in front of the other stone: the
+  arrival point is ground-probed (point in front of the stone, then
+  sidesteps, then a ring scan), so the cat never lands in a hole, in the
+  sea, or back onto the stone that just carried it, and a short travel
+  cooldown keeps the hop from re-triggering on arrival. Without the rod or
+  the 1,000 coins the stones stay down. In dev builds, double-tapping T
+  raises them for testing.
 - Flower-bundle backpack on the cat avatar (`src/cat.js`, `src/main.js`):
   once at least one bundle has been crafted, a boxy leather pack (main bag,
   darker flap, buckle strap and three blooms - red, yellow, blue - on green

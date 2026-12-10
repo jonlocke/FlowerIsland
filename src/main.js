@@ -842,7 +842,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyT' && import.meta.env.DEV) {
     const now = performance.now();
     if (now - lastTap < 700) {
-      if (!gatewayRaised) raiseGateway();
+      if (!gatewayRaised) raiseGateway({ dev: true });
       else travelGateway(activeWorld === 'blender' ? 'code' : 'blender');
     }
     lastTap = now;
@@ -1027,28 +1027,53 @@ function respawn() {
 // GATEWAY_CREDITS lifetime); stepping into a stone switches worlds and pops
 // the cat out on the far side of the other world's stone.
 const gatewayStones = {};
+const GATEWAY_TRIGGER = 1.3; // walk-into radius of a stone
 let gatewayRaised = false;
 let gatewayCd = 0;
 
-/** First surface hit below y=100 in a named world, or null. */
+/**
+ * First TERRAIN hit below y=100 in a named world, or null. The world groups
+ * also hold props (the gateway stones), so only terrain meshes - world_* from
+ * the Blender export, chunk_* from the code chunk - count as ground.
+ */
 function groundIn(name, x, z) {
   ray.set(new THREE.Vector3(x, 100, z), DOWN);
   ray.far = 200;
   const hits = ray.intersectObject(worlds[name], true);
-  return hits.length ? hits[0] : null;
+  return hits.find((h) => /^(world|chunk)_/.test(h.object.name)) ?? null;
+}
+
+/**
+ * groundIn with small offsets retried: a ray that lands exactly on a block
+ * grid corner (four face edges meeting) is numerically unstable and can miss;
+ * a few-centimetre jitter finds the same surface.
+ */
+const GROUND_JITTERS = [[0, 0], [0.13, 0.07], [-0.07, 0.13], [0.13, -0.11], [-0.11, -0.13]];
+function groundInJittered(name, x, z) {
+  for (const [dx, dz] of GROUND_JITTERS) {
+    const hit = groundIn(name, x + dx, z + dz);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 /** Solid ground spot in a world near (x, z); null if only sea/air there. */
 function solidSpotIn(name, x, z) {
-  const hit = groundIn(name, x, z);
+  const hit = groundInJittered(name, x, z);
   if (hit && hit.point.y > WATER_TOP + 0.05 && !isWaterHit(hit.object))
     return { x, y: hit.point.y, z };
   return null;
 }
 
-/** Raise both stones (shopkeeper offer, or the dev "tt" combo). */
-function raiseGateway() {
-  if (gatewayRaised || !worldLoaded || stallPos === null) return;
+/**
+ * Raise both stones. Returns true if they rose. Code-level gate: outside dev
+ * mode the cat must own the rod and have GATEWAY_CREDITS lifetime earnings -
+ * the shopkeeper offer only appears then anyway, this is the backstop. The
+ * dev "tt" combo and the __game hooks pass { dev: true } to bypass.
+ */
+function raiseGateway({ dev = false } = {}) {
+  if (gatewayRaised || !worldLoaded || stallPos === null) return false;
+  if (!dev && !(hasRod && lifetimeEarned >= GATEWAY_CREDITS)) return false;
   gatewayRaised = true;
   const dir = new THREE.Vector2(SPAWN.x - stallPos.x, SPAWN.z - stallPos.z).normalize();
   const bx = stallPos.x + dir.x * 4.5, bz = stallPos.z + dir.y * 4.5;
@@ -1069,25 +1094,66 @@ function raiseGateway() {
   place('blender', spotB, stallPos.x, stallPos.z);
   place('code', spotC, SPAWN.x, SPAWN.z);
   chirp();
-  showMessage('The ground hums - a black Gateway stone rises on the island!', 4);
+  showMessage('The ground hums - two black Gateway stones rise: one by the stall on the island, one in the code world!', 5);
+  return true;
+}
+
+/**
+ * Ground-probe the arrival spot in world `to` for a stone: the point in front
+ * of it, then sidesteps, then a ring scan - the first hit on solid, non-water
+ * ground outside the stone's trigger radius wins, so the cat is never dropped
+ * into a hole, the sea, or straight back onto the stone that just carried it.
+ */
+function arrivalSpotIn(to, stone) {
+  const minD2 = (GATEWAY_TRIGGER + 0.5) * (GATEWAY_TRIGGER + 0.5);
+  const tryPoint = (x, z) => {
+    const dx = x - stone.x, dz = z - stone.z;
+    if (dx * dx + dz * dz < minD2) return null;
+    const hit = groundIn(to, x, z);
+    if (hit && hit.point.y > WATER_TOP + 0.05 && !isWaterHit(hit.object))
+      return { x, y: hit.point.y, z };
+    return null;
+  };
+  const fx = Math.sin(stone.yaw), fz = Math.cos(stone.yaw); // the stone's facing
+  for (const d of [2.4, 3.2, 4.2]) {
+    for (const side of [0, 1.6, -1.6, 3.2, -3.2]) {
+      const spot = tryPoint(stone.x + fx * d + fz * side, stone.z + fz * d - fx * side);
+      if (spot) return spot;
+    }
+  }
+  for (let r = 2; r <= 5; r += 1) {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const spot = tryPoint(stone.x + Math.cos(a) * r, stone.z + Math.sin(a) * r);
+      if (spot) return spot;
+    }
+  }
+  return null;
 }
 
 /** Step through a stone: switch world, pop out on the other world's stone. */
 function travelGateway(to) {
-  if (gatewayCd > 0) return;
+  if (gatewayCd > 0) return false;
+  const stone = gatewayStones[to];
+  if (!stone) return false;
   gatewayCd = 2;
   if (fishing.phase !== 'idle') cancelFishing('The Gateway swallows the fishing line.');
   setWorld(to);
-  const stone = gatewayStones[to];
-  player.set(
-    stone.x + Math.sin(stone.yaw) * 2.4,
-    stone.y + 0.2,
-    stone.z + Math.cos(stone.yaw) * 2.4,
-  );
+  const spot = arrivalSpotIn(to, stone);
+  if (spot) {
+    player.set(spot.x, spot.y, spot.z);
+  } else {
+    // No solid ground found near the stone (should not happen): stand on the
+    // stone's own base, with a long cooldown so the cat can walk clear of the
+    // trigger before it can fire again.
+    player.set(stone.x, stone.y + 0.2, stone.z);
+    gatewayCd = 8;
+  }
   velocity.set(0, 0, 0);
   onGround = false;
   chirp();
   showMessage('The world ripples - the cat steps out under a different sky.', 4);
+  return true;
 }
 
 /** Per-frame: seam pulse + walk-into detection in the active world. */
@@ -1097,7 +1163,7 @@ function updateGateway(dt, t) {
   const stone = gatewayStones[activeWorld];
   stone.group.userData.pulse(t);
   const dx = player.x - stone.x, dz = player.z - stone.z;
-  if (gatewayCd <= 0 && dx * dx + dz * dz < 1.3 * 1.3
+  if (gatewayCd <= 0 && dx * dx + dz * dz < GATEWAY_TRIGGER * GATEWAY_TRIGGER
     && Math.abs(player.y - stone.y) < 4.6) {
     travelGateway(activeWorld === 'blender' ? 'code' : 'blender');
   }
@@ -1348,7 +1414,8 @@ window.__game = {
       : null;
     return { raised: gatewayRaised, active: activeWorld, blender: pos('blender'), code: pos('code') };
   },
-  raiseGateway,
+  raiseGateway: () => raiseGateway({ dev: true }),
+  raiseGated: () => raiseGateway(), // the shopkeeper's gated path, for tests
   travelGateway: (to) => travelGateway(to === 'code' ? 'code' : 'blender'),
   showChallenge,
   swipe: trySwipe,
