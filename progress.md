@@ -11,9 +11,9 @@ items. Order: 12, 13, then To do 1-11. Each item: code -> Playwright test
 commit "Item N: ..." -> push branch. PR body goes OUTSIDE the repo to
 C:\Users\jonlo\Apps\ai-game-lab\runs\tess-pr-body-20261209-list2.md.
 
-Status: items 12 (f760879) + 13 (e931759) DONE + pushed. To do 1-10 DONE
-(10 = gateway monoliths, base 8c86e89 + hardened return trip). To do 11 IN
-PROGRESS - CODE COMPLETE: 5 window holes in both generators + world.glb
+Status: items 12 (f760879) + 13 (e931759) DONE + pushed. To do 1-11 ALL
+DONE + pushed (11 = e5e0c60). To do 11 detail: 5 window holes in both
+generators + world.glb
 regenerated (in sync, 468252 bytes); munch/glug in audio.js hooked into
 tryEat/tryDrink + __game.sound; lantern (cord/cap/glass + shadow-casting
 PointLight 0xffb168, dist 12) in house.js place(), setLamp(n) driven by
@@ -24,8 +24,8 @@ getter. TESTED (?debug=1): eat -> 3 noise bursts, drink -> 3 sine blips
 face 22 - radius (window column blocks, y stays 7); KeyC to code world ->
 intensity 0, back -> 8. Screenshots: day interior window hole w/ sky, night
 exterior warm glow through hole, night interior glowing lantern + starry sky
-through window. 0 console errors. Build clean. CHANGELOG done. NEXT: commit
-+ push. NOTE for tests: flowers added by
+through window. 0 console errors. Build clean. CHANGELOG done. Committed
+e5e0c60 + pushed. NOTE for tests: flowers added by
 respawn() need one render frame before raycasts hit them (matrixWorld); await
 2 rAF in browser_evaluate after setHours/dawn/teleport before picking.
 Third-person picking = nearest flower in reach (no camera ray); hint matches.
