@@ -9,13 +9,17 @@ To do:-
 
 [List 3 WORK-125]
 
-**Phase 5: Polish and documentation**
-8) *(Continued)* Full co-pilot animations and flight guidance.
-10) After arriving in the flight world, the girl should spawn outside the airport and walk inside to the ticket desk. When she is within the ticket desk's interaction vicinity, the desk should automatically display a text bubble explaining the flight controls, available destinations, passenger process, route guidance, landing process, and return monolith. The instructions should be available again later if the player needs a reminder.
-11) Tess should record major design and architectural decisions in `progress.md` as implementation proceeds. Each entry should include the decision, alternatives considered, reason for the choice, and any impact on gameplay, performance, or architecture. The record should be reviewed as part of the pull request for the flight-world implementation.
-
 
 Done:-
+[List 3 WORK-125 — Phase 5: Polish and documentation]
+
+8) *(Continued)* Full co-pilot animations and flight guidance.
+   [DONE — Added updateCopilotAnimation() in fisherman.js: during flight, fisherman points forward periodically and looks around; on ground, casual idle motion. More expressive head movement (tilt + turn) in flight world context. Main.js uses co-pilot animation when activeWorld === 'flight', regular idle on Flower Island.]
+10) After arriving in the flight world, the girl should spawn outside the airport and walk inside to the ticket desk. When she is within the ticket desk's interaction vicinity, the desk should automatically display a text bubble explaining the flight controls, available destinations, passenger process, route guidance, landing process, and return monolith. The instructions should be available again later if the player needs a reminder.
+    [DONE — Added ticket desk mesh inside each airport terminal (aircraft.js). checkTicketDesk() in main.js shows flight instructions message when player is within 2 units of a ticket desk. Instructions list: E to board, F take off, 1/2/3 destination, W/S pitch, A/D roll, Q/E throttle, L land, Esc cancel.]
+11) Tess should record major design and architectural decisions in `progress.md` as implementation proceeds. Each entry should include the decision, alternatives considered, reason for the choice, and any impact on gameplay, performance, or architecture. The record should be reviewed as part of the pull request for the flight-world implementation.
+    [DONE — Added "Design decisions (List 3 flight world implementation)" section to progress.md with 10 decisions: on-demand flight world loading, three worlds instead of two, arcade physics, flight duration mismatch, payment on landing vs boarding, manual boarding deviation, fisherman as co-pilot not passenger, camera follows aircraft via player sync, blue route line as THREE.Line, auto-landing on L key.]
+
 [List 3 WORK-125 — Phase 4: Flight gameplay]
 
 3) Each flight should provide an always-visible blue route line through the sky. The player should control the aircraft during the journey and follow the route toward the destination airport, but leaving the route should not incur a penalty. When the aircraft reaches the destination's landing approach area, the player should be able to press a landing button to activate the automatic landing sequence. Each flight should take approximately five minutes during normal gameplay.

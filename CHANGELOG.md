@@ -45,6 +45,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   wallet and lifetime earnings. The payment is recorded immediately and
   preserved when the player returns to Flower Island. Cancelling a flight
   (Esc key) resets the flight state without awarding any payment.
+- Ticket desk instructions and co-pilot animations (`src/aircraft.js`,
+  `src/fisherman.js`, `src/main.js`): each airport terminal now has a ticket
+  desk inside; walking near it shows a message listing all flight controls
+  (E board, F take off, 1/2/3 destination, W/S pitch, A/D roll, Q/E throttle,
+  L land, Esc cancel). The fisherman co-pilot now has more expressive
+  animations in the flight world: he points forward periodically during
+  flight and looks around more, matching the girl pilot's journey between
+  islands. Design decisions for the flight world implementation are recorded
+  in `progress.md`.
 - Eating and drinking sounds, a hut lantern that comes on at dusk, and
   windows in the hut (`src/audio.js`, `src/skyCycle.js`, `src/house.js`,
   `src/main.js`, both world generators): the food bowl plays three short
