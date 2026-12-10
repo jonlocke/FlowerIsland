@@ -40,6 +40,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   speed 8), no flipping (clamped pitch/roll), auto-level roll, coordinated
   turns. A blue route line guides the player to the selected destination.
   Aircraft and airports are cleaned up on flight world unload.
+- Passenger payment system (`src/main.js`): successful landings award 300
+  credits (3 passengers x 100 credits each), updating both the player's
+  wallet and lifetime earnings. The payment is recorded immediately and
+  preserved when the player returns to Flower Island. Cancelling a flight
+  (Esc key) resets the flight state without awarding any payment.
 - Eating and drinking sounds, a hut lantern that comes on at dusk, and
   windows in the hut (`src/audio.js`, `src/skyCycle.js`, `src/house.js`,
   `src/main.js`, both world generators): the food bowl plays three short

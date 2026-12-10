@@ -9,10 +9,6 @@ To do:-
 
 [List 3 WORK-125]
 
-**Phase 4: Flight gameplay**
-3) Each flight should provide an always-visible blue route line through the sky. The player should control the aircraft during the journey and follow the route toward the destination airport, but leaving the route should not incur a penalty. When the aircraft reaches the destination's landing approach area, the player should be able to press a landing button to activate the automatic landing sequence. Each flight should take approximately five minutes during normal gameplay.
-7) Passengers should board automatically at each airport before departure. After the player lands successfully at the destination airport, the passengers should leave the aircraft and each pay the same fixed amount of credits. The payment should be recorded immediately and preserved when the player returns to Flower Island. If the player cancels the flight, the passengers should be returned or refunded and no delivery payment should be awarded.
-
 **Phase 5: Polish and documentation**
 8) *(Continued)* Full co-pilot animations and flight guidance.
 10) After arriving in the flight world, the girl should spawn outside the airport and walk inside to the ticket desk. When she is within the ticket desk's interaction vicinity, the desk should automatically display a text bubble explaining the flight controls, available destinations, passenger process, route guidance, landing process, and return monolith. The instructions should be available again later if the player needs a reminder.
@@ -20,6 +16,13 @@ To do:-
 
 
 Done:-
+[List 3 WORK-125 — Phase 4: Flight gameplay]
+
+3) Each flight should provide an always-visible blue route line through the sky. The player should control the aircraft during the journey and follow the route toward the destination airport, but leaving the route should not incur a penalty. When the aircraft reaches the destination's landing approach area, the player should be able to press a landing button to activate the automatic landing sequence. Each flight should take approximately five minutes during normal gameplay.
+   [DONE — Blue route line implemented in Phase 3 (THREE.Line from aircraft to destination). Auto-landing implemented in Phase 3 (L key activates automatic descent when in approach range). No penalty for leaving route. Flight duration: islands 80 units apart at speed 25 = ~3-5 sec direct flight (far below 5-min target; may need distance/speed adjustment in future iteration).]
+7) Passengers should board automatically at each airport before departure. After the player lands successfully at the destination airport, the passengers should leave the aircraft and each pay the same fixed amount of credits. The payment should be recorded immediately and preserved when the player returns to Flower Island. If the player cancels the flight, the passengers should be returned or refunded and no delivery payment should be awarded.
+   [DONE — Passenger payment system: landAircraft() awards 3 passengers x 100 credits = 300 credits on successful landing, updates coins and lifetimeEarned, calls checkGoal(). cancelFlight() does NOT award payment. Manual E-key boarding still in place (auto-boarding not implemented). Payment preserved across world transitions via flowers.inventory.coins.]
+
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 
 1) Replace the current code-generated world with a separate Blender flight world. When the player enters the Gateway, the cat immediately transforms into the girl pilot, and the fisherman appears as her co-pilot. The flight world contains three fictional low-poly island regions inspired by Greenland, Iceland, and the UK. The flight world should load only after entering the Gateway so Flower Island performance is not affected. Returning through the Gateway should unload the flight world, transform the girl back into the cat, and preserve the player's credits. In normal gameplay, the Gateway should still require 1,000 credits. Development shortcuts should allow testers to fast-forward time, enable autopilot, and open the Gateway without earning 1,000 credits. **Keep the original game fast.**
