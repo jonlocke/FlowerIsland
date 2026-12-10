@@ -12,6 +12,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   in both views, so no forced switch is needed.
 
 ### Added
+- An old fisherman NPC and a fishing mini-game (`src/fisherman.js`,
+  `src/main.js`, `index.html`): a voxel old man (built from boxes in code,
+  like the cats) stands on the jetty facing the open sea, his own line in
+  the water, swaying and bobbing his bobber. Buy the rod at the stall, ask
+  him to teach you (E near him on the jetty), then stand at the jetty end
+  and press E to cast: the cat's line and bobber drop into the sea past the
+  deck, wait for a bite (the bobber dips, a swoosh plays), then press E
+  again to strike and land a fish. Reel in early with E and get nothing;
+  miss the bite window and the line recasts itself. Caught fish count on a
+  new HUD chip, are eaten at the hut's food bowl, or sell at the stall for
+  6 coins each. The line and bobber live in scene space so they always land
+  in open water, never inside the jetty planks.
 - Mouse-controlled third-person camera pitch (`src/main.js`): moving the
   mouse up/down now arcs the orbit camera over the cat (clamped between a
   slight under-look and near-overhead), alongside the existing left/right

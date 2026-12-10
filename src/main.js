@@ -22,6 +22,7 @@ import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createHouse } from './house.js';
+import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
 import { initAudio, audioState, swoosh, meow, chirp, startMusic, musicInfo } from './audio.js';
 
 // ---------------------------------------------------------------- settings
@@ -110,7 +111,12 @@ const playerCat = createPlayerCat();
 const stallCat = createStallCat();
 const clanCats = CLAN_CATS.map((c) => createClanCat(c));
 for (const c of clanCats) c.group.visible = false; // placed once the world loads
-scene.add(playerCat.group, stallCat.group, ...clanCats.map((c) => c.group));
+const fisherman = { group: createFisherman() }; // { group } shape like the cats
+fisherman.group.visible = false; // placed on the jetty once the world loads
+scene.add(playerCat.group, stallCat.group, fisherman.group, ...clanCats.map((c) => c.group));
+const rodRig = createCatRod(); // the cat's line + bobber, rides on the avatar
+playerCat.group.add(rodRig.group);
+scene.add(rodRig.world); // line + bobber live in scene space, parked in the sea
 
 // Hut furniture (safe now, crafting table and bed later), placed at runtime
 // from the `hut` entry of world-info.json.
@@ -139,6 +145,24 @@ function placeStallCat() {
   // stall.y is the ground block index; the walkable surface is one up
   stallCat.group.position.set(x, g ?? stallPos.y + 1, z);
   stallCat.group.rotation.y = Math.atan2(SPAWN.x - x, SPAWN.z - z);
+}
+
+// The jetty end from world-info.json; the fisherman stands a couple of units
+// short of it so the very end stays free for the cat's fishing mini-game.
+const JETTY = new THREE.Vector3(16, 3, 31);
+const FISH_STAND_BACK = 1.8;
+function placeFisherman() {
+  if (!worldLoaded) return;
+  const x = JETTY.x;
+  const z = JETTY.z - FISH_STAND_BACK;
+  const g = groundBelow(x, z, 30, 60);
+  if (g == null) return;
+  fisherman.group.position.set(x, g, z);
+  // Face the open sea to the side: facing along the jetty would drop his
+  // line onto the deck planks instead of into the water.
+  const seaRight = groundBelow(x + 2, z, 30, 60) == null;
+  fisherman.group.rotation.y = seaRight ? Math.PI / 2 : -Math.PI / 2;
+  fisherman.group.visible = true;
 }
 
 // Clan friends scattered around the island (coats from CLAN_CATS in cat.js).
@@ -183,6 +207,10 @@ fetch('/models/world-info.json')
       stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
       placeStallCat();
     }
+    if (info && info.jetty) {
+      JETTY.set(info.jetty.x, info.jetty.y, info.jetty.z);
+      placeFisherman();
+    }
   })
   .catch(() => {}); // graceful: selling just won't be available
 
@@ -196,6 +224,7 @@ loader.load(
     worldLoaded = true;
     placeStallCat();
     placeClanCats();
+    placeFisherman();
     respawn();
   },
   undefined,
@@ -316,6 +345,94 @@ function tryBuyRod() {
   showMessage(`Bought the fishing rod for ${ROD_PRICE} coins!`);
 }
 
+// ---------------------------------------------------------------- fishing
+// The old fisherman on the jetty teaches the cat (once the rod from the
+// stall is owned); after the lesson the cat casts from the very end of the
+// pier and plays a timing mini-game: wait for the bobber, strike with E.
+// Fish are eaten at the hut's food bowl or sold at the stall.
+const FISH_PRICE = 6;
+const JETTY_TIP_RANGE = 1.0; // how close to the jetty end counts as fishing
+const FISH_TALK_RANGE = 1.5; // the old man's own talk range (shorter than cats)
+let learnedFishing = false;
+let fishCount = 0;
+const fishing = { phase: 'idle', timer: 0 };
+const fishCountEl = document.getElementById('fish-count');
+
+const FISH_TALE = [
+  'The moon-high fish bite best after dark, they say.',
+  'I have fished this jetty forty years and still chase the same silver.',
+  'Raw? Never! The hut pan is the place for a fresh catch.',
+];
+
+function nearJettyTip() {
+  return activeWorld === 'blender' &&
+    Math.hypot(player.x - JETTY.x, player.z - JETTY.z) < JETTY_TIP_RANGE;
+}
+
+// The bobber goes past the physical end of the deck (the info tip is the
+// last plank block's start), so it lands in open water whatever way the cat
+// faces; the cat is turned to look down the jetty while casting.
+const CAST_OFFSET = 1.2;
+const castPoint = new THREE.Vector3();
+function doCast() {
+  const dir = new THREE.Vector3(JETTY.x - fisherman.group.position.x, 0,
+    JETTY.z - fisherman.group.position.z);
+  if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+  dir.normalize();
+  catYaw = Math.atan2(dir.x, dir.z);
+  castPoint.set(JETTY.x + dir.x * CAST_OFFSET, JETTY.y - 0.98,
+    JETTY.z + dir.z * CAST_OFFSET);
+  rodRig.cast(castPoint.x, castPoint.y, castPoint.z);
+}
+
+function startFishing() {
+  fishing.phase = 'wait';
+  fishing.timer = 1.5 + Math.random() * 3.5;
+  doCast();
+  showMessage('Cast the line - watch the bobber...', 3);
+}
+
+function cancelFishing(msg) {
+  fishing.phase = 'idle';
+  rodRig.hide();
+  if (msg) showMessage(msg);
+}
+
+/** E at the jetty end with a line out: reel in early, or strike on a bite. */
+function fishingInput() {
+  if (fishing.phase === 'wait') {
+    cancelFishing('Reeled in empty - the fish are shy today');
+  } else {
+    fishCount++;
+    cancelFishing(`Caught a fish! (${fishCount}) - eat it at the hut or sell it at the stall`);
+    chirp();
+  }
+}
+
+function updateFishing(dt, t) {
+  if (fishing.phase === 'idle') return;
+  if (Math.hypot(player.x - JETTY.x, player.z - JETTY.z) > JETTY_TIP_RANGE + 1.2) {
+    cancelFishing('The cat left the jetty');
+    return;
+  }
+  fishing.timer -= dt;
+  rodRig.update(dt, t);
+  if (fishing.phase === 'wait') {
+    if (fishing.timer <= 0) {
+      fishing.phase = 'bite';
+      fishing.timer = 1.1;
+      rodRig.dip();
+      swoosh();
+      showMessage('Something bit! Press E!', 1.2);
+    }
+  } else if (fishing.timer <= 0) {
+    fishing.phase = 'wait';
+    fishing.timer = 1.5 + Math.random() * 3.5;
+    doCast();
+    showMessage('It got away... the line goes back in');
+  }
+}
+
 // ---------------------------------------------------------------- hut spots
 // The hut holds several interactions (safe, table, bed, food, water). The
 // nearest one within range wins, so overlapping reach zones stay unambiguous.
@@ -374,8 +491,10 @@ function trySleep() {
 
 function tryEat() {
   if (hunger > 0.99) { showMessage('The cat is too full to eat'); return; }
+  const caught = fishCount > 0; // a fresh catch goes first, then the hut bowl
+  if (caught) fishCount--;
   hunger = Math.min(1, hunger + 0.5);
-  showMessage('The cat eats the fish');
+  showMessage(caught ? 'The cat eats a freshly caught fish' : 'The cat eats the fish');
 }
 
 function tryDrink() {
@@ -387,18 +506,35 @@ function tryDrink() {
 /** Sell everything sellable at the stall; returns the sale or null. */
 function sellAll() {
   const sold = flowers.sellAtStall();
-  if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return null; }
-  lifetimeEarned += sold.coins;
-  showMessage(sold.kind === 'bundle'
-    ? `Sold a bundle for ${sold.coins} coins!`
-    : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
-  checkGoal(); // after the sale message so the announcement survives
-  return sold;
+  if (sold) {
+    lifetimeEarned += sold.coins;
+    showMessage(sold.kind === 'bundle'
+      ? `Sold a bundle for ${sold.coins} coins!`
+      : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
+    checkGoal(); // after the sale message so the announcement survives
+    return sold;
+  }
+  if (fishCount > 0) {
+    const n = fishCount;
+    fishCount = 0;
+    const coins = n * FISH_PRICE;
+    flowers.inventory.coins += coins;
+    lifetimeEarned += coins;
+    showMessage(`Sold ${n} fish for ${coins} coins!`);
+    checkGoal();
+    return { kind: 'fish', coins };
+  }
+  showMessage('Nothing to sell - pick some flowers or catch some fish first');
+  return null;
 }
 
 function tryInteract() {
+  // a line out at the jetty end wins over everything: E is the strike key
+  if (fishing.phase !== 'idle' && nearJettyTip()) { fishingInput(); return; }
   const t = talkTarget();
   if (t) { openDialogue(t); return; }
+  // learned the lesson and holding the rod: cast from the very end
+  if (nearJettyTip() && hasRod && learnedFishing) { startFishing(); return; }
   const spot = computeSpot();
   if (spot) {
     if (spot.id === 'safe') setSafeOpen(true);
@@ -450,16 +586,21 @@ const CLAN_ASK = [
   'Rain or shine, the flowers win. That is the clan way.',
 ];
 
-function talkName(t) { return t.kind === 'shop' ? 'Shopkeeper' : t.cat.name; }
+function talkName(t) {
+  if (t.kind === 'shop') return 'Shopkeeper';
+  if (t.kind === 'fish') return 'Old fisherman';
+  return t.cat.name;
+}
 
 function talkTarget() {
   if (!worldLoaded) return null;
   let best = null;
-  const consider = (cat, kind) => {
+  const consider = (cat, kind, range = TALK_RANGE) => {
     const d = Math.hypot(player.x - cat.group.position.x, player.z - cat.group.position.z);
-    if (cat.group.visible && d < TALK_RANGE && (!best || d < best.dist)) best = { cat, kind, dist: d };
+    if (cat.group.visible && d < range && (!best || d < best.dist)) best = { cat, kind, dist: d };
   };
   consider(stallCat, 'shop');
+  consider(fisherman, 'fish', FISH_TALK_RANGE);
   for (const c of clanCats) consider(c, 'clan');
   return best;
 }
@@ -474,7 +615,9 @@ function dialogueOptions() {
         dlgReply = sold
           ? (sold.kind === 'bundle'
             ? `A fine bundle - ${sold.coins} coins for you!`
-            : `A ${sold.color} bloom, ${sold.coins} coins. The clan will smile.`)
+            : sold.kind === 'fish'
+              ? `A fine catch - ${sold.coins} coins for you!`
+              : `A ${sold.color} bloom, ${sold.coins} coins. The clan will smile.`)
           : 'Nothing to sell? Pick some flowers out there.';
         renderDialogue();
       },
@@ -507,6 +650,41 @@ function dialogueOptions() {
         renderDialogue();
       },
     });
+  } else if (talkCat.kind === 'fish') {
+    if (!hasRod) {
+      opts.push({
+        label: 'How do I catch fish?',
+        run: () => {
+          dlgReply = 'A rod first, kit - the stall cat sells one once you have earned your 500 credits. Then come back and I will teach you.';
+          renderDialogue();
+        },
+      });
+    } else if (!learnedFishing) {
+      opts.push({
+        label: 'Teach me to fish',
+        run: () => {
+          learnedFishing = true;
+          dlgReply = 'Good! Now stand at the very end of the pier and press E to cast. When the bobber dips, press E again - quick, or it swims off!';
+          showMessage('The cat learned to fish! Cast from the jetty end with E', 5);
+          renderDialogue();
+        },
+      });
+    } else {
+      opts.push({
+        label: 'Ask about the fish',
+        run: () => {
+          dlgReply = FISH_TALE[Math.floor(Math.random() * FISH_TALE.length)];
+          renderDialogue();
+        },
+      });
+    }
+    opts.push({
+      label: 'Say hello',
+      run: () => {
+        dlgReply = 'The old man tips his cap. "Easy on the jetty, kit. The planks are old."';
+        renderDialogue();
+      },
+    });
   } else {
     const i = Math.max(0, clanCats.indexOf(talkCat.cat));
     opts.push({
@@ -533,7 +711,9 @@ function renderDialogue() {
   dlgNameEl.textContent = talkName(talkCat);
   dlgLineEl.textContent = dlgReply ?? (talkCat.kind === 'shop'
     ? 'Fresh flowers, bundles too! What can I do for you?'
-    : `${talkCat.cat.name} blinks at you, tail curled.`);
+    : talkCat.kind === 'fish'
+      ? 'The old fisherman does not look up from the water.'
+      : `${talkCat.cat.name} blinks at you, tail curled.`);
   dlgOptionsEl.innerHTML = '';
   for (const opt of dialogueOptions()) {
     const b = document.createElement('button');
@@ -900,6 +1080,17 @@ window.__game = {
   },
   music: () => { initAudio(); startMusic(); return musicInfo(); },
   buyRod: tryBuyRod,
+  get fishing() {
+    return {
+      phase: fishing.phase, timer: fishing.timer, learned: learnedFishing,
+      hasRod, fishCount, atTip: nearJettyTip(),
+    };
+  },
+  giveRod: () => { hasRod = true; },
+  teachFishing: () => { learnedFishing = true; },
+  giveFish: (n = 1) => { fishCount += n; },
+  castFishing: startFishing,
+  reelFishing: fishingInput,
   showChallenge,
   swipe: trySwipe,
   pounce: tryPounce,
@@ -924,6 +1115,7 @@ setThirdPerson(true);
 
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
+let elapsed = 0; // scene time for NPC idle + fishing animation
 
 /** Set textContent only when it changed (avoid per-frame DOM churn). */
 function setLabel(el, text) {
@@ -946,6 +1138,7 @@ function updateHud(dt) {
   setLabel(flowerCountEl, String(inv.red + inv.yellow + inv.blue));
   setLabel(bundleCountEl, `${inv.bundles} bdl`);
   setLabel(coinCountEl, String(inv.coins));
+  setLabel(fishCountEl, String(fishCount));
   setLabel(savingsCountEl, String(savings));
   setLabel(goalTextEl, hasRod ? 'rod owned' : goalDone ? 'rod at stall!'
     : `${Math.min(lifetimeEarned, GOAL_CREDITS)}/${GOAL_CREDITS}`);
@@ -981,19 +1174,27 @@ function updateHud(dt) {
   if (dialogueOpen) hint = '';
   else if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
   else if (activeWorld === 'blender') {
-    const t = talkTarget();
-    if (t) hint = `E - talk to ${talkName(t)}`;
-    else if (spot) hint = SPOT_HINTS[spot.id];
-    else if (nearStall()) {
-      hint = 'E - sell at the stall';
-      if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
-    }
-    else {
-      const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
-      const aimed = thirdPerson
-        ? flowers.nearest(eye)
-        : flowers.aimFlower(eye, camera.getWorldDirection(viewDir));
-      if (aimed) hint = 'E - pick flower';
+    if (fishing.phase !== 'idle') {
+      hint = fishing.phase === 'bite'
+        ? 'E - strike! the bobber dipped'
+        : 'Line is out - E reels in early';
+    } else if (nearJettyTip() && hasRod && learnedFishing) {
+      hint = 'E - cast a line';
+    } else {
+      const t = talkTarget();
+      if (t) hint = `E - talk to ${talkName(t)}`;
+      else if (spot) hint = SPOT_HINTS[spot.id];
+      else if (nearStall()) {
+        hint = 'E - sell at the stall';
+        if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
+      }
+      else {
+        const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
+        const aimed = thirdPerson
+          ? flowers.nearest(eye)
+          : flowers.aimFlower(eye, camera.getWorldDirection(viewDir));
+        if (aimed) hint = 'E - pick flower';
+      }
     }
   }
   hintLabel.textContent = hint;
@@ -1009,6 +1210,9 @@ renderer.setAnimationLoop(() => {
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
   dayNight.update(dt);
+  elapsed += dt;
+  updateFishing(dt, elapsed);
+  if (fisherman.group.visible) updateFisherman(fisherman.group, elapsed);
   updateHud(dt);
   if (dialogueOpen && talkCat) {
     // keep the bubble hovering over the talking cat's head
