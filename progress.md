@@ -86,7 +86,7 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   lock/unlock bursts inside ONE browser_evaluate log Chrome "Pointer is
   already locked"; spaced calls are clean. Test: J opens, talk stall unlocks
   'stall' + persists, J closes.
-- To do 6 water bounce: DONE (HASH). audio.js splashYelp (yelp cry + noise
+- To do 6 water bounce: DONE (af8452b). audio.js splashYelp (yelp cry + noise
   splash); main.js: surfaceHit() returns the ray hit, isWaterHit() matches
   /water/ up the parent chain (blender meshes world_*; chunk has no water and
   its lowest ground is y=2 so height alone is unsafe), nearestLand() ring
@@ -94,7 +94,11 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   + velocity.y 7 hop + showMessage; ground collision calls splashOut on water
   hits (splashCd 1.5s). __game.groundY/isWaterAt hooks. Test: teleport over
   sea (2.5,4,2.5) -> yelp message + player back on land y=3, not water.
-- To do 7-11: TODO (see brief order)
+- To do 7 splash logo: DONE (HASH). index.html #splash-avatar redrawn as a
+  32x32 pixel cat sitting on a mini island (grass/dirt/stone bands, one red
+  flower) holding a red+yellow+blue bouquet with paws and curled tail.
+  Screenshot + zoom verified.
+- To do 8-11: TODO (see brief order)
 
 ## Assumptions / decisions
 

@@ -173,6 +173,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   show as "(a story you have not lived yet)". The journal frees the mouse
   like a speech bubble and closes with J, E or Esc.
 
+### Changed
+- Splash screen logo (`index.html`): the pixel-art avatar is now the cat
+  sitting on its little island (grass, dirt and stone layers with a flower
+  blooming) holding a bundle of red, yellow and blue flowers, tail curled
+  up behind - replacing the older paw-licking pose.
+
 ### Fixed
 - The cat no longer stands on the sea surface: falling into water plays a
   new yelp + splash sound (`splashYelp` in `src/audio.js`) and immediately
