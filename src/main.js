@@ -1367,6 +1367,7 @@ renderer.setAnimationLoop(() => {
       idleTime,
       swipe: swipeT > 0 ? 1 - swipeT / SWIPE_TIME : 0,
       pounce: pounceAir,
+      bundle: flowers.inventory.bundles > 0,
     });
   }
   stallCat.update(dt, player);

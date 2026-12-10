@@ -163,6 +163,22 @@ export function createPlayerCat(palette = {}) {
   const legs = [parts.legFL, parts.legFR, parts.legBL, parts.legBR];
   const _scale = new THREE.Vector3();
 
+  // Flower-bundle backpack: rides on the back while ctx.bundle is set and
+  // morphs with the sit pose (on the spine standing, on the back sitting).
+  const pack = new THREE.Group();
+  part(pack, 0x8a5a2b, 0.3, 0.24, 0.36, 0, 0, 0);          // main pack
+  part(pack, 0x6b4420, 0.32, 0.06, 0.38, 0, 0.13, 0);      // flap
+  part(pack, 0xd9a55a, 0.06, 0.1, 0.03, 0, 0.02, 0.19);    // buckle strap
+  part(pack, 0x3f8f2f, 0.03, 0.14, 0.03, -0.07, 0.22, -0.1); // stems
+  part(pack, 0x3f8f2f, 0.03, 0.14, 0.03, 0.06, 0.22, -0.04);
+  part(pack, 0xd94040, 0.08, 0.08, 0.08, -0.07, 0.31, -0.1);  // blooms
+  part(pack, 0xf2c53d, 0.08, 0.08, 0.08, 0.06, 0.31, -0.04);
+  part(pack, 0x4a7de0, 0.07, 0.07, 0.07, 0, 0.26, -0.16);
+  pack.visible = false;
+  parts.body.add(pack);
+  const PACK_STAND = new THREE.Vector3(0, 0.68, -0.1);
+  const PACK_SIT = new THREE.Vector3(0, 0.49, -0.37);
+
   function update(dt, ctx) {
     group.position.set(ctx.x, ctx.feetY, ctx.z);
     group.rotation.y = ctx.yaw;
@@ -193,6 +209,9 @@ export function createPlayerCat(palette = {}) {
     parts.belly.scale.copy(_scale);
     parts.head.position.lerpVectors(rest.head, SIT.headPos, sit);
     parts.tail.position.lerpVectors(rest.tail, SIT.tailPos, sit);
+    pack.position.lerpVectors(PACK_STAND, PACK_SIT, sit);
+    pack.rotation.x = SIT.torsoRotX * sit;
+    pack.visible = !!ctx.bundle;
 
     // ---- legs: walk swing / jump tuck, blended into the folded sit pose
     const swing = moving && ctx.onGround ? Math.sin(cycle) * 0.7 : 0;

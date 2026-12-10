@@ -98,13 +98,20 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   32x32 pixel cat sitting on a mini island (grass/dirt/stone bands, one red
   flower) holding a red+yellow+blue bouquet with paws and curled tail.
   Screenshot + zoom verified.
-- To do 8 longer cycles: DONE (HASH). skyCycle.js: CYCLE_SECONDS = 25*60
+- To do 8 longer cycles: DONE (3f53feb). skyCycle.js: CYCLE_SECONDS = 25*60
   (one knob), DAY_SHARE 0.8 => 20-min day / 5-min night; tToAngle() warps the
   sun (day band t<0.8 -> angle 0..PI), getTime/hourToT map clock 06:00-18:00
   day / 18:00-06:00 night; setHours uses hourToT; sleep's setHours(7) still
   daylight. Test: setHours 6/12/18/22/0/3/7 -> clock matches (0.5s label
   throttle - wait 700ms); bg ff9f6b at noon, 070b1e at midnight.
-- To do 9-11: TODO (see brief order)
+- To do 9 backpack on cat avatar: IN PROGRESS. cat.js createPlayerCat():
+  box-built pack (brown pack+flap+buckle, 3 blooms on stems) added to
+  parts.body, morphs PACK_STAND (0,0.68,-0.1) rot 0 <-> PACK_SIT
+  (0,0.49,-0.37) rot -1.35 with sit; visible = ctx.bundle (bundles > 0).
+  main.js passes bundle: flowers.inventory.bundles > 0 in playerCat ctx.
+  Test: set __game.flowers.inventory.bundles = 1, screenshot standing +
+  sitting pack.
+- To do 10-11: TODO (see brief order)
 
 ## Assumptions / decisions
 

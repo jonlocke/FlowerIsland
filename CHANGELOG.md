@@ -12,6 +12,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   in both views, so no forced switch is needed.
 
 ### Added
+- Flower-bundle backpack on the cat avatar (`src/cat.js`, `src/main.js`):
+  once at least one bundle has been crafted, a boxy leather pack (main bag,
+  darker flap, buckle strap and three blooms - red, yellow, blue - on green
+  stems) rides on the cat's back in third person. It sits high on the spine
+  while standing and slides down onto the back when the cat morphs into its
+  idle sit, and hides again while no bundles are held.
 - An old fisherman NPC and a fishing mini-game (`src/fisherman.js`,
   `src/main.js`, `index.html`): a voxel old man (built from boxes in code,
   like the cats) stands on the jetty facing the open sea, his own line in
