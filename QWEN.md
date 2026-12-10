@@ -64,6 +64,7 @@ images: say so instead of describing it. Make one small change at a time and ver
 
 - Commit small, clear changes with `git add <files>` then `git commit -m "..."`. Never commit `node_modules`, `dist` or logs.
 - Add a line to `CHANGELOG.md` for user-visible changes.
+- Always do a PR at the end of each list (when all items in a Features-and-fixes list are complete).
 ## Ideas to try
 
 - Make the code chunk editable: left click remove / right click place a block
