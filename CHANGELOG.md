@@ -162,6 +162,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   to 12.5px with a tighter line height, and a smaller avatar/panel padding,
   so the start panel stops feeling like a wall of shouting.
 
+### Added
+- Lore and a journal (`src/lore.js`, `src/main.js`, `index.html`,
+  `src/style.css`): a short intro paragraph on the splash screen tells the
+  story (five clan cats keeping the island in bloom, the 500-credit goal,
+  the old fisherman), and the J key opens a scrollable journal with the full
+  entries. Entries unlock as events happen - meeting the shopkeeper, the
+  clan cats, the old fisherman, crafting a bundle, buying the rod, catching
+  a fish - and stay unlocked across reloads (localStorage). Locked entries
+  show as "(a story you have not lived yet)". The journal frees the mouse
+  like a speech bubble and closes with J, E or Esc.
+
 ### Fixed
 - Exiting cat chat no longer re-shows the start/instructions overlay
   (`src/main.js`): closing a speech bubble now re-captures the mouse with a

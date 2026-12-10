@@ -21,6 +21,10 @@ canvas { display: block; }
 #overlay h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 1px; }
 #overlay .big { font-size: 15px; margin: 6px 0 12px; }
 #overlay ul { list-style: none; padding: 0; margin: 0; text-align: left; font-size: 12.5px; line-height: 1.55; }
+#splash-lore {
+  max-width: 46ch; margin: 0 auto 12px; font-size: 12.5px; line-height: 1.55;
+  color: #ffe9a8; text-align: left;
+}
 
 #hud {
   position: fixed; top: 10px; left: 12px; color: #fff; z-index: 5;
@@ -59,6 +63,27 @@ canvas { display: block; }
   color: #fff; z-index: 5; font: 15px system-ui, sans-serif;
   text-shadow: 0 1px 3px #000; pointer-events: none;
 }
+
+#journal {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  /* above #overlay (z 10): J works before the first pointer lock too */
+  z-index: 11; width: min(560px, 92vw); max-height: 82vh; display: flex;
+  flex-direction: column; padding: 14px 20px; border-radius: 12px;
+  background: rgba(20, 30, 40, 0.92); border: 2px solid rgba(255, 233, 168, 0.5);
+  color: #fff; font: 13.5px system-ui, sans-serif; text-shadow: 0 1px 2px #000;
+}
+#journal.hidden { display: none; }
+#jr-title {
+  font-size: 16px; font-weight: 700; letter-spacing: 1px; color: #ffe9a8;
+  margin-bottom: 8px; text-align: center;
+}
+#jr-entries { overflow: auto; text-align: left; }
+.jr-entry { margin: 0 0 12px; }
+.jr-entry h3 { margin: 0 0 2px; font-size: 13.5px; color: #ffe9a8; }
+.jr-entry p { margin: 0; line-height: 1.5; }
+.jr-entry.locked h3 { color: rgba(255, 233, 168, 0.45); }
+.jr-entry.locked p { color: rgba(255, 255, 255, 0.4); font-style: italic; }
+.jr-close { opacity: 0.7; font-size: 12px; margin-top: 6px; text-align: center; }
 
 #safe-panel {
   position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);

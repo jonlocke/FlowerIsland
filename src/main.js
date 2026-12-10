@@ -24,6 +24,7 @@ import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat
 import { createHouse } from './house.js';
 import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
 import { initAudio, audioState, swoosh, meow, chirp, startMusic, musicInfo } from './audio.js';
+import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -254,7 +255,7 @@ overlay.addEventListener('click', () => { initAudio(); startMusic(); controls.lo
 controls.addEventListener('lock', () => { overlay.classList.add('hidden'); showChallenge(); });
 // while a speech bubble is open the mouse is free for clicking replies, so
 // the overlay must stay hidden on unlock
-controls.addEventListener('unlock', () => { if (!dialogueOpen) overlay.classList.remove('hidden'); });
+controls.addEventListener('unlock', () => { if (!dialogueOpen && !journalOpen) overlay.classList.remove('hidden'); });
 // if a pointer-lock request ever fails (e.g. straight after Esc), a click on
 // the scene recaptures the mouse without dragging the start overlay back up
 renderer.domElement.addEventListener('click', () => {
@@ -347,6 +348,7 @@ function tryBuyRod() {
   if (flowers.inventory.coins < ROD_PRICE) { showMessage(`The fishing rod costs ${ROD_PRICE} coins`); return; }
   flowers.inventory.coins -= ROD_PRICE;
   hasRod = true;
+  unlockLore('rod');
   showMessage(`Bought the fishing rod for ${ROD_PRICE} coins!`);
 }
 
@@ -409,6 +411,7 @@ function fishingInput() {
     cancelFishing('Reeled in empty - the fish are shy today');
   } else {
     fishCount++;
+    unlockLore('fish');
     cancelFishing(`Caught a fish! (${fishCount}) - eat it at the hut or sell it at the stall`);
     chirp();
   }
@@ -560,7 +563,7 @@ function tryInteract() {
 }
 
 function tryCraft() {
-  if (flowers.craftBundle()) showMessage('Crafted a flower bundle!');
+  if (flowers.craftBundle()) { showMessage('Crafted a flower bundle!'); unlockLore('bundle'); }
   else showMessage('Bundle needs 1 red + 1 yellow + 1 blue flower');
 }
 
@@ -734,6 +737,7 @@ function openDialogue(t) {
   dialogueOpen = true;
   dlgReply = null;
   keys.clear();
+  unlockLore(t.kind === 'shop' ? 'stall' : t.kind === 'fish' ? 'fisher' : 'clan');
   controls.unlock(); // the unlock handler keeps the overlay hidden while talking
   renderDialogue();
   dialogueEl.classList.remove('hidden');
@@ -750,6 +754,54 @@ function closeDialogue() {
   controls.lock();
 }
 
+// ---------------------------------------------------------------- journal
+// J opens the lore journal: the island story plus entries that unlock as
+// events happen (see lore.js). Like a speech bubble it frees the mouse, so
+// the unlock handler keeps the start overlay hidden while it is open.
+const journalEl = document.getElementById('journal');
+const jrEntriesEl = document.getElementById('jr-entries');
+const loreUnlocked = loadUnlocked();
+let journalOpen = false;
+
+document.getElementById('splash-lore').textContent = SPLASH_LORE;
+
+function unlockLore(id) {
+  if (loreUnlocked.has(id)) return;
+  loreUnlocked.add(id);
+  saveUnlocked(loreUnlocked);
+  if (journalOpen) renderJournal();
+}
+
+function renderJournal() {
+  jrEntriesEl.innerHTML = '';
+  for (const e of LORE_ENTRIES) {
+    const known = loreUnlocked.has(e.id);
+    const div = document.createElement('div');
+    div.className = known ? 'jr-entry' : 'jr-entry locked';
+    const h = document.createElement('h3');
+    h.textContent = e.title;
+    const p = document.createElement('p');
+    p.textContent = known ? e.text : '(a story you have not lived yet)';
+    div.append(h, p);
+    jrEntriesEl.appendChild(div);
+  }
+}
+
+function openJournal() {
+  if (journalOpen || dialogueOpen) return;
+  journalOpen = true;
+  renderJournal();
+  journalEl.classList.remove('hidden');
+  keys.clear();
+  controls.unlock(); // the unlock handler keeps the overlay hidden
+}
+
+function closeJournal() {
+  journalOpen = false;
+  journalEl.classList.add('hidden');
+  controls.lock(); // same gesture rule as closeDialogue
+}
+
 const keys = new Set();
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
@@ -757,6 +809,11 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyE' || e.code === 'Escape') closeDialogue();
     return;
   }
+  if (journalOpen) {
+    if (e.code === 'KeyJ' || e.code === 'KeyE' || e.code === 'Escape') closeJournal();
+    return;
+  }
+  if (e.code === 'KeyJ') { openJournal(); return; }
   if (e.repeat) { keys.add(e.code); return; }
   if (e.code === 'KeyC') toggleWorld();
   if (e.code === 'KeyE') {
@@ -1080,6 +1137,11 @@ window.__game = {
     if (b) b.click();
   },
   dlgClose: closeDialogue,
+  openJournal,
+  closeJournal,
+  get journal() {
+    return { open: journalOpen, unlocked: [...loreUnlocked], rendered: jrEntriesEl.children.length };
+  },
   sound: (name) => {
     initAudio();
     const fn = { swoosh, meow, chirp }[name];
@@ -1179,7 +1241,7 @@ function updateHud(dt) {
   }
 
   let hint = '';
-  if (dialogueOpen) hint = '';
+  if (dialogueOpen || journalOpen) hint = '';
   else if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
   else if (activeWorld === 'blender') {
     if (fishing.phase !== 'idle') {

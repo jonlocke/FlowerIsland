@@ -56,9 +56,37 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
 - 13 third-person orbit pitch + pick: DONE (e931759). Pitch clamps
   -0.12..1.35, mouse Y steers; 3rd-person pick = flowers.nearest() (eye to
   bloom <=3.5); hint uses same rule; 1st-person ray unchanged. Tested.
-- To do 1 third person default: DONE (commit below). setThirdPerson(true)
+- To do 1 third person default: DONE (d21594c). setThirdPerson(true)
   at end of init after facing LOOK_AT; pitch/clamp/V from item 13.
-- To do 2-11: TODO (see brief order)
+- To do 2 fisherman NPC + fishing: DONE (3a9df00). src/fisherman.js new
+  (createFisherman/updateFisherman/createCatRod); main.js: JETTY from
+  world-info.json, placeFisherman on load (faces the sea SIDE via
+  groundBelow probe), fishing state machine (idle/wait/bite, E cast at tip,
+  E strike on dip, FISH_PRICE 6, eat/sell), fisherman talk (teach/chat/
+  bye), fish-count HUD chip, hints, loop calls updateFishing+
+  updateFisherman, __game hooks giveRod/teachFishing/giveFish/castFishing/
+  reelFishing + fishing getter. Bobber fix: cat's line+bobber now live in a
+  scene-space group (rodRig.world) parked by doCast() at JETTY + jettyDir*
+  1.2 (past the physical deck end), y=JETTY.y-0.98; first-person camera at
+  the tip looks past the world edge (empty sky shot is normal - use
+  setView(true)+setOrbit(PI,0.5) for a jetty screenshot).
+- To do 3 chat close no overlay: DONE (18d44d2). closeDialogue() now calls
+  controls.lock() instead of re-showing #overlay; new canvas click listener
+  re-locks if the browser refuses (post-Esc cooldown). Test: talk() near
+  stallCat, hide overlay, dlgClose() -> dialogue hidden AND overlay stays
+  hidden (was: overlay popped back).
+- To do 4 splash font smaller: DONE (7c8db5d). style.css: h1 32->22px, .big
+  22->15px, ul 16(default)->12.5px lh 1.55, avatar 96->72px, panel padding
+  24/36->18/30. Screenshot-verified compact.
+- To do 5 lore + journal: DONE (HASH). src/lore.js (8 entries + SPLASH_LORE +
+  localStorage unlock persistence); main.js: J toggles #journal (z 11, above
+  overlay), unlockLore() hooks in openDialogue(stall/clan/fisher), first
+  catch, first bundle, rod buy; splash gets intro <p>; __game.journal
+  getter + openJournal/closeJournal. NOTE: headless pointer-lock is flaky -
+  lock/unlock bursts inside ONE browser_evaluate log Chrome "Pointer is
+  already locked"; spaced calls are clean. Test: J opens, talk stall unlocks
+  'stall' + persists, J closes.
+- To do 6-11: TODO (see brief order)
 
 ## Assumptions / decisions
 
