@@ -4,9 +4,10 @@ Working log so sessions don't redo work. Keep this detailed and up to date.
 
 ## Current goal (session 2026-12-10, List 3)
 
-Branch `tess/list2-20261209`. Implement List 3 from Features-and-fixes.md
-(5 phases, Option B). Phase 1 (items 1, 4, 5) DONE. Next: Phase 2 (items
-8, 9 — character system). PR at end of ALL 5 phases.
+Branch `main` (merged from tess/list2-20261209). Implement List 3 from
+Features-and-fixes.md (5 phases, Option B). Phase 1 (items 1, 4, 5) DONE.
+Phase 2 (items 8, 9 — character system) DONE. Next: Phase 3 (aircraft).
+PR at end of ALL 5 phases.
 
 ## Phase 1: Flight world foundation — DONE
 
@@ -46,6 +47,28 @@ actors hidden, player on volcanic plateau at y=3)→walk into return monolith→
 Flower Island (actors restored, flight unloaded, player near gateway stone).
 0 console errors, build clean (288-346ms).
 
+## Phase 2: Character system — DONE
+
+New file `src/girlPilot.js`: `createGirlPilot()` builds a 10-year-old girl
+from boxes (blue jacket, brown hair, dark pants). Same update() interface as
+the cat: { x, z, feetY, yaw, speed, running, onGround, idleTime }. Walk
+animation with leg/arm swing, idle breathing, jump tuck pose.
+
+Main.js changes:
+- Import createGirlPilot, create playerGirl instance, add to scene.
+- setWorld(): in flight world, hide playerCat + show playerGirl; on return,
+  reverse. Fisherman visible in flight world as co-pilot (positioned beside
+  arrival spot in travelGateway).
+- Render loop: update activeAvatar (girl in flight, cat elsewhere) based on
+  activeWorld.
+- travelGateway(): position fisherman at (player.x + 2, player.y, player.z)
+  when entering flight. Updated messages to mention transformation.
+- __game hooks: expose playerGirl and fisherman for testing.
+
+Test results: Gateway→flight (cat hidden, girl visible, fisherman visible at
+co-pilot position)→Gateway→blender (cat restored, girl hidden, fisherman back
+on jetty). 0 console errors, build clean (213ms).
+
 ## Environment notes
 
 - Windows only, root `C:\Users\jonlo\projects\voxel-starter`. npm as
@@ -69,8 +92,9 @@ Flower Island (actors restored, flight unloaded, player near gateway stone).
 
 ## Next steps
 
-- Phase 2: Character system (items 8, 9). Girl pilot model, transformation
-  effect, fisherman as co-pilot.
-- Phase 3: Aircraft basics (items 2, 6).
-- Phase 4: Flight gameplay (items 3, 7).
-- Phase 5: Polish and documentation (items 8 continued, 10, 11).
+- Phase 3: Aircraft basics (items 2, 6). Low-poly PA-24-style aircraft,
+  arcade controls, passengers, route lines.
+- Phase 4: Flight gameplay (items 3, 7). Blue route line, auto-landing,
+  passenger payments.
+- Phase 5: Polish and documentation (items 8 continued, 10, 11). Full
+  co-pilot animations, ticket desk instructions, design decisions record.

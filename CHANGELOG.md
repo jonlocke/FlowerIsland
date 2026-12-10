@@ -24,6 +24,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   via the C-key toggle. Scene-root actors (cats, fisherman, house, stall)
   are hidden in the flight world and restored on return. Wider fog
   (near 60, far 300) gives the flight world an open-ocean feel.
+- Girl pilot character and co-pilot fisherman (`src/girlPilot.js`,
+  `src/main.js`): entering the Gateway transforms the cat into a 10-year-old
+  girl pilot (box-built, blue jacket, brown hair) with the same movement and
+  interaction abilities. The fisherman becomes her visible co-pilot in the
+  flight world, positioned beside the arrival spot. Returning through the
+  return monolith transforms her back into the cat. Full co-pilot animations
+  and flight guidance deferred to Phase 5.
 - Eating and drinking sounds, a hut lantern that comes on at dusk, and
   windows in the hut (`src/audio.js`, `src/skyCycle.js`, `src/house.js`,
   `src/main.js`, both world generators): the food bowl plays three short

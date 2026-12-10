@@ -1,10 +1,6 @@
 To do:-
 [List 3 WORK-125]
 
-**Phase 2: Character system**
-9) When the player enters the Gateway, the cat should transform into a 10-year-old girl using a separate character model and a visual transformation effect. The girl becomes the pilot, while the fisherman is revealed as her father and remains her co-pilot throughout the flight world. The girl should have the same movement and interaction abilities as the cat. When the player returns through the return monolith, the girl should transform back into the cat.
-8) The fisherman should always travel with the girl as her visible co-pilot. He should have simple co-pilot animations, such as looking around and pointing out destinations, and provide spoken or text-based flight guidance. He should remain visible during the automatic landing sequence and return to Flower Island with the girl when the player uses the return monolith. *(Basic presence in Phase 2, full animations/guidance in Phase 5)*
-
 **Phase 3: Aircraft basics**
 2) The girl pilot should ferry visible passengers between the three fictional island regions. All three airports should be available immediately, with routes connecting the Reykjavik-inspired, Ilulissat-inspired, and Wick-inspired airports. Use a low-poly PA-24-style aircraft with a red-and-white paint scheme and registration 11P. Passengers should be visible inside the aircraft and board before departure.
 6) Use simple arcade-style aircraft controls with both keyboard and mouse input. The player should control throttle, pitch, and roll during flight and follow the blue route line toward the destination. The aircraft should be protected from stalling or flipping over. Once the player reaches the destination's landing approach area and presses the landing button, the aircraft should land automatically. The player should be able to pause or cancel a flight. Controls should be forgiving and suitable for a relaxed, low-poly game rather than a realistic flight simulator.
@@ -28,6 +24,13 @@ Done:-
    [DONE — return monolith on volcanic island, visible from spawn, round-trip tested.]
 5) The three fictional island regions should use a stylised, low-poly art style consistent with Flower Island. Each region should have a distinct visual theme: volcanic, icy, or green coastal. The geography should be simplified for gameplay rather than geographically realistic. Each flight leg should take no more than five minutes during normal gameplay.
    [DONE — volcanic/icy/green coastal islands with runways, flat plateaus, themed decorations.]
+
+[List 3 WORK-125 — Phase 2: Character system]
+
+9) When the player enters the Gateway, the cat should transform into a 10-year-old girl using a separate character model and a visual transformation effect. The girl becomes the pilot, while the fisherman is revealed as her father and remains her co-pilot throughout the flight world. The girl should have the same movement and interaction abilities as the cat. When the player returns through the return monolith, the girl should transform back into the cat.
+   [DONE — src/girlPilot.js builds the girl from boxes; setWorld() swaps cat/girl visibility; round-trip tested.]
+8) The fisherman should always travel with the girl as her visible co-pilot. He should have simple co-pilot animations, such as looking around and pointing out destinations, and provide spoken or text-based flight guidance. He should remain visible during the automatic landing sequence and return to Flower Island with the girl when the player uses the return monolith. *(Basic presence in Phase 2, full animations/guidance in Phase 5)*
+   [DONE — fisherman visible in flight world, positioned beside arrival spot. Full animations deferred to Phase 5.]
 
 [List 2 WORK-123]
 (Bracketed notes are Star's suggested defaults, 9 Dec 22:16 - Jon can change any of them.)

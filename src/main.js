@@ -27,6 +27,7 @@ import { VoxelChunk } from './voxelChunk.js';
 import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
+import { createGirlPilot } from './girlPilot.js';
 import { createHouse } from './house.js';
 import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
@@ -154,12 +155,14 @@ scene.add(flowers.group);
 // Cats: added directly to the scene, outside worlds.blender/code, so the
 // physics raycasts never hit them.
 const playerCat = createPlayerCat();
+const playerGirl = createGirlPilot(); // flight-world avatar (List 3 Phase 2)
 const stallCat = createStallCat();
 const clanCats = CLAN_CATS.map((c) => createClanCat(c));
 for (const c of clanCats) c.group.visible = false; // placed once the world loads
 const fisherman = { group: createFisherman() }; // { group } shape like the cats
 fisherman.group.visible = false; // placed on the jetty once the world loads
-scene.add(playerCat.group, stallCat.group, fisherman.group, ...clanCats.map((c) => c.group));
+scene.add(playerCat.group, playerGirl.group, stallCat.group, fisherman.group, ...clanCats.map((c) => c.group));
+playerGirl.group.visible = false; // only shown in the flight world
 const rodRig = createCatRod(); // the cat's line + bobber, rides on the avatar
 playerCat.group.add(rodRig.group);
 scene.add(rodRig.world); // line + bobber live in scene space, parked in the sea
@@ -994,13 +997,19 @@ function setWorld(name) {
   // fishing rig) live outside worlds.blender, so world visibility misses
   // them: hide them in the flight world or they float over the islands.
   // (The code world keeps the old behaviour - it is the edit/debug space.)
+  // Phase 2: swap cat avatar for girl pilot in the flight world; the
+  // fisherman becomes her visible co-pilot there.
   if (name === 'flight') {
+    playerCat.group.visible = false;
+    playerGirl.group.visible = thirdPerson;
     house.group.visible = false;
     rodRig.world.visible = false;
     stallCat.group.visible = false;
-    fisherman.group.visible = false;
+    fisherman.group.visible = true; // co-pilot in the flight world
     for (const c of clanCats) c.group.visible = false;
   } else if (name === 'blender') {
+    playerCat.group.visible = thirdPerson;
+    playerGirl.group.visible = false;
     house.group.visible = true;
     rodRig.world.visible = true;
     stallCat.group.visible = true;
@@ -1234,6 +1243,13 @@ function travelGateway(to) {
     player.set(stone.x, stone.y + 0.2, stone.z);
     gatewayCd = 8;
   }
+
+  // Phase 2: position the fisherman as co-pilot in the flight world, a few
+  // units to the side of the arrival spot.
+  if (to === 'flight') {
+    fisherman.group.position.set(player.x + 2, player.y, player.z);
+    fisherman.group.rotation.y = catYaw;
+  }
   velocity.set(0, 0, 0);
   onGround = false;
 
@@ -1245,8 +1261,8 @@ function travelGateway(to) {
   }
   chirp();
   showMessage(to === 'flight'
-    ? 'The world ripples - the cat steps onto a wind-swept island far from home.'
-    : 'The world ripples - the cat is back on Flower Island.', 4);
+    ? 'The world ripples - the cat transforms into a girl pilot, ready for flight.'
+    : 'The world ripples - the girl pilot transforms back into the cat, home on Flower Island.', 4);
   return true;
 }
 
@@ -1458,7 +1474,7 @@ function updateCamera(dt) {
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
 window.__game = {
-  camera, scene, player, playerCat, stallCat, clanCats, flowers, house,
+  camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
     catYaw, camOrbitYaw, camPitch: camOrbitPitch, hunger, thirst, hours: dayNight.getTime().hours,
@@ -1678,10 +1694,12 @@ renderer.setAnimationLoop(() => {
     dialogueEl.style.left = `${Math.min(Math.max(bx, bw / 2 + 8), window.innerWidth - bw / 2 - 8)}px`;
     dialogueEl.style.top = `${Math.min(Math.max(by, bh + 22), window.innerHeight - 30)}px`;
   }
-  if (playerCat.group.visible) {
+  // Update the active avatar (cat on Flower Island, girl pilot in flight world)
+  const activeAvatar = activeWorld === 'flight' ? playerGirl : playerCat;
+  if (activeAvatar.group.visible) {
     camera.getWorldDirection(catDir);
     if (!thirdPerson) catYaw = Math.atan2(catDir.x, catDir.z); // stay in sync for V toggles
-    playerCat.update(dt, {
+    activeAvatar.update(dt, {
       x: player.x, z: player.z,
       feetY: player.y,
       yaw: catYaw,

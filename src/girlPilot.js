@@ -1,0 +1,147 @@
+// Girl pilot character: a 10-year-old girl built from boxes in code,
+// low-poly style matching the cat and fisherman. She replaces the cat
+// avatar in the flight world and has the same movement/interaction abilities.
+//
+// Local axes: +Z is forward (the direction she faces), Y is up.
+// The group's origin is on the ground between the feet.
+
+import * as THREE from 'three';
+
+const SKIN = 0xf5d0b0;
+const HAIR = 0x8b4513;
+const JACKET = 0x2c5aa0;
+const PANTS = 0x3a3a3a;
+const SHOES = 0x1a1a1a;
+const EYE = 0x4a6fa5;
+
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+function mat(color) {
+  return new THREE.MeshLambertMaterial({ color });
+}
+
+function part(parent, color, w, h, d, x, y, z) {
+  const m = new THREE.Mesh(boxGeo, mat(color));
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
+}
+
+/**
+ * Build the girl pilot rig. Returns { group, parts } where parts are the
+ * joints animations move: head, armL/R, legL/R, torso.
+ */
+function buildGirl() {
+  const group = new THREE.Group();
+  const parts = {};
+
+  // Torso: upright box
+  const torso = new THREE.Group();
+  group.add(torso);
+  parts.torso = torso;
+  part(torso, JACKET, 0.36, 0.44, 0.22, 0, 0.62, 0); // jacket body
+
+  // Head: pivot at the neck
+  const head = new THREE.Group();
+  head.position.set(0, 0.92, 0);
+  part(head, SKIN, 0.28, 0.3, 0.28, 0, 0.12, 0); // face
+  part(head, HAIR, 0.3, 0.18, 0.3, 0, 0.22, -0.02); // hair top
+  part(head, HAIR, 0.08, 0.2, 0.12, -0.14, 0.1, 0.08); // hair side L
+  part(head, HAIR, 0.08, 0.2, 0.12, 0.14, 0.1, 0.08); // hair side R
+  part(head, HAIR, 0.26, 0.06, 0.08, 0, 0.04, 0.14); // bangs
+  for (const side of [-1, 1]) {
+    part(head, EYE, 0.05, 0.05, 0.02, side * 0.07, 0.14, 0.15); // eyes
+  }
+  part(head, SKIN, 0.06, 0.04, 0.04, 0, 0.06, 0.16); // nose
+  torso.add(head);
+  parts.head = head;
+
+  // Arms: pivot at the shoulder
+  for (const [name, side] of [['L', -1], ['R', 1]]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.24, 0.78, 0);
+    part(arm, JACKET, 0.1, 0.32, 0.1, 0, -0.16, 0); // upper arm
+    part(arm, SKIN, 0.09, 0.14, 0.09, 0, -0.38, 0); // forearm/hand
+    torso.add(arm);
+    parts[`arm${name}`] = arm;
+  }
+
+  // Legs: pivot at the hip
+  for (const [name, side] of [['L', -1], ['R', 1]]) {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.1, 0.4, 0);
+    part(leg, PANTS, 0.12, 0.32, 0.12, 0, -0.16, 0); // thigh
+    part(leg, SHOES, 0.13, 0.08, 0.16, 0, -0.36, 0.02); // shoe
+    torso.add(leg);
+    parts[`leg${name}`] = leg;
+  }
+
+  group.userData.parts = parts;
+  return group;
+}
+
+/**
+ * The player's girl pilot avatar. update(dt, ctx) where ctx is
+ * { x, z, feetY, yaw, speed, running, onGround, idleTime } - same interface
+ * as the cat so main.js can swap between them seamlessly.
+ */
+export function createGirlPilot() {
+  const group = buildGirl();
+  group.name = 'girl-pilot';
+  const { parts } = group.userData;
+  let cycle = 0; // leg swing phase
+
+  // Rest transforms for the walk animation
+  const rest = {
+    head: parts.head.position.clone(),
+    arms: [parts.armL.position.clone(), parts.armR.position.clone()],
+    legs: [parts.legL.position.clone(), parts.legR.position.clone()],
+  };
+
+  return {
+    group,
+    sit: 0, // girl doesn't sit like the cat, but keep the property for compatibility
+
+    update(dt, ctx) {
+      group.position.set(ctx.x, ctx.feetY, ctx.z);
+      group.rotation.y = ctx.yaw;
+
+      const speed = ctx.speed || 0;
+      const moving = speed > 0.1;
+
+      if (moving) {
+        cycle += dt * (ctx.running ? 12 : 8);
+        const swing = Math.sin(cycle) * 0.4;
+
+        // Leg swing
+        parts.legL.rotation.x = swing;
+        parts.legR.rotation.x = -swing;
+
+        // Arm swing (opposite to legs)
+        parts.armL.rotation.x = -swing * 0.6;
+        parts.armR.rotation.x = swing * 0.6;
+
+        // Slight body bob
+        parts.torso.position.y = Math.abs(Math.sin(cycle * 2)) * 0.03;
+      } else {
+        // Idle: return to rest, gentle breathing
+        const breathe = Math.sin(Date.now() * 0.002) * 0.01;
+        parts.legL.rotation.x = 0;
+        parts.legR.rotation.x = 0;
+        parts.armL.rotation.x = breathe;
+        parts.armR.rotation.x = -breathe;
+        parts.torso.position.y = 0;
+      }
+
+      // Jump pose: tuck legs slightly
+      if (!ctx.onGround) {
+        parts.legL.rotation.x = 0.3;
+        parts.legR.rotation.x = -0.3;
+        parts.armL.rotation.x = -0.5;
+        parts.armR.rotation.x = -0.5;
+      }
+    },
+  };
+}
