@@ -12,6 +12,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   in both views, so no forced switch is needed.
 
 ### Added
+- Foxes in speed boats around Flower Island (`src/foxBoats.js`,
+  `src/main.js`): three foxes (red, arctic, silver) ride little speed boats
+  on the sea — cruising lazily, randomly bursting at full throttle toward
+  the pier, then circling the island. Keep-out steering keeps them off the
+  shore and out of the jetty; the fox leans forward and whips its tail while
+  rushing. Shown only in the Blender world.
 - Flight world with three themed islands (`src/flightWorld.js`,
   `src/main.js`): the Gateway now leads to a separate flight world
   containing three fictional low-poly island regions — volcanic

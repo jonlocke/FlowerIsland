@@ -33,6 +33,7 @@ import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod 
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
 import { createFlightWorld, FLIGHT_ISLANDS } from './flightWorld.js';
 import { createAircraft, createAirport } from './aircraft.js';
+import { createFoxBoats } from './foxBoats.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo, munch, glug } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 
@@ -180,6 +181,11 @@ playerGirl.group.visible = false; // only shown in the flight world
 const rodRig = createCatRod(); // the cat's line + bobber, rides on the avatar
 playerCat.group.add(rodRig.group);
 scene.add(rodRig.world); // line + bobber live in scene space, parked in the sea
+
+// Foxes in speed boats (List 4 item 1): scene-root actors on the sea around
+// Flower Island, like the cats - the physics raycasts never hit them.
+const foxBoats = createFoxBoats(3);
+scene.add(foxBoats.group);
 
 // Aircraft (List 3 Phase 3): low-poly PA-24-style plane for flight missions
 const aircraft = createAircraft();
@@ -1244,6 +1250,8 @@ function setWorld(name) {
     flightMode.boarding = false;
     flightMode.inApproach = false;
   }
+  // Fox boats need the Blender world's sea; hide them in the other worlds.
+  foxBoats.group.visible = name === 'blender';
   // The flight world has no Flower-Island spawn: travelGateway places the
   // player at the arrival spot right after switching.
   if (name !== 'flight') respawn();
@@ -1709,6 +1717,13 @@ window.__game = {
     spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),
   get goal() { return { lifetimeEarned, goalDone, hasRod }; },
+  foxBoats: () => foxBoats.boats.map((b) => ({
+    state: b.state,
+    x: +b.group.position.x.toFixed(1),
+    z: +b.group.position.z.toFixed(1),
+    speed: +b.speed.toFixed(1),
+    distFromIsland: +Math.hypot(b.group.position.x - 16, b.group.position.z - 16).toFixed(1),
+  })),
   get dialogue() {
     return {
       open: dialogueOpen,
@@ -1983,6 +1998,7 @@ renderer.setAnimationLoop(() => {
   }
   stallCat.update(dt, player);
   for (const cat of clanCats) cat.update(dt, player);
+  if (foxBoats.group.visible) foxBoats.update(dt, elapsed);
   renderer.render(scene, camera);
   frames++; fpsTime += dt;
   if (fpsTime >= 0.5) {

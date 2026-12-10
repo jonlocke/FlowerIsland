@@ -1,31 +1,42 @@
 To do:-
 [List 4 ]
-1) The games has foxes that ride around in the speed boat, and randomly speed up to the pier, and around the islands in the water in their boats. 
 2) The camera must follow the airplane, and the blue line must be in an arc to follow.
 3) All the islands must increase in size.
 4) The charachter must be able to go inside the airport, so it must be bigger. And talk to the ticket counter assistant.
-
+5) Reverse the lookup down mouse motion when in third person on the cat.
+6) The main charachter is FireStar make sure that the name is consistent in the instructions and lore.
+7) The hut needs actual windows, not just holes.
+8) The hut needs stairs to get in, and a front door.
+9) The flight controls for pitch and roll are reversed. Also auto land in the area of the airport doesnt seem to work.
+10) When the Charachter boards the aircraft, shes on top of it, both her and the co pilot should be in the planes cockpit.
+11) The place is 90 degress off and in the middle of the runway when spawned. It should be at the beginning of the runway. And take off in the direction of the runway.
+12) When boarding, the passengers should walk out of the airport to the plane.
+13) The pilot is a girl, with long brown hair and a pilots hat. 
+14) The airport building should be abeam the runway.
+15) The plane can fly right through the ocean. It s should bounce and become airborne again.
+16) Landing lights should be used at night. Automatically activated.
+17) The paw attack seems to be active in the flight sim. This shouldnt be. Change it to the pilot saluting. With a hand movement. yes sir!
+18) The plane can fly outside the world by a a large amount. When the aircraft reached a boundary, it should re orientate to the destination boundary.
+19) The Night and Day cycle needs to speed up x4.
 
 
 [List 3 WORK-125]
 
+**Phase 4: Flight gameplay**
+3) Each flight should provide an always-visible blue route line through the sky. The player should control the aircraft during the journey and follow the route toward the destination airport, but leaving the route should not incur a penalty. When the aircraft reaches the destination's landing approach area, the player should be able to press a landing button to activate the automatic landing sequence. Each flight should take approximately five minutes during normal gameplay.
+7) Passengers should board automatically at each airport before departure. After the player lands successfully at the destination airport, the passengers should leave the aircraft and each pay the same fixed amount of credits. The payment should be recorded immediately and preserved when the player returns to Flower Island. If the player cancels the flight, the passengers should be returned or refunded and no delivery payment should be awarded.
+
+**Phase 5: Polish and documentation**
+8) *(Continued)* Full co-pilot animations and flight guidance.
+10) After arriving in the flight world, the girl should spawn outside the airport and walk inside to the ticket desk. When she is within the ticket desk's interaction vicinity, the desk should automatically display a text bubble explaining the flight controls, available destinations, passenger process, route guidance, landing process, and return monolith. The instructions should be available again later if the player needs a reminder.
+11) Tess should record major design and architectural decisions in `progress.md` as implementation proceeds. Each entry should include the decision, alternatives considered, reason for the choice, and any impact on gameplay, performance, or architecture. The record should be reviewed as part of the pull request for the flight-world implementation.
+
 
 Done:-
-[List 3 WORK-125 — Phase 5: Polish and documentation]
+[List 4]
 
-8) *(Continued)* Full co-pilot animations and flight guidance.
-   [DONE — Added updateCopilotAnimation() in fisherman.js: during flight, fisherman points forward periodically and looks around; on ground, casual idle motion. More expressive head movement (tilt + turn) in flight world context. Main.js uses co-pilot animation when activeWorld === 'flight', regular idle on Flower Island.]
-10) After arriving in the flight world, the girl should spawn outside the airport and walk inside to the ticket desk. When she is within the ticket desk's interaction vicinity, the desk should automatically display a text bubble explaining the flight controls, available destinations, passenger process, route guidance, landing process, and return monolith. The instructions should be available again later if the player needs a reminder.
-    [DONE — Added ticket desk mesh inside each airport terminal (aircraft.js). checkTicketDesk() in main.js shows flight instructions message when player is within 2 units of a ticket desk. Instructions list: E to board, F take off, 1/2/3 destination, W/S pitch, A/D roll, Q/E throttle, L land, Esc cancel.]
-11) Tess should record major design and architectural decisions in `progress.md` as implementation proceeds. Each entry should include the decision, alternatives considered, reason for the choice, and any impact on gameplay, performance, or architecture. The record should be reviewed as part of the pull request for the flight-world implementation.
-    [DONE — Added "Design decisions (List 3 flight world implementation)" section to progress.md with 10 decisions: on-demand flight world loading, three worlds instead of two, arcade physics, flight duration mismatch, payment on landing vs boarding, manual boarding deviation, fisherman as co-pilot not passenger, camera follows aircraft via player sync, blue route line as THREE.Line, auto-landing on L key.]
-
-[List 3 WORK-125 — Phase 4: Flight gameplay]
-
-3) Each flight should provide an always-visible blue route line through the sky. The player should control the aircraft during the journey and follow the route toward the destination airport, but leaving the route should not incur a penalty. When the aircraft reaches the destination's landing approach area, the player should be able to press a landing button to activate the automatic landing sequence. Each flight should take approximately five minutes during normal gameplay.
-   [DONE — Blue route line implemented in Phase 3 (THREE.Line from aircraft to destination). Auto-landing implemented in Phase 3 (L key activates automatic descent when in approach range). No penalty for leaving route. Flight duration: islands 80 units apart at speed 25 = ~3-5 sec direct flight (far below 5-min target; may need distance/speed adjustment in future iteration).]
-7) Passengers should board automatically at each airport before departure. After the player lands successfully at the destination airport, the passengers should leave the aircraft and each pay the same fixed amount of credits. The payment should be recorded immediately and preserved when the player returns to Flower Island. If the player cancels the flight, the passengers should be returned or refunded and no delivery payment should be awarded.
-   [DONE — Passenger payment system: landAircraft() awards 3 passengers x 100 credits = 300 credits on successful landing, updates coins and lifetimeEarned, calls checkGoal(). cancelFlight() does NOT award payment. Manual E-key boarding still in place (auto-boarding not implemented). Payment preserved across world transitions via flowers.inventory.coins.]
+1) The games has foxes that ride around in the speed boat, and randomly speed up to the pier, and around the islands in the water in their boats.
+   [DONE — src/foxBoats.js: three foxes (red, arctic, silver) in speed boats cruise the sea around Flower Island, randomly burst at full throttle to the pier, then circle the island. Keep-out steering keeps them off the shore and out of the jetty; foxes lean and tails whip while rushing. Shown only in the Blender world.]
 
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 

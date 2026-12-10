@@ -2,17 +2,27 @@
 
 Working log so sessions don't redo work. Keep this detailed and up to date.
 
-## Current goal (session 2026-12-10, List 3)
+## Current goal (session 2026-12-10, List 4)
 
-Branch `main`. Implement List 3 from Features-and-fixes.md (5 phases, Option B).
-**ALL 5 PHASES DONE**:
-- Phase 1 (items 1, 4, 5): Flight world foundation — DONE
-- Phase 2 (items 8, 9): Character system — DONE
-- Phase 3 (items 2, 6): Aircraft basics — DONE
-- Phase 4 (items 3, 7): Flight gameplay — DONE
-- Phase 5 (items 8 cont, 10, 11): Polish and documentation — DONE
+Branch `main`. List 3 DONE (5 phases, commits up to dad06bb; PR pending at end
+of the list per QWEN.md — user has moved on to List 4 without a PR yet).
+Implementing List 4 from Features-and-fixes.md, in list order:
+1) DONE — Foxes in speed boats: `src/foxBoats.js` (3 foxes: red/arctic/silver;
+   cruise → rush-to-pier → circle state machine + keep-out steering: island
+   ring R_SAFE=16, outer R_FAR=34, jetty box). Wired into main.js (scene-root
+   group, hidden outside blender world, updated in render loop, `__game.foxBoats()`
+   debug hook). Verified in browser: 3 boats, states cycle, 0 errors, screenshot
+   shows silver fox in white/red boat off the pier. Committed.
+2) NEXT — Camera must follow the airplane (already synced via player-position
+   sync; verify/improve) + blue route line must be an ARC (currently straight
+   THREE.Line in src/aircraft.js).
+3) Flight-world islands increase in size (ISLAND_RADIUS 15 → bigger in
+   src/flightWorld.js; **user confirmed flight-world only**, Flower Island
+   unchanged). Check runway/airport/monolith placement still fits.
+4) Airport bigger so character can go inside; ticket counter assistant NPC
+   with voice-bubble dialogue (reuse openDialogue/talkTarget system).
 
-**Ready for PR.** All List 3 items implemented and committed.
+Workflow: one item at a time — code, build, Playwright check, commit.
 
 ## Phase 1: Flight world foundation — DONE
 
@@ -256,7 +266,6 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- Create PR for List 3 (all 5 phases).
-- List 4 is now in Features-and-fixes.md (foxes in speed boats, camera follows
-  airplane with arc blue line, larger islands, airport interior with ticket
-  counter assistant).
+- List 4 item 2: camera follows airplane + arc blue route line (aircraft.js).
+- Then List 4 items 3 (bigger flight islands) and 4 (airport interior + ticket
+  assistant). PR for List 3 still pending at end of list; confirm with user.
