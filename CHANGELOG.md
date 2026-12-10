@@ -12,6 +12,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   in both views, so no forced switch is needed.
 
 ### Added
+- Flight world with three themed islands (`src/flightWorld.js`,
+  `src/main.js`): the Gateway now leads to a separate flight world
+  containing three fictional low-poly island regions — volcanic
+  (Iceland-inspired), icy (Greenland-inspired), and green coastal
+  (UK-inspired) — each with a runway, ocean plane, and themed
+  decorations. The world loads on-demand when entering the Gateway and
+  unloads (with full GPU disposal) on return, keeping Flower Island
+  performance unaffected. A return monolith on the volcanic island sends
+  the player back to Flower Island. The code world is now only accessible
+  via the C-key toggle. Scene-root actors (cats, fisherman, house, stall)
+  are hidden in the flight world and restored on return. Wider fog
+  (near 60, far 300) gives the flight world an open-ocean feel.
 - Eating and drinking sounds, a hut lantern that comes on at dusk, and
   windows in the hut (`src/audio.js`, `src/skyCycle.js`, `src/house.js`,
   `src/main.js`, both world generators): the food bowl plays three short

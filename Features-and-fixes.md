@@ -1,11 +1,6 @@
 To do:-
 [List 3 WORK-125]
 
-**Phase 1: Flight world foundation**
-1) Replace the current code-generated world with a separate Blender flight world. When the player enters the Gateway, the cat immediately transforms into the girl pilot, and the fisherman appears as her co-pilot. The flight world contains three fictional low-poly island regions inspired by Greenland, Iceland, and the UK. The flight world should load only after entering the Gateway so Flower Island performance is not affected. Returning through the Gateway should unload the flight world, transform the girl back into the cat, and preserve the player's credits. In normal gameplay, the Gateway should still require 1,000 credits. Development shortcuts should allow testers to fast-forward time, enable autopilot, and open the Gateway without earning 1,000 credits. **Keep the original game fast.**
-4) The flight world should replace the current empty Blender world accessed through the Gateway. The return monolith should remain visible from the flight-world spawn point. The player must land and walk to the monolith to return to Flower Island. The player should return to the Flower Island location where they entered the Gateway.
-5) The three fictional island regions should use a stylised, low-poly art style consistent with Flower Island. Each region should have a distinct visual theme: volcanic, icy, or green coastal. The geography should be simplified for gameplay rather than geographically realistic. Each flight leg should take no more than five minutes during normal gameplay.
-
 **Phase 2: Character system**
 9) When the player enters the Gateway, the cat should transform into a 10-year-old girl using a separate character model and a visual transformation effect. The girl becomes the pilot, while the fisherman is revealed as her father and remains her co-pilot throughout the flight world. The girl should have the same movement and interaction abilities as the cat. When the player returns through the return monolith, the girl should transform back into the cat.
 8) The fisherman should always travel with the girl as her visible co-pilot. He should have simple co-pilot animations, such as looking around and pointing out destinations, and provide spoken or text-based flight guidance. He should remain visible during the automatic landing sequence and return to Flower Island with the girl when the player uses the return monolith. *(Basic presence in Phase 2, full animations/guidance in Phase 5)*
@@ -25,6 +20,15 @@ To do:-
 
 
 Done:-
+[List 3 WORK-125 — Phase 1: Flight world foundation]
+
+1) Replace the current code-generated world with a separate Blender flight world. When the player enters the Gateway, the cat immediately transforms into the girl pilot, and the fisherman appears as her co-pilot. The flight world contains three fictional low-poly island regions inspired by Greenland, Iceland, and the UK. The flight world should load only after entering the Gateway so Flower Island performance is not affected. Returning through the Gateway should unload the flight world, transform the girl back into the cat, and preserve the player's credits. In normal gameplay, the Gateway should still require 1,000 credits. Development shortcuts should allow testers to fast-forward time, enable autopilot, and open the Gateway without earning 1,000 credits. **Keep the original game fast.**
+   [Phase 1 implements the flight world with three themed islands, on-demand load/unload, Gateway routing, and return monolith. Character transformation (girl pilot) deferred to Phase 2. Autopilot deferred to Phase 3 (needs aircraft).]
+4) The flight world should replace the current empty Blender world accessed through the Gateway. The return monolith should remain visible from the flight-world spawn point. The player must land and walk to the monolith to return to Flower Island. The player should return to the Flower Island location where they entered the Gateway.
+   [DONE — return monolith on volcanic island, visible from spawn, round-trip tested.]
+5) The three fictional island regions should use a stylised, low-poly art style consistent with Flower Island. Each region should have a distinct visual theme: volcanic, icy, or green coastal. The geography should be simplified for gameplay rather than geographically realistic. Each flight leg should take no more than five minutes during normal gameplay.
+   [DONE — volcanic/icy/green coastal islands with runways, flat plateaus, themed decorations.]
+
 [List 2 WORK-123]
 (Bracketed notes are Star's suggested defaults, 9 Dec 22:16 - Jon can change any of them.)
 

@@ -1,11 +1,17 @@
 // Voxel Starter - three.js first-person walk-around.
 //
-// Two worlds, switched with the C key:
-//   1. public/models/world.glb  - a voxel island modelled as cubes and merged
-//      per material (made by blender/make_world.py in Blender, or by
-//      scripts/make_world.mjs when Blender isn't installed). Fixed scenery.
+// Three worlds:
+//   1. public/models/world.glb  - the default world: a voxel island modelled
+//      as cubes and merged per material (made by blender/make_world.py in
+//      Blender, or by scripts/make_world.mjs when Blender isn't installed).
+//      Fixed scenery. The Gateway stone on Flower Island leads to the flight
+//      world; the C key toggles to/from the code world.
 //   2. src/voxelChunk.js        - a chunk generated in code from a 3D array,
 //      drawn with InstancedMesh. This is the one you can make editable.
+//      Only reachable via the C key.
+//   3. src/flightWorld.js       - three themed islands for the flight sim
+//      (List 3 Phase 1). Loaded on-demand when entering the Gateway,
+//      unloaded (and disposed) when returning to Flower Island.
 //
 // Player: PointerLockControls for mouse look, W/S to walk, A/D to turn the
 // cat (no strafing), Space to jump. In third person the camera follows the
@@ -24,6 +30,7 @@ import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat
 import { createHouse } from './house.js';
 import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
+import { createFlightWorld } from './flightWorld.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo, munch, glug } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 
@@ -86,11 +93,48 @@ dayNight.onDawn(() => {
 });
 
 // ---------------------------------------------------------------- worlds
-const worlds = { blender: new THREE.Group(), code: new THREE.Group() };
+const worlds = { blender: new THREE.Group(), code: new THREE.Group(), flight: new THREE.Group() };
 worlds.blender.name = 'blender-world';
 worlds.code.name = 'code-chunk-world';
-scene.add(worlds.blender, worlds.code);
+worlds.flight.name = 'flight-world';
+scene.add(worlds.blender, worlds.code, worlds.flight);
 let activeWorld = 'blender';
+
+// Flight world (List 3): loaded on-demand, contains three island regions
+let flightWorldData = null;
+function loadFlightWorld() {
+  if (flightWorldData) return flightWorldData;
+  flightWorldData = createFlightWorld();
+  worlds.flight.add(flightWorldData.group);
+  prepareMeshes(worlds.flight);
+  // The group is brand new: refresh matrices NOW, or the arrival-probe
+  // raycasts below would hit the un-rotated geometry (identity matrixWorld)
+  // and drop the player in mid-air.
+  worlds.flight.updateMatrixWorld(true);
+  return flightWorldData;
+}
+function unloadFlightWorld() {
+  if (!flightWorldData) return;
+  worlds.flight.remove(flightWorldData.group);
+  // Free GPU memory: the flight world is only resident while the player is
+  // inside it, so Flower Island keeps its full frame budget (List 3 item 1).
+  flightWorldData.group.traverse((o) => {
+    if (o.isMesh) {
+      o.geometry.dispose();
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) m.dispose();
+    }
+  });
+  flightWorldData = null;
+}
+
+/** Register the flight world's return monolith as its gateway stone. */
+function registerFlightStone() {
+  if (gatewayStones.flight || !flightWorldData) return;
+  const s = flightWorldData.returnStone;
+  s.visible = true;
+  gatewayStones.flight = { group: s, x: s.position.x, y: s.position.y, z: s.position.z, yaw: s.rotation.y };
+}
 
 function prepareMeshes(root) {
   root.traverse((o) => {
@@ -658,7 +702,7 @@ function dialogueOptions() {
         opts.push({
           label: 'About the Gateway',
           run: () => {
-            dlgReply = `Beyond the island there is another sky. Earn ${GATEWAY_CREDITS - lifetimeEarned} more credits and the stall cat will raise the Gateway stones.`;
+            dlgReply = `Beyond the island there is another sky. Earn ${GATEWAY_CREDITS - lifetimeEarned} more credits and the stall cat will raise the Gateway.`;
             renderDialogue();
           },
         });
@@ -667,7 +711,7 @@ function dialogueOptions() {
           label: 'Raise the Gateway',
           run: () => {
             raiseGateway();
-            dlgReply = 'The ground hums and black stones rise by the stall and on the far hill. Step into one and mind your whiskers - they do not ask which world you came from.';
+            dlgReply = 'The ground hums and a black stone rises by the stall. Step into it and mind your whiskers - it leads to a wind-swept island, and a matching monolith waits to send you home.';
             renderDialogue();
           },
         });
@@ -845,7 +889,7 @@ window.addEventListener('keydown', (e) => {
     const now = performance.now();
     if (now - lastTap < 700) {
       if (!gatewayRaised) raiseGateway({ dev: true });
-      else travelGateway(activeWorld === 'blender' ? 'code' : 'blender');
+      else travelGateway(activeWorld === 'flight' ? 'blender' : 'flight');
     }
     lastTap = now;
   }
@@ -934,15 +978,42 @@ function setWorld(name) {
   activeWorld = name;
   worlds.blender.visible = name === 'blender';
   worlds.code.visible = name === 'code';
+  worlds.flight.visible = name === 'flight';
   flowers.setVisible(name === 'blender');
+  // The flight world is much larger: widen the fog there so neighbouring
+  // islands are visible across the water.
+  scene.fog.near = name === 'flight' ? 60 : 40;
+  scene.fog.far = name === 'flight' ? 300 : 110;
   worldLabel.textContent = name === 'blender'
     ? 'World: Blender export (world.glb)'
-    : 'World: code-generated chunk (voxelChunk.js)';
+    : name === 'flight'
+      ? 'World: flight world (three islands)'
+      : 'World: code-generated chunk (voxelChunk.js)';
   for (const [wn, stone] of Object.entries(gatewayStones)) stone.group.visible = wn === name;
-  respawn();
+  // Scene-root Flower-Island actors (hut, stall cat, fisherman, clan cats,
+  // fishing rig) live outside worlds.blender, so world visibility misses
+  // them: hide them in the flight world or they float over the islands.
+  // (The code world keeps the old behaviour - it is the edit/debug space.)
+  if (name === 'flight') {
+    house.group.visible = false;
+    rodRig.world.visible = false;
+    stallCat.group.visible = false;
+    fisherman.group.visible = false;
+    for (const c of clanCats) c.group.visible = false;
+  } else if (name === 'blender') {
+    house.group.visible = true;
+    rodRig.world.visible = true;
+    stallCat.group.visible = true;
+    placeFisherman(); // re-place: keeps a no-ground clan cat / fisherman hidden
+    placeClanCats();
+  }
+  // The flight world has no Flower-Island spawn: travelGateway places the
+  // player at the arrival spot right after switching.
+  if (name !== 'flight') respawn();
 }
 
 function toggleWorld() {
+  if (activeWorld === 'flight') return; // the flight world is Gateway-only
   setWorld(activeWorld === 'blender' ? 'code' : 'blender');
 }
 
@@ -1024,10 +1095,11 @@ function respawn() {
 }
 
 // ---------------------------------------------------------------- gateway
-// To do 10: black monoliths, one per world, that carry the cat between the
-// Blender island and the code chunk. The shopkeeper raises them (rod owned +
-// GATEWAY_CREDITS lifetime); stepping into a stone switches worlds and pops
-// the cat out on the far side of the other world's stone.
+// To do 10 + List 3 Phase 1: black monoliths that carry the cat between
+// Flower Island and the flight world. The shopkeeper raises the island stone
+// (rod owned + GATEWAY_CREDITS lifetime); stepping into it loads the flight
+// world and pops the cat out by the return monolith there. Walking into the
+// return monolith carries the cat back to the island stone it entered from.
 const gatewayStones = {};
 const GATEWAY_TRIGGER = 1.6; // walk-into radius of a stone (slab is 2.4 wide: half-width 1.2 + body radius 0.3, so the cat trips as it steps into the face)
 let gatewayRaised = false;
@@ -1036,13 +1108,14 @@ let gatewayCd = 0;
 /**
  * First TERRAIN hit below y=100 in a named world, or null. The world groups
  * also hold props (the gateway stones), so only terrain meshes - world_* from
- * the Blender export, chunk_* from the code chunk - count as ground.
+ * the Blender export, chunk_* from the code chunk, flight_* from the flight
+ * world - count as ground.
  */
 function groundIn(name, x, z) {
   ray.set(new THREE.Vector3(x, 100, z), DOWN);
   ray.far = 200;
   const hits = ray.intersectObject(worlds[name], true);
-  return hits.find((h) => /^(world|chunk)_/.test(h.object.name)) ?? null;
+  return hits.find((h) => /^(world|chunk|flight)_/.test(h.object.name)) ?? null;
 }
 
 /**
@@ -1068,10 +1141,14 @@ function solidSpotIn(name, x, z) {
 }
 
 /**
- * Raise both stones. Returns true if they rose. Code-level gate: outside dev
- * mode the cat must own the rod and have GATEWAY_CREDITS lifetime earnings -
- * the shopkeeper offer only appears then anyway, this is the backstop. The
- * dev "tt" combo and the __game hooks pass { dev: true } to bypass.
+ * Raise the Gateway stone. Returns true if it rose. Code-level gate: outside
+ * dev mode the cat must own the rod and have GATEWAY_CREDITS lifetime
+ * earnings - the shopkeeper offer only appears then anyway, this is the
+ * backstop. The dev "tt" combo and the __game hooks pass { dev: true }.
+ *
+ * List 3 Phase 1: the stone leads to the flight world (loaded on demand),
+ * not the code chunk; the code world stays on the C-key toggle. The flight
+ * world's return monolith is registered when the world loads.
  */
 function raiseGateway({ dev = false } = {}) {
   if (gatewayRaised || !worldLoaded || stallPos === null) return false;
@@ -1080,7 +1157,6 @@ function raiseGateway({ dev = false } = {}) {
   const dir = new THREE.Vector2(SPAWN.x - stallPos.x, SPAWN.z - stallPos.z).normalize();
   const bx = stallPos.x + dir.x * 4.5, bz = stallPos.z + dir.y * 4.5;
   const spotB = solidSpotIn('blender', bx, bz);
-  const spotC = solidSpotIn('code', 16, 16);
   const place = (name, spot, facingX, facingZ) => {
     const stone = createGatewayStone();
     const pos = spot || { x: SPAWN.x, y: 3, z: SPAWN.z };
@@ -1091,12 +1167,10 @@ function raiseGateway({ dev = false } = {}) {
     worlds[name].add(stone);
     gatewayStones[name] = { group: stone, x: pos.x, y: pos.y, z: pos.z, yaw };
   };
-  // Blender stone beside the stall (facing the stall approach), code stone on
-  // the chunk's centre hill (facing the Blender spawn side).
+  // Blender stone beside the stall (facing the stall approach).
   place('blender', spotB, stallPos.x, stallPos.z);
-  place('code', spotC, SPAWN.x, SPAWN.z);
   chirp();
-  showMessage('The ground hums - two black Gateway stones rise: one by the stall on the island, one in the code world!', 5);
+  showMessage('The ground hums - a black Gateway stone rises by the stall: it leads to the flight world!', 5);
   return true;
 }
 
@@ -1136,6 +1210,15 @@ function arrivalSpotIn(to, stone) {
 /** Step through a stone: switch world, pop out on the other world's stone. */
 function travelGateway(to) {
   if (gatewayCd > 0) return false;
+  const from = activeWorld;
+
+  // Flight world (List 3 Phase 1): load on demand and register its return
+  // monolith as the destination stone before looking it up.
+  if (to === 'flight') {
+    loadFlightWorld();
+    registerFlightStone();
+  }
+
   const stone = gatewayStones[to];
   if (!stone) return false;
   gatewayCd = 2;
@@ -1153,8 +1236,17 @@ function travelGateway(to) {
   }
   velocity.set(0, 0, 0);
   onGround = false;
+
+  // Leaving the flight world: tear it down again so Flower Island stays fast.
+  // The cat returns to the Flower Island gateway stone - the spot it entered.
+  if (from === 'flight') {
+    unloadFlightWorld();
+    delete gatewayStones.flight;
+  }
   chirp();
-  showMessage('The world ripples - the cat steps out under a different sky.', 4);
+  showMessage(to === 'flight'
+    ? 'The world ripples - the cat steps onto a wind-swept island far from home.'
+    : 'The world ripples - the cat is back on Flower Island.', 4);
   return true;
 }
 
@@ -1163,11 +1255,12 @@ function updateGateway(dt, t) {
   if (gatewayCd > 0) gatewayCd -= dt;
   if (!gatewayRaised) return;
   const stone = gatewayStones[activeWorld];
+  if (!stone) return; // the code world (C-key) has no stone
   stone.group.userData.pulse(t);
   const dx = player.x - stone.x, dz = player.z - stone.z;
   if (gatewayCd <= 0 && dx * dx + dz * dz < GATEWAY_TRIGGER * GATEWAY_TRIGGER
     && Math.abs(player.y - stone.y) < 4.6) {
-    travelGateway(activeWorld === 'blender' ? 'code' : 'blender');
+    travelGateway(activeWorld === 'flight' ? 'blender' : 'flight');
   }
 }
 
@@ -1175,6 +1268,7 @@ function updateGateway(dt, t) {
 function nearGateway() {
   if (!gatewayRaised) return false;
   const stone = gatewayStones[activeWorld];
+  if (!stone) return false;
   const dx = player.x - stone.x, dz = player.z - stone.z;
   return dx * dx + dz * dz < 3.2 * 3.2 && Math.abs(player.y - stone.y) < 4.6;
 }
@@ -1421,11 +1515,17 @@ window.__game = {
     const pos = (w) => gatewayStones[w]
       ? { x: gatewayStones[w].x, y: gatewayStones[w].y, z: gatewayStones[w].z }
       : null;
-    return { raised: gatewayRaised, active: activeWorld, blender: pos('blender'), code: pos('code') };
+    return { raised: gatewayRaised, active: activeWorld, blender: pos('blender'), flight: pos('flight') };
   },
   raiseGateway: () => raiseGateway({ dev: true }),
   raiseGated: () => raiseGateway(), // the shopkeeper's gated path, for tests
-  travelGateway: (to) => travelGateway(to === 'code' ? 'code' : 'blender'),
+  travelGateway: (to) => travelGateway(to),
+  get flightWorld() {
+    return {
+      loaded: !!flightWorldData,
+      islands: flightWorldData ? flightWorldData.islands.map((i) => ({ ...i })) : [],
+    };
+  },
   showChallenge,
   swipe: trySwipe,
   pounce: tryPounce,
