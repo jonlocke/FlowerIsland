@@ -18,6 +18,10 @@ const PILLOW = 0xf2efe4; // bed pillow
 const BOWL = 0xb8b0a2; // food / water bowl, glazed ceramic
 const FISH = 0xe07856; // the fish dinner
 const WATER = 0x5aa7d8; // water in the bowl
+const IRON = 0x3a3d42; // lantern cap + cord, dark iron
+const GLASS = 0x6e5a44; // lantern body, unlit amber glass
+const GLOW = 0xffc27a; // lantern flame, warm emissive
+const LAMP_MAX = 8; // lantern light intensity at full night (To do 11)
 
 export function createHouse() {
   const group = new THREE.Group();
@@ -42,6 +46,11 @@ export function createHouse() {
   const bowlMat = new THREE.MeshLambertMaterial({ color: BOWL });
   const fishMat = new THREE.MeshLambertMaterial({ color: FISH });
   const waterMat = new THREE.MeshLambertMaterial({ color: WATER });
+  const ironMat = new THREE.MeshLambertMaterial({ color: IRON });
+  const glassMat = new THREE.MeshLambertMaterial({
+    color: GLASS, emissive: GLOW, emissiveIntensity: 0,
+  });
+  let lampLight = null; // created in place() once the hut coords are known
 
   function box(w, h, d, mat, x, y, z) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -107,8 +116,36 @@ export function createHouse() {
     waterPos.set(fx, fy, wz);
     box(0.5, 0.12, 0.5, bowlMat, fx, fy + 0.06, wz); // bowl
     box(0.4, 0.04, 0.4, waterMat, fx, fy + 0.12, wz); // water surface
+
+    // Hanging lantern in the middle of the room (To do 11): the render loop
+    // fades its light in with the night factor, so it comes on at dusk and
+    // off at dawn. It casts shadows, so the walls and roof block it and the
+    // light escapes through the doorway and the window holes in world.glb.
+    const lx = hut.x0 + hut.w / 2;
+    const lz = hut.z0 + hut.d / 2;
+    const ly = fy + 2.0; // hangs near the top of the 3-high interior
+    const ceiling = fy + 3;
+    box(0.06, ceiling - (ly + 0.21), 0.06, ironMat, lx, (ceiling + ly + 0.21) / 2, lz); // cord
+    box(0.34, 0.08, 0.34, ironMat, lx, ly + 0.17, lz); // cap
+    box(0.26, 0.22, 0.26, glassMat, lx, ly, lz); // glowing body
+    lampLight = new THREE.PointLight(0xffb168, 0, 12, 2);
+    lampLight.position.set(lx, ly - 0.15, lz);
+    lampLight.castShadow = true;
+    lampLight.shadow.mapSize.set(512, 512);
+    lampLight.shadow.camera.near = 0.2;
+    lampLight.shadow.camera.far = 13; // matches the light distance
+    lampLight.shadow.bias = -0.004;
+    group.add(lampLight);
   }
 
-  return { group, place, safePos, tablePos, bedPos, foodPos, waterPos,
+  /** Fade the lantern with the night factor n (0 = day, 1 = night). */
+  function setLamp(n) {
+    if (!lampLight) return;
+    lampLight.intensity = n * LAMP_MAX;
+    glassMat.emissiveIntensity = n * 1.6;
+  }
+
+  return { group, place, safePos, tablePos, bedPos, foodPos, waterPos, setLamp,
+    get lampLight() { return lampLight; },
     get placed() { return placed; } };
 }

@@ -182,6 +182,55 @@ export function splashYelp() {
   src.stop(t + dur);
 }
 
+/** Mealtime: three short crunchy chomps (band-passed noise bursts). */
+export function munch() {
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const t = t0 + i * 0.14;
+    const dur = 0.09;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer();
+    src.playbackRate.value = 0.8 + Math.random() * 0.4;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 300 + Math.random() * 240;
+    bp.Q.value = 0.9;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.2, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(master);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+}
+
+/** Drink time: three descending "glug" blips, like laps from a water bowl. */
+export function glug() {
+  if (!ctx) return;
+  const t0 = ctx.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const t = t0 + i * 0.16;
+    const dur = 0.12;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    const f0 = 340 - i * 45;
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 0.45, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+}
+
 /** Conversation: a few short chirpy "mew" blips at random pitches. */
 export function chirp() {
   if (!ctx) return;

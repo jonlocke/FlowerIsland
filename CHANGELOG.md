@@ -12,6 +12,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   in both views, so no forced switch is needed.
 
 ### Added
+- Eating and drinking sounds, a hut lantern that comes on at dusk, and
+  windows in the hut (`src/audio.js`, `src/skyCycle.js`, `src/house.js`,
+  `src/main.js`, both world generators): the food bowl plays three short
+  synthesized chomps and the water bowl three descending glug blips when the
+  cat eats or drinks. A hanging lantern (iron cord and cap, amber glass body)
+  is placed in the middle of the hut room and fades in with the day/night
+  cycle's night factor, so it glows at dusk and fades out at dawn; it casts
+  shadows, so the walls and roof block it and the warm light escapes through
+  the doorway and the new window holes. The hut now has five voxel window
+  holes at mid-wall height - one on each side wall, one on the back wall and
+  one on either side of the door - carved in both the Blender and code world
+  generators and regenerated into `public/models/world.glb`. The holes sit
+  above knee height, so the collision rays still see solid wall and the cat
+  cannot walk out through a window.
 - Two black Gateway monoliths linking the island and the code world
   (`src/gateway.js`, `src/main.js`): once the cat owns the fishing rod and
   has earned 1,000 lifetime coins, the stall cat's offer raises a pair of

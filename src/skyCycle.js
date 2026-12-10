@@ -156,5 +156,9 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
   /** True once the sky is properly dark (the cat can sleep then). */
   function isDarkNow() { return night > 0.5; }
 
-  return { update, getTime, setHours, isDarkNow, onDawn };
+  /** The 0..1 night factor (0 = full day, 1 = full night) for smooth fades
+   * like the hut lantern (To do 11). Tracks the same curve as the sky. */
+  function getNight() { return night; }
+
+  return { update, getTime, setHours, isDarkNow, onDawn, getNight };
 }

@@ -12,7 +12,20 @@ commit "Item N: ..." -> push branch. PR body goes OUTSIDE the repo to
 C:\Users\jonlo\Apps\ai-game-lab\runs\tess-pr-body-20261209-list2.md.
 
 Status: items 12 (f760879) + 13 (e931759) DONE + pushed. To do 1-10 DONE
-(10 = gateway monoliths, base 8c86e89 + hardened return trip). To do 11 left. NOTE for tests: flowers added by
+(10 = gateway monoliths, base 8c86e89 + hardened return trip). To do 11 IN
+PROGRESS - CODE COMPLETE: 5 window holes in both generators + world.glb
+regenerated (in sync, 468252 bytes); munch/glug in audio.js hooked into
+tryEat/tryDrink + __game.sound; lantern (cord/cap/glass + shadow-casting
+PointLight 0xffb168, dist 12) in house.js place(), setLamp(n) driven by
+new skyCycle getNight() in render loop, gated to blender world; __game.lamp
+getter. TESTED (?debug=1): eat -> 3 noise bursts, drink -> 3 sine blips
+(node-count patch); lamp noon off / night intensity 8 / 3% residual at 07:00
+(dawn fade band, by design); KeyW walks cat 20.5->21.68 stopping at +x wall
+face 22 - radius (window column blocks, y stays 7); KeyC to code world ->
+intensity 0, back -> 8. Screenshots: day interior window hole w/ sky, night
+exterior warm glow through hole, night interior glowing lantern + starry sky
+through window. 0 console errors. Build clean. CHANGELOG done. NEXT: commit
++ push. NOTE for tests: flowers added by
 respawn() need one render frame before raycasts hit them (matrixWorld); await
 2 rAF in browser_evaluate after setHours/dawn/teleport before picking.
 Third-person picking = nearest flower in reach (no camera ray); hint matches.
@@ -141,7 +154,12 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   group visible=true / blender false, player on chunk_grass y=6 at 2.4u
   from stone; round trip back lands on world_grass y=5, visibilities flip
   correctly. npm run build clean.
-- To do 11: TODO (see brief order)
+- To do 11 eat/drink sounds + hut lantern + windows: DONE. audio.js munch/
+  glug hooked into tryEat/tryDrink; house.js lantern (cord/cap/glass +
+  shadow PointLight) + setLamp(n); skyCycle getNight(); main.js render loop
+  drives setLamp(getNight()) gated to blender world; __game.sound + __game.lamp.
+  5 window holes (both generators + world.glb regenerated, in sync).
+  Collision intact (knee/waist rays hit solid y7 wall under the y8 holes).
 
 ## Assumptions / decisions
 

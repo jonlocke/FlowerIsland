@@ -24,7 +24,7 @@ import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat
 import { createHouse } from './house.js';
 import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
-import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo } from './audio.js';
+import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo, munch, glug } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 
 // ---------------------------------------------------------------- settings
@@ -500,6 +500,7 @@ function trySleep() {
 
 function tryEat() {
   if (hunger > 0.99) { showMessage('The cat is too full to eat'); return; }
+  munch(); // To do 11: chomp-chomp while eating
   const caught = fishCount > 0; // a fresh catch goes first, then the hut bowl
   if (caught) fishCount--;
   hunger = Math.min(1, hunger + 0.5);
@@ -508,6 +509,7 @@ function tryEat() {
 
 function tryDrink() {
   if (thirst > 0.99) { showMessage('The cat is not thirsty'); return; }
+  glug(); // To do 11: glug-glug while drinking
   thirst = Math.min(1, thirst + 0.5);
   showMessage('The cat drinks from the bowl');
 }
@@ -1391,9 +1393,16 @@ window.__game = {
   },
   sound: (name) => {
     initAudio();
-    const fn = { swoosh, meow, chirp }[name];
+    const fn = { swoosh, meow, chirp, munch, glug }[name];
     if (fn) fn();
     return audioState();
+  },
+  get lamp() {
+    return {
+      night: dayNight.getNight(),
+      intensity: house.lampLight ? house.lampLight.intensity : 0,
+      on: !!house.lampLight && house.lampLight.intensity > 0.01,
+    };
   },
   music: () => { initAudio(); startMusic(); return musicInfo(); },
   buyRod: tryBuyRod,
@@ -1550,6 +1559,9 @@ renderer.setAnimationLoop(() => {
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
   dayNight.update(dt);
+  // To do 11: the hut lantern follows the night factor - on at dusk, off at
+  // dawn. Gated to the blender world, where the hut (and lantern) exists.
+  house.setLamp(activeWorld === 'blender' ? dayNight.getNight() : 0);
   elapsed += dt;
   updateFishing(dt, elapsed);
   updateGateway(dt, elapsed);
