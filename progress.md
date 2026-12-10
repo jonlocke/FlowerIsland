@@ -5,11 +5,14 @@ Working log so sessions don't redo work. Keep this detailed and up to date.
 ## Current goal (session 2026-12-10, List 3)
 
 Branch `main`. Implement List 3 from Features-and-fixes.md (5 phases, Option B).
-Phase 1 (items 1, 4, 5) DONE. Phase 2 (items 8, 9 — character system) DONE.
-Phase 3 (items 2, 6 — aircraft) DONE. Phase 4 (items 3, 7 — flight gameplay)
-DONE: passenger payments implemented (100 credits per passenger, 300 per flight),
-awarded on successful landing, no payment on cancel. Next: Phase 5 (polish and
-documentation). PR at end of ALL 5 phases.
+**ALL 5 PHASES DONE**:
+- Phase 1 (items 1, 4, 5): Flight world foundation — DONE
+- Phase 2 (items 8, 9): Character system — DONE
+- Phase 3 (items 2, 6): Aircraft basics — DONE
+- Phase 4 (items 3, 7): Flight gameplay — DONE
+- Phase 5 (items 8 cont, 10, 11): Polish and documentation — DONE
+
+**Ready for PR.** All List 3 items implemented and committed.
 
 ## Phase 1: Flight world foundation — DONE
 
@@ -227,8 +230,33 @@ rollout. Alternative: require manual throttle/flare control — rejected because
 item 6 says "press the landing button to activate the automatic landing sequence."
 Impact: forgiving landing system, no crash-landing scenarios.
 
+## Phase 5: Polish and documentation — DONE
+
+Ticket desk instructions (item 10):
+- Added ticket desk mesh inside each airport terminal (`src/aircraft.js`)
+- `checkTicketDesk()` in `src/main.js` shows flight controls message when
+  player is within 2 units of a ticket desk
+- Instructions: E board, F take off, 1/2/3 destination, W/S pitch, A/D roll,
+  Q/E throttle, L land, Esc cancel
+
+Co-pilot animations (item 8 continued):
+- Added `updateCopilotAnimation()` in `src/fisherman.js`
+- During flight: fisherman points forward periodically (arm raised), looks
+  around more (head turn), subtle head tilt
+- On ground: casual idle motion (regular `updateFisherman()`)
+- Main.js uses co-pilot animation when `activeWorld === 'flight'`
+
+Design decisions record (item 11):
+- Added "Design decisions (List 3 flight world implementation)" section to
+  `progress.md` with 10 decisions covering: on-demand loading, three worlds,
+  arcade physics, flight duration mismatch, payment timing, manual boarding,
+  fisherman role, camera sync, route line, auto-landing
+
+Build clean (263ms). All List 3 items complete.
+
 ## Next steps
 
-- Phase 5: Polish and documentation (items 8 continued, 10, 11). Full
-  co-pilot animations, ticket desk instructions, design decisions record.
-- PR at end of all 5 phases.
+- Create PR for List 3 (all 5 phases).
+- List 4 is now in Features-and-fixes.md (foxes in speed boats, camera follows
+  airplane with arc blue line, larger islands, airport interior with ticket
+  counter assistant).
