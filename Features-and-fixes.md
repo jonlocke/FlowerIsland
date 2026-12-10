@@ -1,4 +1,12 @@
 To do:-
+[List 4 ]
+1) The games has foxes that ride around in the speed boat, and randomly speed up to the pier, and around the islands in the water in their boats. 
+2) The camera must follow the airplane, and the blue line must be in an arc to follow.
+3) All the islands must increase in size.
+4) The charachter must be able to go inside the airport, so it must be bigger. And talk to the ticket counter assistant.
+
+
+
 [List 3 WORK-125]
 
 **Phase 4: Flight gameplay**

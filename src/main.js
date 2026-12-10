@@ -273,11 +273,16 @@ function landAircraft() {
   aircraft.land(dest.runwayY);
   aircraft.clearRoute();
   aircraft.disembarkPassengers();
+  // Award passenger payment (3 passengers x PASSENGER_PAY)
+  const payment = 3 * PASSENGER_PAY;
+  flowers.inventory.coins += payment;
+  lifetimeEarned += payment;
+  checkGoal();
   // Position player at the airport
   player.set(dest.x, dest.runwayY, dest.z);
   flightMode.currentAirport = dest;
   flightMode.destination = null;
-  showMessage(`Landed at ${dest.name} airport - passengers paid!`);
+  showMessage(`Landed at ${dest.name} airport - passengers paid ${payment} credits!`);
 }
 
 /** Cancel the flight and return to the ground. */
@@ -534,6 +539,7 @@ function withdrawAll() {
 // Reaching the goal puts a fishing rod up for sale at the stall (R key).
 const GOAL_CREDITS = 500;
 const ROD_PRICE = 250;
+const PASSENGER_PAY = 100; // credits per passenger for a successful flight delivery
 let lifetimeEarned = 0;
 let goalDone = false;
 let hasRod = false;

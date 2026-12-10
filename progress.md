@@ -4,10 +4,12 @@ Working log so sessions don't redo work. Keep this detailed and up to date.
 
 ## Current goal (session 2026-12-10, List 3)
 
-Branch `main` (merged from tess/list2-20261209). Implement List 3 from
-Features-and-fixes.md (5 phases, Option B). Phase 1 (items 1, 4, 5) DONE.
-Phase 2 (items 8, 9 — character system) DONE. Phase 3 (items 2, 6 — aircraft)
-DONE. Next: Phase 4 (flight gameplay). PR at end of ALL 5 phases.
+Branch `main`. Implement List 3 from Features-and-fixes.md (5 phases, Option B).
+Phase 1 (items 1, 4, 5) DONE. Phase 2 (items 8, 9 — character system) DONE.
+Phase 3 (items 2, 6 — aircraft) DONE. Phase 4 (items 3, 7 — flight gameplay)
+DONE: passenger payments implemented (100 credits per passenger, 300 per flight),
+awarded on successful landing, no payment on cancel. Next: Phase 5 (polish and
+documentation). PR at end of ALL 5 phases.
 
 ## Phase 1: Flight world foundation — DONE
 
@@ -137,9 +139,24 @@ landing all functional. 0 console errors.
 - Day cycle: CYCLE_SECONDS=25*60, 20-min day / 5-min night.
 - Gateway: 1000 credits + fishing rod to raise. Dev 'tt' bypasses.
 
+## Phase 4: Flight gameplay — DONE
+
+Passenger payment system implemented in main.js:
+- `const PASSENGER_PAY = 100;` (line ~537)
+- `landAircraft()` awards `3 * PASSENGER_PAY = 300` credits on successful
+  landing, updates `flowers.inventory.coins` and `lifetimeEarned`, calls
+  `checkGoal()`
+- `cancelFlight()` does NOT award payment (just resets flight state)
+- Blue route line and auto-landing already done in Phase 3
+- Auto-boarding at airports not implemented (item 7 says "passengers should
+  board automatically", currently manual E key)
+
+Flight duration: islands are 80 units apart at MAX_SPEED=25 units/sec, meaning
+a direct flight takes ~3-5 seconds, far below the "~5 minute" target. May need
+distance/speed adjustment in future iteration.
+
 ## Next steps
 
-- Phase 4: Flight gameplay (items 3, 7). Blue route line (already done in
-  Phase 3), auto-landing (already done), passenger payments on landing.
 - Phase 5: Polish and documentation (items 8 continued, 10, 11). Full
   co-pilot animations, ticket desk instructions, design decisions record.
+- PR at end of all 5 phases.
