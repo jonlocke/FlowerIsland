@@ -255,6 +255,11 @@ controls.addEventListener('lock', () => { overlay.classList.add('hidden'); showC
 // while a speech bubble is open the mouse is free for clicking replies, so
 // the overlay must stay hidden on unlock
 controls.addEventListener('unlock', () => { if (!dialogueOpen) overlay.classList.remove('hidden'); });
+// if a pointer-lock request ever fails (e.g. straight after Esc), a click on
+// the scene recaptures the mouse without dragging the start overlay back up
+renderer.domElement.addEventListener('click', () => {
+  if (!dialogueOpen && !controls.isLocked) controls.lock();
+});
 
 // ---------------------------------------------------------------- flowers UI
 const SELL_RANGE = 3; // how close to the stall counts as "at the stall"
@@ -739,7 +744,10 @@ function closeDialogue() {
   talkCat = null;
   dlgReply = null;
   dialogueEl.classList.add('hidden');
-  overlay.classList.remove('hidden'); // click to re-capture the mouse
+  // Re-capture the mouse straight away instead of re-showing the start
+  // overlay; closeDialogue runs inside a click or keydown, so the
+  // pointer-lock request has a user gesture behind it.
+  controls.lock();
 }
 
 const keys = new Set();

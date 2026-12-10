@@ -158,6 +158,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   run of `make_world.py` is still untested.
 - Daytime sky recoloured to a warm orange (`DAY_SKY` 0xff9f6b in `src/skyCycle.js`).
 
+### Fixed
+- Exiting cat chat no longer re-shows the start/instructions overlay
+  (`src/main.js`): closing a speech bubble now re-captures the mouse with a
+  direct pointer-lock request (closing happens inside a click or keydown, so
+  the gesture requirement is met) instead of popping the overlay back up. If
+  the browser refuses the re-lock (e.g. straight after Esc), a click on the
+  scene recaptures the mouse without dragging the overlay back.
+
 ## [0.1.0] - Initial commit
 
 ### Added
