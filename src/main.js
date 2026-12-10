@@ -409,8 +409,12 @@ function tryInteract() {
     return;
   }
   if (nearStall()) { sellAll(); return; }
-  camera.getWorldDirection(viewDir);
-  const color = flowers.pick(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir);
+  const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
+  // Third person: the camera looks down at the cat from above, so no
+  // eye-level ray reaches same-level blooms - the cat grabs the nearest one.
+  const color = thirdPerson
+    ? flowers.pickNearest(eye)
+    : flowers.pick(eye, camera.getWorldDirection(viewDir));
   if (color) showMessage(`Picked a ${color} flower`);
 }
 
@@ -617,6 +621,8 @@ window.addEventListener('mousemove', (e) => {
   if (e.movementX || e.movementY) idleTime = 0;
   // Third person: moving the mouse left/right rotates the camera around the cat.
   if (thirdPerson && e.movementX) camOrbitYaw -= e.movementX * ORBIT_MOUSE_SENS;
+  // Mouse forward/back arcs the camera up and over the cat (clamped pitch).
+  if (thirdPerson && e.movementY) camOrbitPitch = clampPitch(camOrbitPitch - e.movementY * ORBIT_PITCH_SENS);
 });
 
 window.addEventListener('resize', () => {
@@ -636,6 +642,7 @@ function setThirdPerson(v) {
     camera.getWorldDirection(camDir);
     catYaw = Math.atan2(camDir.x, camDir.z);
     camOrbitYaw = catYaw + Math.PI;
+    camOrbitPitch = ORBIT_PITCH_HOME;
     orbitWeight = 0;
   } else {
     // back to first person: look level along the cat's facing
@@ -803,6 +810,16 @@ function updatePlayer(dt) {
 // ---------------------------------------------------------------- camera
 const THIRD_DIST = 4.5;   // how far from the cat the camera sits
 const THIRD_HEIGHT = 1.6; // how far above the feet
+// Item 13: mouse-controlled orbit pitch (rad), positive arcs the camera up and
+// over the cat. Clamped so it never dips under the ground or flips over the top.
+const ORBIT_PITCH_SENS = 0.002;
+const ORBIT_PITCH_MIN = -0.12;
+const ORBIT_PITCH_MAX = 1.35;
+// The old fixed height expressed as an orbit elevation, so the default view
+// is unchanged: sin(HOME) * THIRD_DIST = THIRD_HEIGHT - 0.9 (pivot offset).
+const ORBIT_PITCH_HOME = Math.asin((THIRD_HEIGHT - 0.9) / THIRD_DIST);
+let camOrbitPitch = ORBIT_PITCH_HOME;
+const clampPitch = (p) => Math.min(ORBIT_PITCH_MAX, Math.max(ORBIT_PITCH_MIN, p));
 const ORBIT_AFTER = 2.0;  // idle seconds before the camera starts circling the cat
 const ORBIT_SPEED = 0.22; // idle orbit rate, rad/s
 const camDesired = new THREE.Vector3();
@@ -839,10 +856,11 @@ function updateCamera(dt) {
   camOrbitYaw += dt * ORBIT_SPEED * orbitWeight;
 
   orbitPivot.set(player.x, player.y + 0.9, player.z);
+  const horiz = Math.cos(camOrbitPitch) * THIRD_DIST;
   camDesired.set(
-    orbitPivot.x + Math.sin(camOrbitYaw) * THIRD_DIST,
-    player.y + THIRD_HEIGHT,
-    orbitPivot.z + Math.cos(camOrbitYaw) * THIRD_DIST,
+    orbitPivot.x + Math.sin(camOrbitYaw) * horiz,
+    orbitPivot.y + Math.sin(camOrbitPitch) * THIRD_DIST,
+    orbitPivot.z + Math.cos(camOrbitYaw) * horiz,
   );
   clipCamera(camDesired, orbitPivot);
   camera.position.copy(camDesired);
@@ -855,7 +873,7 @@ window.__game = {
   camera, scene, player, playerCat, stallCat, clanCats, flowers, house,
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
-    catYaw, camOrbitYaw, hunger, thirst, hours: dayNight.getTime().hours,
+    catYaw, camOrbitYaw, camPitch: camOrbitPitch, hunger, thirst, hours: dayNight.getTime().hours,
     spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),
   get goal() { return { lifetimeEarned, goalDone, hasRod }; },
@@ -886,6 +904,7 @@ window.__game = {
   swipe: trySwipe,
   pounce: tryPounce,
   setView: setThirdPerson,
+  setOrbit: (yaw, pitch) => { camOrbitYaw = yaw; if (pitch !== undefined) camOrbitPitch = clampPitch(pitch); },
   setHours: (h) => dayNight.setHours(h),
   respawnFlowers: () => flowers.respawn(),
   sellAll,
@@ -964,10 +983,11 @@ function updateHud(dt) {
       if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
     }
     else {
-      camera.getWorldDirection(viewDir);
-      if (flowers.aimFlower(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir)) {
-        hint = 'E - pick flower';
-      }
+      const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
+      const aimed = thirdPerson
+        ? flowers.nearest(eye)
+        : flowers.aimFlower(eye, camera.getWorldDirection(viewDir));
+      if (aimed) hint = 'E - pick flower';
     }
   }
   hintLabel.textContent = hint;

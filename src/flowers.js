@@ -116,15 +116,45 @@ export function createFlowers() {
     return flowers.includes(o) ? o : null;
   }
 
-  /** Pick the aimed flower. Returns its colour, or null if nothing aimed. */
-  function pick(origin, dir) {
-    const f = aimFlower(origin, dir);
-    if (!f) return null;
+  /** Remove a flower from the world and add its colour to the inventory. */
+  function take(f) {
     group.remove(f);
     flowers = flowers.filter((x) => x !== f);
     if (f.userData.slot !== undefined) slots[f.userData.slot] = null; // free the point for dawn regrowth
     inventory[f.userData.color]++;
     return f.userData.color;
+  }
+
+  /** Pick the aimed flower. Returns its colour, or null if nothing aimed. */
+  function pick(origin, dir) {
+    const f = aimFlower(origin, dir);
+    return f ? take(f) : null;
+  }
+
+  /**
+   * Nearest bloom to `origin` within reach (3D distance to the flower head),
+   * any direction. Third-person picking uses this: the camera looks down at
+   * the cat from above, so no eye-level ray reaches same-level blooms, and
+   * the cat just grabs the closest one (Codex review item 13).
+   */
+  function nearest(origin, maxDist = PICK_RANGE) {
+    if (!group.visible) return null;
+    let best = null, bestD = maxDist;
+    for (const f of flowers) {
+      const d = Math.hypot(
+        f.position.x - origin.x,
+        f.position.y + 0.5 - origin.y,
+        f.position.z - origin.z,
+      );
+      if (d < bestD) { bestD = d; best = f; }
+    }
+    return best;
+  }
+
+  /** Pick the nearest flower in reach. Returns its colour, or null. */
+  function pickNearest(origin) {
+    const f = nearest(origin);
+    return f ? take(f) : null;
   }
 
   /**
@@ -176,5 +206,5 @@ export function createFlowers() {
 
   function setVisible(v) { group.visible = v; }
 
-  return { group, inventory, populate, aimFlower, pick, respawn, craftBundle, sellAtStall, setVisible };
+  return { group, inventory, populate, aimFlower, pick, nearest, pickNearest, respawn, craftBundle, sellAtStall, setVisible };
 }

@@ -6,6 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Mouse-controlled third-person camera pitch (`src/main.js`): moving the
+  mouse up/down now arcs the orbit camera over the cat (clamped between a
+  slight under-look and near-overhead), alongside the existing left/right
+  yaw; the pitch resets to the default height whenever third person is
+  toggled on. Third-person flower picking no longer depends on the camera
+  ray - which looked down at the cat and could never reach same-level
+  blooms - the cat simply grabs the nearest flower in reach (3.5 units),
+  and the "E - pick flower" hint uses the same rule so it always matches
+  what E would do. First-person picking is unchanged (camera ray).
 - Flowers regrow at dawn (`src/flowers.js`, `src/skyCycle.js`,
   `src/main.js`): `populate()` remembers every flower's spawn point, and a
   new `onDawn` callback on the day/night cycle (fired when the clock wraps
