@@ -94,11 +94,17 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   + velocity.y 7 hop + showMessage; ground collision calls splashOut on water
   hits (splashCd 1.5s). __game.groundY/isWaterAt hooks. Test: teleport over
   sea (2.5,4,2.5) -> yelp message + player back on land y=3, not water.
-- To do 7 splash logo: DONE (HASH). index.html #splash-avatar redrawn as a
+- To do 7 splash logo: DONE (f6dd92e). index.html #splash-avatar redrawn as a
   32x32 pixel cat sitting on a mini island (grass/dirt/stone bands, one red
   flower) holding a red+yellow+blue bouquet with paws and curled tail.
   Screenshot + zoom verified.
-- To do 8-11: TODO (see brief order)
+- To do 8 longer cycles: DONE (HASH). skyCycle.js: CYCLE_SECONDS = 25*60
+  (one knob), DAY_SHARE 0.8 => 20-min day / 5-min night; tToAngle() warps the
+  sun (day band t<0.8 -> angle 0..PI), getTime/hourToT map clock 06:00-18:00
+  day / 18:00-06:00 night; setHours uses hourToT; sleep's setHours(7) still
+  daylight. Test: setHours 6/12/18/22/0/3/7 -> clock matches (0.5s label
+  throttle - wait 700ms); bg ff9f6b at noon, 070b1e at midnight.
+- To do 9-11: TODO (see brief order)
 
 ## Assumptions / decisions
 

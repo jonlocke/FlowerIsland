@@ -174,6 +174,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   like a speech bubble and closes with J, E or Esc.
 
 ### Changed
+- Day and night cycles are much longer (`src/skyCycle.js`): one constant,
+  `CYCLE_SECONDS = 25 * 60`, sets the whole pace - the cycle is split 4:1
+  day:night, so a day lasts about 20 minutes and the night about 5. The sun
+  angle and the in-game clock now map onto that split (daylight spans
+  06:00-18:00, night 18:00-06:00), and `setHours`/sleep/dawn regrowth follow
+  the same mapping.
 - Splash screen logo (`index.html`): the pixel-art avatar is now the cat
   sitting on its little island (grass, dirt and stone layers with a flower
   blooming) holding a bundle of red, yellow and blue flowers, tail curled
