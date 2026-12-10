@@ -181,8 +181,15 @@ for (const [x, z] of [[8, 9], [11, 22], [24, 22], [6, 17]]) tree(x, z);
   const doorX = x0 + Math.floor(w / 2);
   voxels.delete(key(doorX, y0 + 1, z0));
   voxels.delete(key(doorX, y0 + 2, z0));
-  // window on the +x side
-  voxels.delete(key(x0 + w - 1, y0 + 2, z0 + Math.floor(d / 2)));
+  // To do 11: windows so the hut light shows through at night - one each on
+  // the -x and +x walls (middle), one on the back +z wall, and one either
+  // side of the door on the front -z wall. Middle of the wall height.
+  const winY = y0 + 2;
+  const winZ = z0 + Math.floor(d / 2);
+  for (const [wx, wz] of [
+    [x0, winZ], [x0 + w - 1, winZ], [doorX, z0 + d - 1],
+    [doorX - 1, z0], [doorX + 1, z0],
+  ]) voxels.delete(key(wx, winY, wz));
   // stepped roof
   const roofBase = y0 + wallH + 1;
   for (let step = 0; step < 3; step++) {

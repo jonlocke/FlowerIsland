@@ -1,0 +1,144 @@
+// Voxel old fisherman NPC and the player cat's little rod rig, both built
+// from boxes in code like the cats in cat.js (flat MeshLambert, no textures,
+// a couple of dozen small meshes at most).
+//
+//   createFisherman() - the old man: stands at the jetty with his own line
+//                       in the water; sways idly and bobs his bobber.
+//   createCatRod()    - the rod the player cat holds when fishing: a line
+//                       and bobber that drop into the sea on cast() and dip
+//                       on dip() when a fish bites.
+//
+// Local axes: +Z is forward, Y is up, origin on the ground (feet). The water
+// surface sits one unit below the jetty deck the cat and the old man stand
+// on, so the lines/bobbers hang at local y ~= -0.95.
+
+import * as THREE from 'three';
+
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+function mat(color) {
+  return new THREE.MeshLambertMaterial({ color });
+}
+
+function part(parent, color, w, h, d, x, y, z) {
+  const m = new THREE.Mesh(boxGeo, mat(color));
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  parent.add(m);
+  return m;
+}
+
+const SKIN = 0xd9a878;
+const COAT = 0x5b4632;    // waxed oilskin coat
+const PANTS = 0x403a33;
+const BOOTS = 0x2e2620;
+const BEARD = 0xe3e3dc;
+const HAT = 0x8a2f23;     // knitted cap
+const ROD_WOOD = 0x7a5a34;
+const LINE = 0xf0f0e8;
+const WATER_Y = -0.95;    // sea surface, one unit below the jetty deck
+
+/** The old fisherman. userData.parts: head, armR, rod, bobber for idling. */
+export function createFisherman() {
+  const group = new THREE.Group();
+  const parts = {};
+
+  for (const side of [-1, 1]) {
+    part(group, PANTS, 0.16, 0.55, 0.16, side * 0.11, 0.48, 0);
+    part(group, BOOTS, 0.17, 0.22, 0.26, side * 0.11, 0.11, 0.04);
+  }
+  part(group, COAT, 0.46, 0.55, 0.3, 0, 1.02, 0);          // coat torso
+  part(group, COAT, 0.13, 0.42, 0.13, -0.3, 1.02, 0);      // left arm, down
+
+  const armR = new THREE.Group();                          // right arm, raised
+  armR.position.set(0.28, 1.24, 0.02);
+  part(armR, COAT, 0.13, 0.42, 0.13, 0, -0.2, 0);
+  part(armR, SKIN, 0.11, 0.11, 0.11, 0, -0.42, 0);
+  armR.rotation.x = -0.7;
+  group.add(armR);
+  parts.armR = armR;
+
+  const head = new THREE.Group();
+  head.position.set(0, 1.44, 0);
+  part(head, SKIN, 0.3, 0.3, 0.28, 0, 0.15, 0);
+  part(head, BEARD, 0.28, 0.24, 0.12, 0, 0.04, 0.13);     // beard on the chin
+  part(head, 0x2f2a26, 0.05, 0.05, 0.02, -0.08, 0.2, 0.145);
+  part(head, 0x2f2a26, 0.05, 0.05, 0.02, 0.08, 0.2, 0.145);
+  part(head, HAT, 0.34, 0.18, 0.32, 0, 0.38, 0);          // knitted cap
+  part(head, HAT, 0.36, 0.07, 0.34, 0, 0.29, 0);
+  group.add(head);
+  parts.head = head;
+
+  const rod = new THREE.Group();                          // held over the water
+  rod.position.set(0.28, 1.06, 0.12);
+  rod.rotation.x = 0.42;
+  part(rod, ROD_WOOD, 0.05, 0.05, 1.5, 0, 0, 0.75);
+  group.add(rod);
+  parts.rod = rod;
+
+  const tipY = 1.06 - 1.5 * Math.sin(0.42);
+  const tipZ = 0.12 + 1.5 * Math.cos(0.42);
+  part(group, LINE, 0.02, tipY - WATER_Y, 0.02, 0.28, (tipY + WATER_Y) / 2, tipZ);
+  const bobber = part(group, 0xd84f4f, 0.09, 0.09, 0.09, 0.28, WATER_Y, tipZ);
+  part(bobber, 0xf4f4f0, 0.1, 0.04, 0.1, 0, 0.05, 0);
+  parts.bobber = bobber;
+
+  group.userData.parts = parts;
+  return group;
+}
+
+/** Idle sway + bobber bob; t is seconds of game time. */
+export function updateFisherman(f, t) {
+  const p = f.userData.parts;
+  p.armR.rotation.x = -0.7 + Math.sin(t * 1.1) * 0.06;
+  p.head.rotation.y = Math.sin(t * 0.6) * 0.25;
+  p.bobber.position.y = WATER_Y + Math.sin(t * 2.2) * 0.03;
+}
+
+/**
+ * The cat's rod rig. group (the rod) rides on the player cat; world (the
+ * line + bobber) is added to the SCENE and parked by cast(x, y, z) in open
+ * water past the jetty end - parenting it to the cat would drop the bobber
+ * into the deck planks whenever the cat faces the wrong way.
+ */
+export function createCatRod() {
+  const group = new THREE.Group();
+  group.visible = false;
+
+  const rod = new THREE.Group();
+  rod.position.set(0.14, 0.5, 0.06);
+  rod.rotation.x = 0.5;
+  part(rod, ROD_WOOD, 0.04, 0.04, 0.9, 0, 0, 0.45);
+  group.add(rod);
+
+  const world = new THREE.Group(); // origin sits at the bobber, on the sea
+  world.visible = false;
+  part(world, LINE, 0.02, 1.0, 0.02, 0, 0.55, 0); // line up to the rod tip
+  const bobber = part(world, 0xd84f4f, 0.08, 0.08, 0.08, 0, 0, 0);
+  part(bobber, 0xf4f4f0, 0.09, 0.035, 0.09, 0, 0.045, 0);
+
+  let dipT = 0;
+  return {
+    group,
+    world,
+    cast(x, y, z) {
+      group.visible = true;
+      world.visible = true;
+      world.position.set(x, y, z);
+      dipT = 0;
+      bobber.position.y = 0;
+    },
+    dip() { dipT = 0.35; },
+    hide() {
+      group.visible = false;
+      world.visible = false;
+    },
+    /** Bob the bobber; dipping sinks it for a moment after a bite. */
+    update(dt, t) {
+      if (!group.visible) return;
+      bobber.position.y = Math.sin(t * 2.4) * 0.025 - (dipT > 0 ? 0.22 : 0);
+      if (dipT > 0) dipT -= dt;
+    },
+  };
+}

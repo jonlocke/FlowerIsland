@@ -6,7 +6,11 @@ import * as THREE from 'three';
 
 export const DAY_SKY = 0xff9f6b;
 export const NIGHT_SKY = 0x070b1e;
-export const CYCLE_SECONDS = 120; // one full day + night, in real seconds
+// To do 8: one constant sets the whole day/night pace - real seconds for a
+// full day + night cycle, split 4:1 day:night. At the default 25-minute
+// cycle that is a 20-minute day and a 5-minute night.
+export const CYCLE_SECONDS = 25 * 60;
+const DAY_SHARE = 0.8; // daylight fraction of the cycle (20 of 25 minutes)
 
 const SUN_COLOR = new THREE.Color(0xfff2d6);
 const MOON_COLOR = new THREE.Color(0x93a7e8);
@@ -30,10 +34,16 @@ const MOON_RADIUS = 9;
  * @param {THREE.Vector3} [o.center]   orbit centre (island centre)
  */
 export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16, 0, 16) }) {
-  // t in [0,1): 0 = sunrise, 0.25 = noon, 0.5 = sunset, 0.75 = midnight.
+  // t in [0,1): 0 = sunrise, 0.4 = noon, 0.8 = sunset, 0.9 = midnight.
+  // The first DAY_SHARE of the cycle is daylight, the rest night (To do 8).
   let t = 0.3; // start mid-morning
   let night = 0; // 0 = full day, 1 = full night; gameplay reads it via isDark
   const dayFog = scene.fog;
+  // Item 12: dawn callbacks (flower regrowth). Fired whenever the clock
+  // wraps past t=1 -> t=0, whether that happens naturally or via setHours().
+  const dawnCbs = [];
+  function onDawn(cb) { dawnCbs.push(cb); }
+  function fireDawn() { for (const cb of dawnCbs) cb(); }
 
   // Sun/moon travel a tilted circle so they're not directly overhead at noon.
   const dir = new THREE.Vector3();
@@ -69,8 +79,10 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
   scene.add(moon);
 
   function update(dt) {
+    const prevT = t;
     t = (t + dt / CYCLE_SECONDS) % 1;
-    const angle = t * Math.PI * 2; // 0 = sunrise on the +x side
+    if (t < prevT) fireDawn(); // wrapped past 06:00 = dawn
+    const angle = tToAngle(t); // 0 = sunrise on the +x side, PI = sunset
 
     // Direction from the orbit centre to the sun.
     dir.set(Math.cos(angle), Math.sin(angle), 0.25).normalize();
@@ -102,13 +114,32 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
     moon.visible = nightFactor > 0.01;
   }
 
+  // Cycle progress is not uniform (To do 8): the first DAY_SHARE of the
+  // cycle is daylight (sun angle 0..PI), the remainder is night (PI..2PI).
+  function tToAngle(t) {
+    return t < DAY_SHARE
+      ? (t / DAY_SHARE) * Math.PI
+      : Math.PI + ((t - DAY_SHARE) / (1 - DAY_SHARE)) * Math.PI;
+  }
+
   /** Current time as { hours, minutes }, where t=0 is 06:00 (sunrise). */
   function getTime() {
-    const totalMinutes = (6 + t * 24) * 60;
+    // daylight spans 06:00..18:00, night 18:00..06:00
+    const dayHours = t < DAY_SHARE
+      ? (t / DAY_SHARE) * 12
+      : 12 + ((t - DAY_SHARE) / (1 - DAY_SHARE)) * 12;
+    const gameHour = 6 + dayHours;
     return {
-      hours: Math.floor(totalMinutes / 60) % 24,
-      minutes: Math.floor(totalMinutes % 60),
+      hours: Math.floor(gameHour) % 24,
+      minutes: Math.floor((gameHour % 1) * 60),
     };
+  }
+
+  // Inverse of getTime(): in-game hour -> cycle progress t.
+  function hourToT(hours) {
+    if (hours >= 6 && hours < 18) return ((hours - 6) / 12) * DAY_SHARE;
+    const pastSunset = hours >= 18 ? hours - 18 : hours + 6;
+    return DAY_SHARE + (pastSunset / 12) * (1 - DAY_SHARE);
   }
 
   // Apply immediately so the scene starts in daylight, not a black frame.
@@ -116,12 +147,18 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
 
   /** Test hook: jump the clock to `hours` (t = 0 is 06:00, sunrise). */
   function setHours(hours) {
-    t = ((((hours - 6) / 24) % 1) + 1) % 1;
+    const oldT = t;
+    t = hourToT(hours);
     update(0);
+    if (t < oldT) fireDawn(); // jumped forward past dawn (sleep, or a test hook)
   }
 
   /** True once the sky is properly dark (the cat can sleep then). */
   function isDarkNow() { return night > 0.5; }
 
-  return { update, getTime, setHours, isDarkNow };
+  /** The 0..1 night factor (0 = full day, 1 = full night) for smooth fades
+   * like the hut lantern (To do 11). Tracks the same curve as the sky. */
+  function getNight() { return night; }
+
+  return { update, getTime, setHours, isDarkNow, onDawn, getNight };
 }

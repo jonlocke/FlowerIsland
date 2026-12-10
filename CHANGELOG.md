@@ -5,7 +5,74 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+- Third person is now the default view on launch (`src/main.js`): the game
+  opens behind the cat avatar facing the hut (V still toggles first person;
+  mouse up/down arcs the orbit pitch over the cat, as above). Picking works
+  in both views, so no forced switch is needed.
+
 ### Added
+- Eating and drinking sounds, a hut lantern that comes on at dusk, and
+  windows in the hut (`src/audio.js`, `src/skyCycle.js`, `src/house.js`,
+  `src/main.js`, both world generators): the food bowl plays three short
+  synthesized chomps and the water bowl three descending glug blips when the
+  cat eats or drinks. A hanging lantern (iron cord and cap, amber glass body)
+  is placed in the middle of the hut room and fades in with the day/night
+  cycle's night factor, so it glows at dusk and fades out at dawn; it casts
+  shadows, so the walls and roof block it and the warm light escapes through
+  the doorway and the new window holes. The hut now has five voxel window
+  holes at mid-wall height - one on each side wall, one on the back wall and
+  one on either side of the door - carved in both the Blender and code world
+  generators and regenerated into `public/models/world.glb`. The holes sit
+  above knee height, so the collision rays still see solid wall and the cat
+  cannot walk out through a window.
+- Two black Gateway monoliths linking the island and the code world
+  (`src/gateway.js`, `src/main.js`): once the cat owns the fishing rod and
+  has earned 1,000 lifetime coins, the stall cat's offer raises a pair of
+  tall black stones with glowing purple seams - one beside the island stall,
+  one on the code world's centre hill. Stepping into a stone switches worlds
+  and pops the cat out on solid ground in front of the other stone: the
+  arrival point is ground-probed (point in front of the stone, then
+  sidesteps, then a ring scan), so the cat never lands in a hole, in the
+  sea, or back onto the stone that just carried it, and a short travel
+  cooldown keeps the hop from re-triggering on arrival. Without the rod or
+  the 1,000 coins the stones stay down. In dev builds, double-tapping T
+  raises them for testing.
+- Flower-bundle backpack on the cat avatar (`src/cat.js`, `src/main.js`):
+  once at least one bundle has been crafted, a boxy leather pack (main bag,
+  darker flap, buckle strap and three blooms - red, yellow, blue - on green
+  stems) rides on the cat's back in third person. It sits high on the spine
+  while standing and slides down onto the back when the cat morphs into its
+  idle sit, and hides again while no bundles are held.
+- An old fisherman NPC and a fishing mini-game (`src/fisherman.js`,
+  `src/main.js`, `index.html`): a voxel old man (built from boxes in code,
+  like the cats) stands on the jetty facing the open sea, his own line in
+  the water, swaying and bobbing his bobber. Buy the rod at the stall, ask
+  him to teach you (E near him on the jetty), then stand at the jetty end
+  and press E to cast: the cat's line and bobber drop into the sea past the
+  deck, wait for a bite (the bobber dips, a swoosh plays), then press E
+  again to strike and land a fish. Reel in early with E and get nothing;
+  miss the bite window and the line recasts itself. Caught fish count on a
+  new HUD chip, are eaten at the hut's food bowl, or sell at the stall for
+  6 coins each. The line and bobber live in scene space so they always land
+  in open water, never inside the jetty planks.
+- Mouse-controlled third-person camera pitch (`src/main.js`): moving the
+  mouse up/down now arcs the orbit camera over the cat (clamped between a
+  slight under-look and near-overhead), alongside the existing left/right
+  yaw; the pitch resets to the default height whenever third person is
+  toggled on. Third-person flower picking no longer depends on the camera
+  ray - which looked down at the cat and could never reach same-level
+  blooms - the cat simply grabs the nearest flower in reach (3.5 units),
+  and the "E - pick flower" hint uses the same rule so it always matches
+  what E would do. First-person picking is unchanged (camera ray).
+- Flowers regrow at dawn (`src/flowers.js`, `src/skyCycle.js`,
+  `src/main.js`): `populate()` remembers every flower's spawn point, and a
+  new `onDawn` callback on the day/night cycle (fired when the clock wraps
+  past 06:00, and when `setHours` jumps forward past dawn, e.g. sleeping)
+  calls `flowers.respawn()`, which regrows picked flowers at free spawn
+  points only - never stacking, capped at 42. The flower supply is no longer
+  finite, so the 500-credit first goal and the 250-coin fishing rod are
+  reachable over a few in-game days (~168 coins per day).
 - Background music (`src/audio.js`, `src/main.js`): a gentle, quiet looping
   melody synthesised with Web Audio - a soft pentatonic line (triangle voice
   over a sub-octave sine) scheduled a little ahead of time so it never
@@ -122,6 +189,56 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   was verified to find the same shore as the Node one; a full headless Blender
   run of `make_world.py` is still untested.
 - Daytime sky recoloured to a warm orange (`DAY_SKY` 0xff9f6b in `src/skyCycle.js`).
+- Splash screen type scaled down (`src/style.css`): title 32px to 22px,
+  "Click to play" 22px to 15px, the hint list from the 16px browser default
+  to 12.5px with a tighter line height, and a smaller avatar/panel padding,
+  so the start panel stops feeling like a wall of shouting.
+
+### Added
+- Lore and a journal (`src/lore.js`, `src/main.js`, `index.html`,
+  `src/style.css`): a short intro paragraph on the splash screen tells the
+  story (five clan cats keeping the island in bloom, the 500-credit goal,
+  the old fisherman), and the J key opens a scrollable journal with the full
+  entries. Entries unlock as events happen - meeting the shopkeeper, the
+  clan cats, the old fisherman, crafting a bundle, buying the rod, catching
+  a fish - and stay unlocked across reloads (localStorage). Locked entries
+  show as "(a story you have not lived yet)". The journal frees the mouse
+  like a speech bubble and closes with J, E or Esc.
+
+### Changed
+- Day and night cycles are much longer (`src/skyCycle.js`): one constant,
+  `CYCLE_SECONDS = 25 * 60`, sets the whole pace - the cycle is split 4:1
+  day:night, so a day lasts about 20 minutes and the night about 5. The sun
+  angle and the in-game clock now map onto that split (daylight spans
+  06:00-18:00, night 18:00-06:00), and `setHours`/sleep/dawn regrowth follow
+  the same mapping.
+- Splash screen logo (`index.html`): the pixel-art avatar is now the cat
+  sitting on its little island (grass, dirt and stone layers with a flower
+  blooming) holding a bundle of red, yellow and blue flowers, tail curled
+  up behind - replacing the older paw-licking pose.
+- Gateway monolith widened by one voxel block (`src/gateway.js`,
+  `src/main.js`): the black slab is now 2.4 wide (was 1.4; the code chunk's
+  blocks are 1x1x1), the glowing violet seam scaled up with it (0.6 wide),
+  and the walk-into trigger radius bumped 1.3 -> 1.6 so the cat trips the
+  gateway as it steps into the wider face instead of having to walk onto it.
+
+### Fixed
+- Gateway stones now actually hide/show when travelling (`src/main.js`):
+  `setWorld()` set `.visible` on the `gatewayStones` metadata record instead
+  of the Three.js group (`stone.group.visible`), so the code-world monolith
+  stayed invisible when the cat travelled there (its collision footprint and
+  travel trigger stayed active on an invisible stone).
+- The cat no longer stands on the sea surface: falling into water plays a
+  new yelp + splash sound (`splashYelp` in `src/audio.js`) and immediately
+  bounces the cat back to the nearest shore (`src/main.js`). Water is
+  recognised by mesh name (`world_water`), so the code-generated chunk,
+  which has no water, is unaffected.
+- Exiting cat chat no longer re-shows the start/instructions overlay
+  (`src/main.js`): closing a speech bubble now re-captures the mouse with a
+  direct pointer-lock request (closing happens inside a click or keydown, so
+  the gesture requirement is met) instead of popping the overlay back up. If
+  the browser refuses the re-lock (e.g. straight after Esc), a click on the
+  scene recaptures the mouse without dragging the overlay back.
 
 ## [0.1.0] - Initial commit
 

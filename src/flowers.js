@@ -53,6 +53,10 @@ export function createFlowers() {
   group.name = 'flowers';
   const inventory = { red: 0, yellow: 0, blue: 0, bundles: 0, coins: 0 };
   let flowers = [];
+  // Spawn points remembered from populate() so picked flowers can regrow at
+  // dawn (item 12). slots[i] holds the flower currently on point i, or null.
+  const spawnPoints = [];
+  const slots = [];
 
   const downRay = new THREE.Raycaster();
   downRay.far = 200;
@@ -82,9 +86,14 @@ export function createFlowers() {
         downRay.set(probe.set(fx, 60, fz), DOWN);
         const hit = downRay.intersectObject(grass, false)[0];
         if (!hit) continue;
-        const f = makeFlower(COLOR_ORDER[placed % 3]);
+        const color = COLOR_ORDER[placed % 3];
+        const rotY = hash(z, x) * Math.PI * 2;
+        const f = makeFlower(color);
         f.position.set(fx, hit.point.y, fz);
-        f.rotation.y = hash(z, x) * Math.PI * 2;
+        f.rotation.y = rotY;
+        f.userData.slot = placed;
+        spawnPoints.push({ x: fx, y: hit.point.y, z: fz, color, rotY });
+        slots.push(f);
         group.add(f);
         flowers.push(f);
         placed++;
@@ -107,14 +116,67 @@ export function createFlowers() {
     return flowers.includes(o) ? o : null;
   }
 
+  /** Remove a flower from the world and add its colour to the inventory. */
+  function take(f) {
+    group.remove(f);
+    flowers = flowers.filter((x) => x !== f);
+    if (f.userData.slot !== undefined) slots[f.userData.slot] = null; // free the point for dawn regrowth
+    inventory[f.userData.color]++;
+    return f.userData.color;
+  }
+
   /** Pick the aimed flower. Returns its colour, or null if nothing aimed. */
   function pick(origin, dir) {
     const f = aimFlower(origin, dir);
-    if (!f) return null;
-    group.remove(f);
-    flowers = flowers.filter((x) => x !== f);
-    inventory[f.userData.color]++;
-    return f.userData.color;
+    return f ? take(f) : null;
+  }
+
+  /**
+   * Nearest bloom to `origin` within reach (3D distance to the flower head),
+   * any direction. Third-person picking uses this: the camera looks down at
+   * the cat from above, so no eye-level ray reaches same-level blooms, and
+   * the cat just grabs the closest one (Codex review item 13).
+   */
+  function nearest(origin, maxDist = PICK_RANGE) {
+    if (!group.visible) return null;
+    let best = null, bestD = maxDist;
+    for (const f of flowers) {
+      const d = Math.hypot(
+        f.position.x - origin.x,
+        f.position.y + 0.5 - origin.y,
+        f.position.z - origin.z,
+      );
+      if (d < bestD) { bestD = d; best = f; }
+    }
+    return best;
+  }
+
+  /** Pick the nearest flower in reach. Returns its colour, or null. */
+  function pickNearest(origin) {
+    const f = nearest(origin);
+    return f ? take(f) : null;
+  }
+
+  /**
+   * Item 12: dawn regrowth. Re-create picked flowers at their remembered
+   * spawn points; points that still have a flower are skipped (never stack),
+   * total capped at MAX_FLOWERS. Returns how many grew back.
+   */
+  function respawn() {
+    let grown = 0;
+    for (let i = 0; i < slots.length && flowers.length < MAX_FLOWERS; i++) {
+      if (slots[i]) continue;
+      const p = spawnPoints[i];
+      const f = makeFlower(p.color);
+      f.position.set(p.x, p.y, p.z);
+      f.rotation.y = p.rotY;
+      f.userData.slot = i;
+      slots[i] = f;
+      group.add(f);
+      flowers.push(f);
+      grown++;
+    }
+    return grown;
   }
 
   /** Craft 1 bundle from 1 red + 1 yellow + 1 blue. */
@@ -144,5 +206,5 @@ export function createFlowers() {
 
   function setVisible(v) { group.visible = v; }
 
-  return { group, inventory, populate, aimFlower, pick, craftBundle, sellAtStall, setVisible };
+  return { group, inventory, populate, aimFlower, pick, nearest, pickNearest, respawn, craftBundle, sellAtStall, setVisible };
 }

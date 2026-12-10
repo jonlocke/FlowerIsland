@@ -22,7 +22,10 @@ import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createHouse } from './house.js';
-import { initAudio, audioState, swoosh, meow, chirp, startMusic, musicInfo } from './audio.js';
+import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
+import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
+import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo, munch, glug } from './audio.js';
+import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -75,6 +78,13 @@ scene.add(sun, sun.target);
 // Day/night cycle: sun/moon orbit, sky + fog colour, stars, moon disc.
 const dayNight = createDayNight({ scene, sun, hemi });
 
+// Item 12: at dawn the picked flowers grow back at their old spawn points, so
+// the 500-credit goal stays reachable no matter how many days have passed.
+dayNight.onDawn(() => {
+  const grown = flowers.respawn();
+  if (grown > 0) showMessage(`Dawn: ${grown} flowers grew back`, 4);
+});
+
 // ---------------------------------------------------------------- worlds
 const worlds = { blender: new THREE.Group(), code: new THREE.Group() };
 worlds.blender.name = 'blender-world';
@@ -103,7 +113,12 @@ const playerCat = createPlayerCat();
 const stallCat = createStallCat();
 const clanCats = CLAN_CATS.map((c) => createClanCat(c));
 for (const c of clanCats) c.group.visible = false; // placed once the world loads
-scene.add(playerCat.group, stallCat.group, ...clanCats.map((c) => c.group));
+const fisherman = { group: createFisherman() }; // { group } shape like the cats
+fisherman.group.visible = false; // placed on the jetty once the world loads
+scene.add(playerCat.group, stallCat.group, fisherman.group, ...clanCats.map((c) => c.group));
+const rodRig = createCatRod(); // the cat's line + bobber, rides on the avatar
+playerCat.group.add(rodRig.group);
+scene.add(rodRig.world); // line + bobber live in scene space, parked in the sea
 
 // Hut furniture (safe now, crafting table and bed later), placed at runtime
 // from the `hut` entry of world-info.json.
@@ -132,6 +147,24 @@ function placeStallCat() {
   // stall.y is the ground block index; the walkable surface is one up
   stallCat.group.position.set(x, g ?? stallPos.y + 1, z);
   stallCat.group.rotation.y = Math.atan2(SPAWN.x - x, SPAWN.z - z);
+}
+
+// The jetty end from world-info.json; the fisherman stands a couple of units
+// short of it so the very end stays free for the cat's fishing mini-game.
+const JETTY = new THREE.Vector3(16, 3, 31);
+const FISH_STAND_BACK = 1.8;
+function placeFisherman() {
+  if (!worldLoaded) return;
+  const x = JETTY.x;
+  const z = JETTY.z - FISH_STAND_BACK;
+  const g = groundBelow(x, z, 30, 60);
+  if (g == null) return;
+  fisherman.group.position.set(x, g, z);
+  // Face the open sea to the side: facing along the jetty would drop his
+  // line onto the deck planks instead of into the water.
+  const seaRight = groundBelow(x + 2, z, 30, 60) == null;
+  fisherman.group.rotation.y = seaRight ? Math.PI / 2 : -Math.PI / 2;
+  fisherman.group.visible = true;
 }
 
 // Clan friends scattered around the island (coats from CLAN_CATS in cat.js).
@@ -176,6 +209,10 @@ fetch('/models/world-info.json')
       stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
       placeStallCat();
     }
+    if (info && info.jetty) {
+      JETTY.set(info.jetty.x, info.jetty.y, info.jetty.z);
+      placeFisherman();
+    }
   })
   .catch(() => {}); // graceful: selling just won't be available
 
@@ -189,6 +226,7 @@ loader.load(
     worldLoaded = true;
     placeStallCat();
     placeClanCats();
+    placeFisherman();
     respawn();
   },
   undefined,
@@ -218,7 +256,12 @@ overlay.addEventListener('click', () => { initAudio(); startMusic(); controls.lo
 controls.addEventListener('lock', () => { overlay.classList.add('hidden'); showChallenge(); });
 // while a speech bubble is open the mouse is free for clicking replies, so
 // the overlay must stay hidden on unlock
-controls.addEventListener('unlock', () => { if (!dialogueOpen) overlay.classList.remove('hidden'); });
+controls.addEventListener('unlock', () => { if (!dialogueOpen && !journalOpen) overlay.classList.remove('hidden'); });
+// if a pointer-lock request ever fails (e.g. straight after Esc), a click on
+// the scene recaptures the mouse without dragging the start overlay back up
+renderer.domElement.addEventListener('click', () => {
+  if (!dialogueOpen && !controls.isLocked) controls.lock();
+});
 
 // ---------------------------------------------------------------- flowers UI
 const SELL_RANGE = 3; // how close to the stall counts as "at the stall"
@@ -306,7 +349,97 @@ function tryBuyRod() {
   if (flowers.inventory.coins < ROD_PRICE) { showMessage(`The fishing rod costs ${ROD_PRICE} coins`); return; }
   flowers.inventory.coins -= ROD_PRICE;
   hasRod = true;
+  unlockLore('rod');
   showMessage(`Bought the fishing rod for ${ROD_PRICE} coins!`);
+}
+
+// ---------------------------------------------------------------- fishing
+// The old fisherman on the jetty teaches the cat (once the rod from the
+// stall is owned); after the lesson the cat casts from the very end of the
+// pier and plays a timing mini-game: wait for the bobber, strike with E.
+// Fish are eaten at the hut's food bowl or sold at the stall.
+const FISH_PRICE = 6;
+const JETTY_TIP_RANGE = 1.0; // how close to the jetty end counts as fishing
+const FISH_TALK_RANGE = 1.5; // the old man's own talk range (shorter than cats)
+let learnedFishing = false;
+let fishCount = 0;
+const fishing = { phase: 'idle', timer: 0 };
+const fishCountEl = document.getElementById('fish-count');
+
+const FISH_TALE = [
+  'The moon-high fish bite best after dark, they say.',
+  'I have fished this jetty forty years and still chase the same silver.',
+  'Raw? Never! The hut pan is the place for a fresh catch.',
+];
+
+function nearJettyTip() {
+  return activeWorld === 'blender' &&
+    Math.hypot(player.x - JETTY.x, player.z - JETTY.z) < JETTY_TIP_RANGE;
+}
+
+// The bobber goes past the physical end of the deck (the info tip is the
+// last plank block's start), so it lands in open water whatever way the cat
+// faces; the cat is turned to look down the jetty while casting.
+const CAST_OFFSET = 1.2;
+const castPoint = new THREE.Vector3();
+function doCast() {
+  const dir = new THREE.Vector3(JETTY.x - fisherman.group.position.x, 0,
+    JETTY.z - fisherman.group.position.z);
+  if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+  dir.normalize();
+  catYaw = Math.atan2(dir.x, dir.z);
+  castPoint.set(JETTY.x + dir.x * CAST_OFFSET, JETTY.y - 0.98,
+    JETTY.z + dir.z * CAST_OFFSET);
+  rodRig.cast(castPoint.x, castPoint.y, castPoint.z);
+}
+
+function startFishing() {
+  fishing.phase = 'wait';
+  fishing.timer = 1.5 + Math.random() * 3.5;
+  doCast();
+  showMessage('Cast the line - watch the bobber...', 3);
+}
+
+function cancelFishing(msg) {
+  fishing.phase = 'idle';
+  rodRig.hide();
+  if (msg) showMessage(msg);
+}
+
+/** E at the jetty end with a line out: reel in early, or strike on a bite. */
+function fishingInput() {
+  if (fishing.phase === 'wait') {
+    cancelFishing('Reeled in empty - the fish are shy today');
+  } else {
+    fishCount++;
+    unlockLore('fish');
+    cancelFishing(`Caught a fish! (${fishCount}) - eat it at the hut or sell it at the stall`);
+    chirp();
+  }
+}
+
+function updateFishing(dt, t) {
+  if (fishing.phase === 'idle') return;
+  if (Math.hypot(player.x - JETTY.x, player.z - JETTY.z) > JETTY_TIP_RANGE + 1.2) {
+    cancelFishing('The cat left the jetty');
+    return;
+  }
+  fishing.timer -= dt;
+  rodRig.update(dt, t);
+  if (fishing.phase === 'wait') {
+    if (fishing.timer <= 0) {
+      fishing.phase = 'bite';
+      fishing.timer = 1.1;
+      rodRig.dip();
+      swoosh();
+      showMessage('Something bit! Press E!', 1.2);
+    }
+  } else if (fishing.timer <= 0) {
+    fishing.phase = 'wait';
+    fishing.timer = 1.5 + Math.random() * 3.5;
+    doCast();
+    showMessage('It got away... the line goes back in');
+  }
 }
 
 // ---------------------------------------------------------------- hut spots
@@ -367,12 +500,16 @@ function trySleep() {
 
 function tryEat() {
   if (hunger > 0.99) { showMessage('The cat is too full to eat'); return; }
+  munch(); // To do 11: chomp-chomp while eating
+  const caught = fishCount > 0; // a fresh catch goes first, then the hut bowl
+  if (caught) fishCount--;
   hunger = Math.min(1, hunger + 0.5);
-  showMessage('The cat eats the fish');
+  showMessage(caught ? 'The cat eats a freshly caught fish' : 'The cat eats the fish');
 }
 
 function tryDrink() {
   if (thirst > 0.99) { showMessage('The cat is not thirsty'); return; }
+  glug(); // To do 11: glug-glug while drinking
   thirst = Math.min(1, thirst + 0.5);
   showMessage('The cat drinks from the bowl');
 }
@@ -380,18 +517,35 @@ function tryDrink() {
 /** Sell everything sellable at the stall; returns the sale or null. */
 function sellAll() {
   const sold = flowers.sellAtStall();
-  if (!sold) { showMessage('Nothing to sell - pick some flowers first'); return null; }
-  lifetimeEarned += sold.coins;
-  showMessage(sold.kind === 'bundle'
-    ? `Sold a bundle for ${sold.coins} coins!`
-    : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
-  checkGoal(); // after the sale message so the announcement survives
-  return sold;
+  if (sold) {
+    lifetimeEarned += sold.coins;
+    showMessage(sold.kind === 'bundle'
+      ? `Sold a bundle for ${sold.coins} coins!`
+      : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
+    checkGoal(); // after the sale message so the announcement survives
+    return sold;
+  }
+  if (fishCount > 0) {
+    const n = fishCount;
+    fishCount = 0;
+    const coins = n * FISH_PRICE;
+    flowers.inventory.coins += coins;
+    lifetimeEarned += coins;
+    showMessage(`Sold ${n} fish for ${coins} coins!`);
+    checkGoal();
+    return { kind: 'fish', coins };
+  }
+  showMessage('Nothing to sell - pick some flowers or catch some fish first');
+  return null;
 }
 
 function tryInteract() {
+  // a line out at the jetty end wins over everything: E is the strike key
+  if (fishing.phase !== 'idle' && nearJettyTip()) { fishingInput(); return; }
   const t = talkTarget();
   if (t) { openDialogue(t); return; }
+  // learned the lesson and holding the rod: cast from the very end
+  if (nearJettyTip() && hasRod && learnedFishing) { startFishing(); return; }
   const spot = computeSpot();
   if (spot) {
     if (spot.id === 'safe') setSafeOpen(true);
@@ -402,13 +556,17 @@ function tryInteract() {
     return;
   }
   if (nearStall()) { sellAll(); return; }
-  camera.getWorldDirection(viewDir);
-  const color = flowers.pick(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir);
+  const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
+  // Third person: the camera looks down at the cat from above, so no
+  // eye-level ray reaches same-level blooms - the cat grabs the nearest one.
+  const color = thirdPerson
+    ? flowers.pickNearest(eye)
+    : flowers.pick(eye, camera.getWorldDirection(viewDir));
   if (color) showMessage(`Picked a ${color} flower`);
 }
 
 function tryCraft() {
-  if (flowers.craftBundle()) showMessage('Crafted a flower bundle!');
+  if (flowers.craftBundle()) { showMessage('Crafted a flower bundle!'); unlockLore('bundle'); }
   else showMessage('Bundle needs 1 red + 1 yellow + 1 blue flower');
 }
 
@@ -439,16 +597,21 @@ const CLAN_ASK = [
   'Rain or shine, the flowers win. That is the clan way.',
 ];
 
-function talkName(t) { return t.kind === 'shop' ? 'Shopkeeper' : t.cat.name; }
+function talkName(t) {
+  if (t.kind === 'shop') return 'Shopkeeper';
+  if (t.kind === 'fish') return 'Old fisherman';
+  return t.cat.name;
+}
 
 function talkTarget() {
   if (!worldLoaded) return null;
   let best = null;
-  const consider = (cat, kind) => {
+  const consider = (cat, kind, range = TALK_RANGE) => {
     const d = Math.hypot(player.x - cat.group.position.x, player.z - cat.group.position.z);
-    if (cat.group.visible && d < TALK_RANGE && (!best || d < best.dist)) best = { cat, kind, dist: d };
+    if (cat.group.visible && d < range && (!best || d < best.dist)) best = { cat, kind, dist: d };
   };
   consider(stallCat, 'shop');
+  consider(fisherman, 'fish', FISH_TALK_RANGE);
   for (const c of clanCats) consider(c, 'clan');
   return best;
 }
@@ -463,7 +626,9 @@ function dialogueOptions() {
         dlgReply = sold
           ? (sold.kind === 'bundle'
             ? `A fine bundle - ${sold.coins} coins for you!`
-            : `A ${sold.color} bloom, ${sold.coins} coins. The clan will smile.`)
+            : sold.kind === 'fish'
+              ? `A fine catch - ${sold.coins} coins for you!`
+              : `A ${sold.color} bloom, ${sold.coins} coins. The clan will smile.`)
           : 'Nothing to sell? Pick some flowers out there.';
         renderDialogue();
       },
@@ -488,11 +653,65 @@ function dialogueOptions() {
           renderDialogue();
         },
       });
+    } else if (!gatewayRaised) {
+      if (lifetimeEarned < GATEWAY_CREDITS) {
+        opts.push({
+          label: 'About the Gateway',
+          run: () => {
+            dlgReply = `Beyond the island there is another sky. Earn ${GATEWAY_CREDITS - lifetimeEarned} more credits and the stall cat will raise the Gateway stones.`;
+            renderDialogue();
+          },
+        });
+      } else {
+        opts.push({
+          label: 'Raise the Gateway',
+          run: () => {
+            raiseGateway();
+            dlgReply = 'The ground hums and black stones rise by the stall and on the far hill. Step into one and mind your whiskers - they do not ask which world you came from.';
+            renderDialogue();
+          },
+        });
+      }
     }
     opts.push({
       label: 'Chat',
       run: () => {
         dlgReply = SHOP_CHATTER[Math.floor(Math.random() * SHOP_CHATTER.length)];
+        renderDialogue();
+      },
+    });
+  } else if (talkCat.kind === 'fish') {
+    if (!hasRod) {
+      opts.push({
+        label: 'How do I catch fish?',
+        run: () => {
+          dlgReply = 'A rod first, kit - the stall cat sells one once you have earned your 500 credits. Then come back and I will teach you.';
+          renderDialogue();
+        },
+      });
+    } else if (!learnedFishing) {
+      opts.push({
+        label: 'Teach me to fish',
+        run: () => {
+          learnedFishing = true;
+          dlgReply = 'Good! Now stand at the very end of the pier and press E to cast. When the bobber dips, press E again - quick, or it swims off!';
+          showMessage('The cat learned to fish! Cast from the jetty end with E', 5);
+          renderDialogue();
+        },
+      });
+    } else {
+      opts.push({
+        label: 'Ask about the fish',
+        run: () => {
+          dlgReply = FISH_TALE[Math.floor(Math.random() * FISH_TALE.length)];
+          renderDialogue();
+        },
+      });
+    }
+    opts.push({
+      label: 'Say hello',
+      run: () => {
+        dlgReply = 'The old man tips his cap. "Easy on the jetty, kit. The planks are old."';
         renderDialogue();
       },
     });
@@ -522,7 +741,9 @@ function renderDialogue() {
   dlgNameEl.textContent = talkName(talkCat);
   dlgLineEl.textContent = dlgReply ?? (talkCat.kind === 'shop'
     ? 'Fresh flowers, bundles too! What can I do for you?'
-    : `${talkCat.cat.name} blinks at you, tail curled.`);
+    : talkCat.kind === 'fish'
+      ? 'The old fisherman does not look up from the water.'
+      : `${talkCat.cat.name} blinks at you, tail curled.`);
   dlgOptionsEl.innerHTML = '';
   for (const opt of dialogueOptions()) {
     const b = document.createElement('button');
@@ -538,6 +759,7 @@ function openDialogue(t) {
   dialogueOpen = true;
   dlgReply = null;
   keys.clear();
+  unlockLore(t.kind === 'shop' ? 'stall' : t.kind === 'fish' ? 'fisher' : 'clan');
   controls.unlock(); // the unlock handler keeps the overlay hidden while talking
   renderDialogue();
   dialogueEl.classList.remove('hidden');
@@ -548,17 +770,85 @@ function closeDialogue() {
   talkCat = null;
   dlgReply = null;
   dialogueEl.classList.add('hidden');
-  overlay.classList.remove('hidden'); // click to re-capture the mouse
+  // Re-capture the mouse straight away instead of re-showing the start
+  // overlay; closeDialogue runs inside a click or keydown, so the
+  // pointer-lock request has a user gesture behind it.
+  controls.lock();
+}
+
+// ---------------------------------------------------------------- journal
+// J opens the lore journal: the island story plus entries that unlock as
+// events happen (see lore.js). Like a speech bubble it frees the mouse, so
+// the unlock handler keeps the start overlay hidden while it is open.
+const journalEl = document.getElementById('journal');
+const jrEntriesEl = document.getElementById('jr-entries');
+const loreUnlocked = loadUnlocked();
+let journalOpen = false;
+
+document.getElementById('splash-lore').textContent = SPLASH_LORE;
+
+function unlockLore(id) {
+  if (loreUnlocked.has(id)) return;
+  loreUnlocked.add(id);
+  saveUnlocked(loreUnlocked);
+  if (journalOpen) renderJournal();
+}
+
+function renderJournal() {
+  jrEntriesEl.innerHTML = '';
+  for (const e of LORE_ENTRIES) {
+    const known = loreUnlocked.has(e.id);
+    const div = document.createElement('div');
+    div.className = known ? 'jr-entry' : 'jr-entry locked';
+    const h = document.createElement('h3');
+    h.textContent = e.title;
+    const p = document.createElement('p');
+    p.textContent = known ? e.text : '(a story you have not lived yet)';
+    div.append(h, p);
+    jrEntriesEl.appendChild(div);
+  }
+}
+
+function openJournal() {
+  if (journalOpen || dialogueOpen) return;
+  journalOpen = true;
+  renderJournal();
+  journalEl.classList.remove('hidden');
+  keys.clear();
+  controls.unlock(); // the unlock handler keeps the overlay hidden
+}
+
+function closeJournal() {
+  journalOpen = false;
+  journalEl.classList.add('hidden');
+  controls.lock(); // same gesture rule as closeDialogue
 }
 
 const keys = new Set();
+let lastTap = 0; // timestamp of the previous T tap (dev "tt" combo)
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
   if (dialogueOpen) {
     if (e.code === 'KeyE' || e.code === 'Escape') closeDialogue();
     return;
   }
+  if (journalOpen) {
+    if (e.code === 'KeyJ' || e.code === 'KeyE' || e.code === 'Escape') closeJournal();
+    return;
+  }
+  if (e.code === 'KeyJ') { openJournal(); return; }
   if (e.repeat) { keys.add(e.code); return; }
+  // Secret combo (To do 10): two T taps raise the Gateway, or step through
+  // it. Only when a chat/journal is closed (the early returns above) and in
+  // dev mode (import.meta.env.DEV), per Jon's note.
+  if (e.code === 'KeyT' && import.meta.env.DEV) {
+    const now = performance.now();
+    if (now - lastTap < 700) {
+      if (!gatewayRaised) raiseGateway({ dev: true });
+      else travelGateway(activeWorld === 'blender' ? 'code' : 'blender');
+    }
+    lastTap = now;
+  }
   if (e.code === 'KeyC') toggleWorld();
   if (e.code === 'KeyE') {
     if (safeOpen) setSafeOpen(false);
@@ -610,6 +900,8 @@ window.addEventListener('mousemove', (e) => {
   if (e.movementX || e.movementY) idleTime = 0;
   // Third person: moving the mouse left/right rotates the camera around the cat.
   if (thirdPerson && e.movementX) camOrbitYaw -= e.movementX * ORBIT_MOUSE_SENS;
+  // Mouse forward/back arcs the camera up and over the cat (clamped pitch).
+  if (thirdPerson && e.movementY) camOrbitPitch = clampPitch(camOrbitPitch - e.movementY * ORBIT_PITCH_SENS);
 });
 
 window.addEventListener('resize', () => {
@@ -629,6 +921,7 @@ function setThirdPerson(v) {
     camera.getWorldDirection(camDir);
     catYaw = Math.atan2(camDir.x, camDir.z);
     camOrbitYaw = catYaw + Math.PI;
+    camOrbitPitch = ORBIT_PITCH_HOME;
     orbitWeight = 0;
   } else {
     // back to first person: look level along the cat's facing
@@ -637,15 +930,20 @@ function setThirdPerson(v) {
   }
 }
 
-function toggleWorld() {
-  activeWorld = activeWorld === 'blender' ? 'code' : 'blender';
-  worlds.blender.visible = activeWorld === 'blender';
-  worlds.code.visible = activeWorld === 'code';
-  flowers.setVisible(activeWorld === 'blender');
-  worldLabel.textContent = activeWorld === 'blender'
+function setWorld(name) {
+  activeWorld = name;
+  worlds.blender.visible = name === 'blender';
+  worlds.code.visible = name === 'code';
+  flowers.setVisible(name === 'blender');
+  worldLabel.textContent = name === 'blender'
     ? 'World: Blender export (world.glb)'
     : 'World: code-generated chunk (voxelChunk.js)';
+  for (const [wn, stone] of Object.entries(gatewayStones)) stone.group.visible = wn === name;
   respawn();
+}
+
+function toggleWorld() {
+  setWorld(activeWorld === 'blender' ? 'code' : 'blender');
 }
 
 // ---------------------------------------------------------------- physics
@@ -660,12 +958,61 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 function activeRoot() { return worlds[activeWorld]; }
 
-/** Highest surface below (or slightly above) `fromY` at x,z, or null. */
-function groundBelow(x, z, fromY, maxDist = 200) {
+/** First surface hit below (or slightly above) `fromY` at x,z, or null. */
+function surfaceHit(x, z, fromY, maxDist = 200) {
   ray.set(new THREE.Vector3(x, fromY, z), DOWN);
   ray.far = maxDist;
   const hits = ray.intersectObject(activeRoot(), true);
-  return hits.length ? hits[0].point.y : null;
+  return hits.length ? hits[0] : null;
+}
+
+/** Highest surface below (or slightly above) `fromY` at x,z, or null. */
+function groundBelow(x, z, fromY, maxDist = 200) {
+  const hit = surfaceHit(x, z, fromY, maxDist);
+  return hit ? hit.point.y : null;
+}
+
+// To do 6: the sea rejects the cat. Water only exists in the Blender world
+// (surface y = 2; every walkable island surface is y >= 3), and the code
+// chunk has none, so water is recognised by mesh name (world_water), not by
+// height - the chunk's lowest ground can also sit at y = 2.
+const WATER_TOP = 2;
+let splashCd = 0;
+function isWaterHit(obj) {
+  for (let o = obj; o; o = o.parent) if (/water/i.test(o.name)) return true;
+  return false;
+}
+
+/** Nearest walkable, non-water surface around (x, z), ring by ring outward. */
+function nearestLand(x, z) {
+  for (let r = 0.5; r <= 24; r += 0.5) {
+    const step = r < 3 ? 0.5 : 1;
+    const n = Math.max(8, Math.round((2 * Math.PI * r) / step));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      const hit = surfaceHit(px, pz, 100);
+      if (hit && hit.point.y > WATER_TOP + 0.05 && !isWaterHit(hit.object))
+        return { x: px, y: hit.point.y, z: pz };
+    }
+  }
+  return null;
+}
+
+/** Yelp + splash, then an immediate bounce to the nearest land. */
+function splashOut() {
+  if (splashCd > 0) return;
+  splashCd = 1.5;
+  splashYelp();
+  const land = nearestLand(player.x, player.z);
+  if (land) {
+    player.set(land.x, land.y, land.z);
+    velocity.set(0, 7, 0);
+  } else {
+    respawn();
+  }
+  onGround = false;
+  showMessage('Yelp! Cold water! The cat scrambles back to land.', 2.5);
 }
 
 function respawn() {
@@ -674,6 +1021,162 @@ function respawn() {
   camera.position.set(SPAWN.x, g + EYE_HEIGHT, SPAWN.z);
   camera.lookAt(LOOK_AT.x, g + EYE_HEIGHT - 1.0, LOOK_AT.z);
   velocity.set(0, 0, 0);
+}
+
+// ---------------------------------------------------------------- gateway
+// To do 10: black monoliths, one per world, that carry the cat between the
+// Blender island and the code chunk. The shopkeeper raises them (rod owned +
+// GATEWAY_CREDITS lifetime); stepping into a stone switches worlds and pops
+// the cat out on the far side of the other world's stone.
+const gatewayStones = {};
+const GATEWAY_TRIGGER = 1.6; // walk-into radius of a stone (slab is 2.4 wide: half-width 1.2 + body radius 0.3, so the cat trips as it steps into the face)
+let gatewayRaised = false;
+let gatewayCd = 0;
+
+/**
+ * First TERRAIN hit below y=100 in a named world, or null. The world groups
+ * also hold props (the gateway stones), so only terrain meshes - world_* from
+ * the Blender export, chunk_* from the code chunk - count as ground.
+ */
+function groundIn(name, x, z) {
+  ray.set(new THREE.Vector3(x, 100, z), DOWN);
+  ray.far = 200;
+  const hits = ray.intersectObject(worlds[name], true);
+  return hits.find((h) => /^(world|chunk)_/.test(h.object.name)) ?? null;
+}
+
+/**
+ * groundIn with small offsets retried: a ray that lands exactly on a block
+ * grid corner (four face edges meeting) is numerically unstable and can miss;
+ * a few-centimetre jitter finds the same surface.
+ */
+const GROUND_JITTERS = [[0, 0], [0.13, 0.07], [-0.07, 0.13], [0.13, -0.11], [-0.11, -0.13]];
+function groundInJittered(name, x, z) {
+  for (const [dx, dz] of GROUND_JITTERS) {
+    const hit = groundIn(name, x + dx, z + dz);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** Solid ground spot in a world near (x, z); null if only sea/air there. */
+function solidSpotIn(name, x, z) {
+  const hit = groundInJittered(name, x, z);
+  if (hit && hit.point.y > WATER_TOP + 0.05 && !isWaterHit(hit.object))
+    return { x, y: hit.point.y, z };
+  return null;
+}
+
+/**
+ * Raise both stones. Returns true if they rose. Code-level gate: outside dev
+ * mode the cat must own the rod and have GATEWAY_CREDITS lifetime earnings -
+ * the shopkeeper offer only appears then anyway, this is the backstop. The
+ * dev "tt" combo and the __game hooks pass { dev: true } to bypass.
+ */
+function raiseGateway({ dev = false } = {}) {
+  if (gatewayRaised || !worldLoaded || stallPos === null) return false;
+  if (!dev && !(hasRod && lifetimeEarned >= GATEWAY_CREDITS)) return false;
+  gatewayRaised = true;
+  const dir = new THREE.Vector2(SPAWN.x - stallPos.x, SPAWN.z - stallPos.z).normalize();
+  const bx = stallPos.x + dir.x * 4.5, bz = stallPos.z + dir.y * 4.5;
+  const spotB = solidSpotIn('blender', bx, bz);
+  const spotC = solidSpotIn('code', 16, 16);
+  const place = (name, spot, facingX, facingZ) => {
+    const stone = createGatewayStone();
+    const pos = spot || { x: SPAWN.x, y: 3, z: SPAWN.z };
+    const yaw = Math.atan2(facingX - pos.x, facingZ - pos.z);
+    stone.position.set(pos.x, pos.y, pos.z);
+    stone.rotation.y = yaw;
+    stone.visible = activeWorld === name;
+    worlds[name].add(stone);
+    gatewayStones[name] = { group: stone, x: pos.x, y: pos.y, z: pos.z, yaw };
+  };
+  // Blender stone beside the stall (facing the stall approach), code stone on
+  // the chunk's centre hill (facing the Blender spawn side).
+  place('blender', spotB, stallPos.x, stallPos.z);
+  place('code', spotC, SPAWN.x, SPAWN.z);
+  chirp();
+  showMessage('The ground hums - two black Gateway stones rise: one by the stall on the island, one in the code world!', 5);
+  return true;
+}
+
+/**
+ * Ground-probe the arrival spot in world `to` for a stone: the point in front
+ * of it, then sidesteps, then a ring scan - the first hit on solid, non-water
+ * ground outside the stone's trigger radius wins, so the cat is never dropped
+ * into a hole, the sea, or straight back onto the stone that just carried it.
+ */
+function arrivalSpotIn(to, stone) {
+  const minD2 = (GATEWAY_TRIGGER + 0.5) * (GATEWAY_TRIGGER + 0.5);
+  const tryPoint = (x, z) => {
+    const dx = x - stone.x, dz = z - stone.z;
+    if (dx * dx + dz * dz < minD2) return null;
+    const hit = groundIn(to, x, z);
+    if (hit && hit.point.y > WATER_TOP + 0.05 && !isWaterHit(hit.object))
+      return { x, y: hit.point.y, z };
+    return null;
+  };
+  const fx = Math.sin(stone.yaw), fz = Math.cos(stone.yaw); // the stone's facing
+  for (const d of [2.4, 3.2, 4.2]) {
+    for (const side of [0, 1.6, -1.6, 3.2, -3.2]) {
+      const spot = tryPoint(stone.x + fx * d + fz * side, stone.z + fz * d - fx * side);
+      if (spot) return spot;
+    }
+  }
+  for (let r = 2; r <= 5; r += 1) {
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const spot = tryPoint(stone.x + Math.cos(a) * r, stone.z + Math.sin(a) * r);
+      if (spot) return spot;
+    }
+  }
+  return null;
+}
+
+/** Step through a stone: switch world, pop out on the other world's stone. */
+function travelGateway(to) {
+  if (gatewayCd > 0) return false;
+  const stone = gatewayStones[to];
+  if (!stone) return false;
+  gatewayCd = 2;
+  if (fishing.phase !== 'idle') cancelFishing('The Gateway swallows the fishing line.');
+  setWorld(to);
+  const spot = arrivalSpotIn(to, stone);
+  if (spot) {
+    player.set(spot.x, spot.y, spot.z);
+  } else {
+    // No solid ground found near the stone (should not happen): stand on the
+    // stone's own base, with a long cooldown so the cat can walk clear of the
+    // trigger before it can fire again.
+    player.set(stone.x, stone.y + 0.2, stone.z);
+    gatewayCd = 8;
+  }
+  velocity.set(0, 0, 0);
+  onGround = false;
+  chirp();
+  showMessage('The world ripples - the cat steps out under a different sky.', 4);
+  return true;
+}
+
+/** Per-frame: seam pulse + walk-into detection in the active world. */
+function updateGateway(dt, t) {
+  if (gatewayCd > 0) gatewayCd -= dt;
+  if (!gatewayRaised) return;
+  const stone = gatewayStones[activeWorld];
+  stone.group.userData.pulse(t);
+  const dx = player.x - stone.x, dz = player.z - stone.z;
+  if (gatewayCd <= 0 && dx * dx + dz * dz < GATEWAY_TRIGGER * GATEWAY_TRIGGER
+    && Math.abs(player.y - stone.y) < 4.6) {
+    travelGateway(activeWorld === 'blender' ? 'code' : 'blender');
+  }
+}
+
+/** Within hint range of the active world's stone? */
+function nearGateway() {
+  if (!gatewayRaised) return false;
+  const stone = gatewayStones[activeWorld];
+  const dx = player.x - stone.x, dz = player.z - stone.z;
+  return dx * dx + dz * dz < 3.2 * 3.2 && Math.abs(player.y - stone.y) < 4.6;
 }
 
 /**
@@ -703,6 +1206,7 @@ const moveVec = new THREE.Vector3();
 function updatePlayer(dt) {
   swipeCd = Math.max(0, swipeCd - dt);
   pounceCd = Math.max(0, pounceCd - dt);
+  splashCd = Math.max(0, splashCd - dt);
   if (swipeT > 0) swipeT -= dt;
 
   // W/S walk along the facing; A/D TURN the cat (no more strafing). In first
@@ -779,12 +1283,16 @@ function updatePlayer(dt) {
 
   // ground collision: cast down from just above the feet
   // start the ray STEP_HEIGHT above the feet so fast falls can't tunnel through a block
-  const g = groundBelow(player.x, player.z, player.y + STEP_HEIGHT, 60);
-  if (g !== null && player.y <= g + 0.001 && velocity.y <= 0) {
-    player.y = g;
-    velocity.y = 0;
-    onGround = true;
-    pounceAir = false;
+  const hit = surfaceHit(player.x, player.z, player.y + STEP_HEIGHT, 60);
+  if (hit !== null && player.y <= hit.point.y + 0.001 && velocity.y <= 0) {
+    if (isWaterHit(hit.object)) {
+      splashOut(); // the cat never stands on the water surface
+    } else {
+      player.y = hit.point.y;
+      velocity.y = 0;
+      onGround = true;
+      pounceAir = false;
+    }
   } else {
     onGround = false;
   }
@@ -796,6 +1304,16 @@ function updatePlayer(dt) {
 // ---------------------------------------------------------------- camera
 const THIRD_DIST = 4.5;   // how far from the cat the camera sits
 const THIRD_HEIGHT = 1.6; // how far above the feet
+// Item 13: mouse-controlled orbit pitch (rad), positive arcs the camera up and
+// over the cat. Clamped so it never dips under the ground or flips over the top.
+const ORBIT_PITCH_SENS = 0.002;
+const ORBIT_PITCH_MIN = -0.12;
+const ORBIT_PITCH_MAX = 1.35;
+// The old fixed height expressed as an orbit elevation, so the default view
+// is unchanged: sin(HOME) * THIRD_DIST = THIRD_HEIGHT - 0.9 (pivot offset).
+const ORBIT_PITCH_HOME = Math.asin((THIRD_HEIGHT - 0.9) / THIRD_DIST);
+let camOrbitPitch = ORBIT_PITCH_HOME;
+const clampPitch = (p) => Math.min(ORBIT_PITCH_MAX, Math.max(ORBIT_PITCH_MIN, p));
 const ORBIT_AFTER = 2.0;  // idle seconds before the camera starts circling the cat
 const ORBIT_SPEED = 0.22; // idle orbit rate, rad/s
 const camDesired = new THREE.Vector3();
@@ -832,10 +1350,11 @@ function updateCamera(dt) {
   camOrbitYaw += dt * ORBIT_SPEED * orbitWeight;
 
   orbitPivot.set(player.x, player.y + 0.9, player.z);
+  const horiz = Math.cos(camOrbitPitch) * THIRD_DIST;
   camDesired.set(
-    orbitPivot.x + Math.sin(camOrbitYaw) * THIRD_DIST,
-    player.y + THIRD_HEIGHT,
-    orbitPivot.z + Math.cos(camOrbitYaw) * THIRD_DIST,
+    orbitPivot.x + Math.sin(camOrbitYaw) * horiz,
+    orbitPivot.y + Math.sin(camOrbitPitch) * THIRD_DIST,
+    orbitPivot.z + Math.cos(camOrbitYaw) * horiz,
   );
   clipCamera(camDesired, orbitPivot);
   camera.position.copy(camDesired);
@@ -848,7 +1367,7 @@ window.__game = {
   camera, scene, player, playerCat, stallCat, clanCats, flowers, house,
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
-    catYaw, camOrbitYaw, hunger, thirst, hours: dayNight.getTime().hours,
+    catYaw, camOrbitYaw, camPitch: camOrbitPitch, hunger, thirst, hours: dayNight.getTime().hours,
     spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),
   get goal() { return { lifetimeEarned, goalDone, hasRod }; },
@@ -867,20 +1386,64 @@ window.__game = {
     if (b) b.click();
   },
   dlgClose: closeDialogue,
+  openJournal,
+  closeJournal,
+  get journal() {
+    return { open: journalOpen, unlocked: [...loreUnlocked], rendered: jrEntriesEl.children.length };
+  },
   sound: (name) => {
     initAudio();
-    const fn = { swoosh, meow, chirp }[name];
+    const fn = { swoosh, meow, chirp, munch, glug }[name];
     if (fn) fn();
     return audioState();
   },
+  get lamp() {
+    return {
+      night: dayNight.getNight(),
+      intensity: house.lampLight ? house.lampLight.intensity : 0,
+      on: !!house.lampLight && house.lampLight.intensity > 0.01,
+    };
+  },
   music: () => { initAudio(); startMusic(); return musicInfo(); },
   buyRod: tryBuyRod,
+  get fishing() {
+    return {
+      phase: fishing.phase, timer: fishing.timer, learned: learnedFishing,
+      hasRod, fishCount, atTip: nearJettyTip(),
+    };
+  },
+  giveRod: () => { hasRod = true; },
+  teachFishing: () => { learnedFishing = true; },
+  giveFish: (n = 1) => { fishCount += n; },
+  castFishing: startFishing,
+  reelFishing: fishingInput,
+  get gateway() {
+    const pos = (w) => gatewayStones[w]
+      ? { x: gatewayStones[w].x, y: gatewayStones[w].y, z: gatewayStones[w].z }
+      : null;
+    return { raised: gatewayRaised, active: activeWorld, blender: pos('blender'), code: pos('code') };
+  },
+  raiseGateway: () => raiseGateway({ dev: true }),
+  raiseGated: () => raiseGateway(), // the shopkeeper's gated path, for tests
+  travelGateway: (to) => travelGateway(to === 'code' ? 'code' : 'blender'),
   showChallenge,
   swipe: trySwipe,
   pounce: tryPounce,
   setView: setThirdPerson,
+  setOrbit: (yaw, pitch) => { camOrbitYaw = yaw; if (pitch !== undefined) camOrbitPitch = clampPitch(pitch); },
   setHours: (h) => dayNight.setHours(h),
+  respawnFlowers: () => flowers.respawn(),
+  sellAll,
   teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
+  groundY: (x, z) => groundBelow(x, z, 100),
+  groundIn: (name, x, z) => {
+    const h = groundIn(name, x, z);
+    return h ? { y: h.point.y, mesh: h.object.name } : null;
+  },
+  isWaterAt: (x, z) => {
+    const hit = surfaceHit(x, z, 100);
+    return hit !== null && isWaterHit(hit.object);
+  },
   lookAt: (x, y, z) => camera.lookAt(x, y, z),
   interact: tryInteract,
   deposit: () => { depositAll(); updateSafePanel(); },
@@ -888,8 +1451,15 @@ window.__game = {
   closeSafe: () => setSafeOpen(false),
 };
 
+// To do 1: the game opens in third person. Face the hut first (as first
+// person did) so setThirdPerson derives the cat's yaw from the look dir.
+camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
+camera.lookAt(LOOK_AT.x, player.y + EYE_HEIGHT - 1.0, LOOK_AT.z);
+setThirdPerson(true);
+
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
+let elapsed = 0; // scene time for NPC idle + fishing animation
 
 /** Set textContent only when it changed (avoid per-frame DOM churn). */
 function setLabel(el, text) {
@@ -912,8 +1482,13 @@ function updateHud(dt) {
   setLabel(flowerCountEl, String(inv.red + inv.yellow + inv.blue));
   setLabel(bundleCountEl, `${inv.bundles} bdl`);
   setLabel(coinCountEl, String(inv.coins));
+  setLabel(fishCountEl, String(fishCount));
   setLabel(savingsCountEl, String(savings));
-  setLabel(goalTextEl, hasRod ? 'rod owned' : goalDone ? 'rod at stall!'
+  setLabel(goalTextEl, hasRod
+    ? (gatewayRaised ? 'gateway open'
+      : lifetimeEarned >= GATEWAY_CREDITS ? 'gateway at stall!'
+      : `gw ${Math.min(lifetimeEarned, GATEWAY_CREDITS)}/${GATEWAY_CREDITS}`)
+    : goalDone ? 'rod at stall!'
     : `${Math.min(lifetimeEarned, GOAL_CREDITS)}/${GOAL_CREDITS}`);
   const tip = `Red ${inv.red} · Yellow ${inv.yellow} · Blue ${inv.blue}`;
   if (backpackChip.__lastTip !== tip) { backpackChip.__lastTip = tip; backpackChip.title = tip; }
@@ -944,20 +1519,30 @@ function updateHud(dt) {
   }
 
   let hint = '';
-  if (dialogueOpen) hint = '';
+  if (dialogueOpen || journalOpen) hint = '';
   else if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
+  else if (nearGateway()) hint = 'Step into the black stone to cross worlds';
   else if (activeWorld === 'blender') {
-    const t = talkTarget();
-    if (t) hint = `E - talk to ${talkName(t)}`;
-    else if (spot) hint = SPOT_HINTS[spot.id];
-    else if (nearStall()) {
-      hint = 'E - sell at the stall';
-      if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
-    }
-    else {
-      camera.getWorldDirection(viewDir);
-      if (flowers.aimFlower(aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z), viewDir)) {
-        hint = 'E - pick flower';
+    if (fishing.phase !== 'idle') {
+      hint = fishing.phase === 'bite'
+        ? 'E - strike! the bobber dipped'
+        : 'Line is out - E reels in early';
+    } else if (nearJettyTip() && hasRod && learnedFishing) {
+      hint = 'E - cast a line';
+    } else {
+      const t = talkTarget();
+      if (t) hint = `E - talk to ${talkName(t)}`;
+      else if (spot) hint = SPOT_HINTS[spot.id];
+      else if (nearStall()) {
+        hint = 'E - sell at the stall';
+        if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
+      }
+      else {
+        const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
+        const aimed = thirdPerson
+          ? flowers.nearest(eye)
+          : flowers.aimFlower(eye, camera.getWorldDirection(viewDir));
+        if (aimed) hint = 'E - pick flower';
       }
     }
   }
@@ -974,6 +1559,13 @@ renderer.setAnimationLoop(() => {
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
   dayNight.update(dt);
+  // To do 11: the hut lantern follows the night factor - on at dusk, off at
+  // dawn. Gated to the blender world, where the hut (and lantern) exists.
+  house.setLamp(activeWorld === 'blender' ? dayNight.getNight() : 0);
+  elapsed += dt;
+  updateFishing(dt, elapsed);
+  updateGateway(dt, elapsed);
+  if (fisherman.group.visible) updateFisherman(fisherman.group, elapsed);
   updateHud(dt);
   if (dialogueOpen && talkCat) {
     // keep the bubble hovering over the talking cat's head
@@ -999,6 +1591,7 @@ renderer.setAnimationLoop(() => {
       idleTime,
       swipe: swipeT > 0 ? 1 - swipeT / SWIPE_TIME : 0,
       pounce: pounceAir,
+      bundle: flowers.inventory.bundles > 0,
     });
   }
   stallCat.update(dt, player);

@@ -232,7 +232,14 @@ for x in range(x0, x0 + w):
 door_x = x0 + w // 2
 voxels.pop((door_x, y0 + 1, z0), None)
 voxels.pop((door_x, y0 + 2, z0), None)
-voxels.pop((x0 + w - 1, y0 + 2, z0 + d // 2), None)
+# To do 11: windows so the hut light shows through at night - one each on
+# the -x and +x walls (middle), one on the back +z wall, and one either
+# side of the door on the front -z wall. Middle of the wall height.
+win_y = y0 + 2
+win_z = z0 + d // 2
+for wx, wz in [(x0, win_z), (x0 + w - 1, win_z), (door_x, z0 + d - 1),
+               (door_x - 1, z0), (door_x + 1, z0)]:
+    voxels.pop((wx, win_y, wz), None)
 roof_base = y0 + wall_h + 1
 for step in range(3):
     for x in range(x0 - 1 + step, x0 + w - step + 1):
