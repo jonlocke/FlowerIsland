@@ -157,6 +157,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   was verified to find the same shore as the Node one; a full headless Blender
   run of `make_world.py` is still untested.
 - Daytime sky recoloured to a warm orange (`DAY_SKY` 0xff9f6b in `src/skyCycle.js`).
+- Splash screen type scaled down (`src/style.css`): title 32px to 22px,
+  "Click to play" 22px to 15px, the hint list from the 16px browser default
+  to 12.5px with a tighter line height, and a smaller avatar/panel padding,
+  so the start panel stops feeling like a wall of shouting.
 
 ### Fixed
 - Exiting cat chat no longer re-shows the start/instructions overlay

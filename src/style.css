@@ -9,16 +9,18 @@ canvas { display: block; }
 #overlay.hidden { display: none; }
 /* margin: auto centres the panel but keeps it scrollable when it overflows */
 #overlay .panel {
-  margin: auto; background: rgba(20, 30, 40, 0.85); padding: 24px 36px;
+  margin: auto; background: rgba(20, 30, 40, 0.85); padding: 18px 30px;
   border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.25); text-align: center;
 }
 #splash-avatar {
-  width: 96px; height: 96px; display: block; margin: 0 auto 6px;
+  width: 72px; height: 72px; display: block; margin: 0 auto 4px;
   image-rendering: pixelated;
 }
-#overlay h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: 1px; }
-#overlay .big { font-size: 22px; margin: 8px 0 16px; }
-#overlay ul { list-style: none; padding: 0; margin: 0; text-align: left; line-height: 1.7; }
+/* splash type kept small: the hint list is long and 32px/22px/16px made the
+   panel feel like a wall of shouting */
+#overlay h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 1px; }
+#overlay .big { font-size: 15px; margin: 6px 0 12px; }
+#overlay ul { list-style: none; padding: 0; margin: 0; text-align: left; font-size: 12.5px; line-height: 1.55; }
 
 #hud {
   position: fixed; top: 10px; left: 12px; color: #fff; z-index: 5;
