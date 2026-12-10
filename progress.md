@@ -104,13 +104,16 @@ Third-person picking = nearest flower in reach (no camera ray); hint matches.
   day / 18:00-06:00 night; setHours uses hourToT; sleep's setHours(7) still
   daylight. Test: setHours 6/12/18/22/0/3/7 -> clock matches (0.5s label
   throttle - wait 700ms); bg ff9f6b at noon, 070b1e at midnight.
-- To do 9 backpack on cat avatar: IN PROGRESS. cat.js createPlayerCat():
+- To do 9 backpack on cat avatar: DONE (30bc8af). cat.js createPlayerCat():
   box-built pack (brown pack+flap+buckle, 3 blooms on stems) added to
   parts.body, morphs PACK_STAND (0,0.68,-0.1) rot 0 <-> PACK_SIT
   (0,0.49,-0.37) rot -1.35 with sit; visible = ctx.bundle (bundles > 0).
   main.js passes bundle: flowers.inventory.bundles > 0 in playerCat ctx.
-  Test: set __game.flowers.inventory.bundles = 1, screenshot standing +
-  sitting pack.
+  Test: bundles=1, sit morph verified numerically both poses; screenshots
+  standing (day, blooms out of pack) + sitting. NOTE: idle-sit re-engages
+  3 s after any stand; to force standing for a shot use a KeyA turn or a
+  teleport drop (both reset idleTime) then shoot within 3 s. setHours(10)
+  for daylight shots.
 - To do 10-11: TODO (see brief order)
 
 ## Assumptions / decisions

@@ -23,6 +23,7 @@ import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createHouse } from './house.js';
 import { createFisherman, updateFisherman, createCatRod } from './fisherman.js';
+import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 
@@ -650,6 +651,25 @@ function dialogueOptions() {
           renderDialogue();
         },
       });
+    } else if (!gatewayRaised) {
+      if (lifetimeEarned < GATEWAY_CREDITS) {
+        opts.push({
+          label: 'About the Gateway',
+          run: () => {
+            dlgReply = `Beyond the island there is another sky. Earn ${GATEWAY_CREDITS - lifetimeEarned} more credits and the stall cat will raise the Gateway stones.`;
+            renderDialogue();
+          },
+        });
+      } else {
+        opts.push({
+          label: 'Raise the Gateway',
+          run: () => {
+            raiseGateway();
+            dlgReply = 'The ground hums and black stones rise by the stall and on the far hill. Step into one and mind your whiskers - they do not ask which world you came from.';
+            renderDialogue();
+          },
+        });
+      }
     }
     opts.push({
       label: 'Chat',
@@ -803,6 +823,7 @@ function closeJournal() {
 }
 
 const keys = new Set();
+let lastTap = 0; // timestamp of the previous T tap (dev "tt" combo)
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') e.preventDefault();
   if (dialogueOpen) {
@@ -815,6 +836,17 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyJ') { openJournal(); return; }
   if (e.repeat) { keys.add(e.code); return; }
+  // Secret combo (To do 10): two T taps raise the Gateway, or step through
+  // it. Only when a chat/journal is closed (the early returns above) and in
+  // dev mode (import.meta.env.DEV), per Jon's note.
+  if (e.code === 'KeyT' && import.meta.env.DEV) {
+    const now = performance.now();
+    if (now - lastTap < 700) {
+      if (!gatewayRaised) raiseGateway();
+      else travelGateway(activeWorld === 'blender' ? 'code' : 'blender');
+    }
+    lastTap = now;
+  }
   if (e.code === 'KeyC') toggleWorld();
   if (e.code === 'KeyE') {
     if (safeOpen) setSafeOpen(false);
@@ -896,15 +928,20 @@ function setThirdPerson(v) {
   }
 }
 
-function toggleWorld() {
-  activeWorld = activeWorld === 'blender' ? 'code' : 'blender';
-  worlds.blender.visible = activeWorld === 'blender';
-  worlds.code.visible = activeWorld === 'code';
-  flowers.setVisible(activeWorld === 'blender');
-  worldLabel.textContent = activeWorld === 'blender'
+function setWorld(name) {
+  activeWorld = name;
+  worlds.blender.visible = name === 'blender';
+  worlds.code.visible = name === 'code';
+  flowers.setVisible(name === 'blender');
+  worldLabel.textContent = name === 'blender'
     ? 'World: Blender export (world.glb)'
     : 'World: code-generated chunk (voxelChunk.js)';
+  for (const [wn, stone] of Object.entries(gatewayStones)) stone.visible = wn === name;
   respawn();
+}
+
+function toggleWorld() {
+  setWorld(activeWorld === 'blender' ? 'code' : 'blender');
 }
 
 // ---------------------------------------------------------------- physics
@@ -982,6 +1019,96 @@ function respawn() {
   camera.position.set(SPAWN.x, g + EYE_HEIGHT, SPAWN.z);
   camera.lookAt(LOOK_AT.x, g + EYE_HEIGHT - 1.0, LOOK_AT.z);
   velocity.set(0, 0, 0);
+}
+
+// ---------------------------------------------------------------- gateway
+// To do 10: black monoliths, one per world, that carry the cat between the
+// Blender island and the code chunk. The shopkeeper raises them (rod owned +
+// GATEWAY_CREDITS lifetime); stepping into a stone switches worlds and pops
+// the cat out on the far side of the other world's stone.
+const gatewayStones = {};
+let gatewayRaised = false;
+let gatewayCd = 0;
+
+/** First surface hit below y=100 in a named world, or null. */
+function groundIn(name, x, z) {
+  ray.set(new THREE.Vector3(x, 100, z), DOWN);
+  ray.far = 200;
+  const hits = ray.intersectObject(worlds[name], true);
+  return hits.length ? hits[0] : null;
+}
+
+/** Solid ground spot in a world near (x, z); null if only sea/air there. */
+function solidSpotIn(name, x, z) {
+  const hit = groundIn(name, x, z);
+  if (hit && hit.point.y > WATER_TOP + 0.05 && !isWaterHit(hit.object))
+    return { x, y: hit.point.y, z };
+  return null;
+}
+
+/** Raise both stones (shopkeeper offer, or the dev "tt" combo). */
+function raiseGateway() {
+  if (gatewayRaised || !worldLoaded || stallPos === null) return;
+  gatewayRaised = true;
+  const dir = new THREE.Vector2(SPAWN.x - stallPos.x, SPAWN.z - stallPos.z).normalize();
+  const bx = stallPos.x + dir.x * 4.5, bz = stallPos.z + dir.y * 4.5;
+  const spotB = solidSpotIn('blender', bx, bz);
+  const spotC = solidSpotIn('code', 16, 16);
+  const place = (name, spot, facingX, facingZ) => {
+    const stone = createGatewayStone();
+    const pos = spot || { x: SPAWN.x, y: 3, z: SPAWN.z };
+    const yaw = Math.atan2(facingX - pos.x, facingZ - pos.z);
+    stone.position.set(pos.x, pos.y, pos.z);
+    stone.rotation.y = yaw;
+    stone.visible = activeWorld === name;
+    worlds[name].add(stone);
+    gatewayStones[name] = { group: stone, x: pos.x, y: pos.y, z: pos.z, yaw };
+  };
+  // Blender stone beside the stall (facing the stall approach), code stone on
+  // the chunk's centre hill (facing the Blender spawn side).
+  place('blender', spotB, stallPos.x, stallPos.z);
+  place('code', spotC, SPAWN.x, SPAWN.z);
+  chirp();
+  showMessage('The ground hums - a black Gateway stone rises on the island!', 4);
+}
+
+/** Step through a stone: switch world, pop out on the other world's stone. */
+function travelGateway(to) {
+  if (gatewayCd > 0) return;
+  gatewayCd = 2;
+  if (fishing.phase !== 'idle') cancelFishing('The Gateway swallows the fishing line.');
+  setWorld(to);
+  const stone = gatewayStones[to];
+  player.set(
+    stone.x + Math.sin(stone.yaw) * 2.4,
+    stone.y + 0.2,
+    stone.z + Math.cos(stone.yaw) * 2.4,
+  );
+  velocity.set(0, 0, 0);
+  onGround = false;
+  chirp();
+  showMessage('The world ripples - the cat steps out under a different sky.', 4);
+}
+
+/** Per-frame: seam pulse + walk-into detection in the active world. */
+function updateGateway(dt, t) {
+  if (gatewayCd > 0) gatewayCd -= dt;
+  if (!gatewayRaised) return;
+  const stone = gatewayStones[activeWorld];
+  stone.group.userData.pulse(t);
+  const dx = player.x - stone.x, dz = player.z - stone.z;
+  if (gatewayCd <= 0 && dx * dx + dz * dz < 1.3 * 1.3
+    && Math.abs(player.y - stone.y) < 4.6) {
+    travelGateway(activeWorld === 'blender' ? 'code' : 'blender');
+  }
+}
+
+/** Within hint range of the active world's stone? */
+function nearGateway() {
+  if (!gatewayRaised) return false;
+  const stone = gatewayStones[activeWorld];
+  const dx = player.x - stone.x, dz = player.z - stone.z;
+  return dx * dx + dz * dz < 3.2 * 3.2 && Math.abs(player.y - stone.y) < 4.6;
 }
 
 /**
@@ -1215,6 +1342,14 @@ window.__game = {
   giveFish: (n = 1) => { fishCount += n; },
   castFishing: startFishing,
   reelFishing: fishingInput,
+  get gateway() {
+    const pos = (w) => gatewayStones[w]
+      ? { x: gatewayStones[w].x, y: gatewayStones[w].y, z: gatewayStones[w].z }
+      : null;
+    return { raised: gatewayRaised, active: activeWorld, blender: pos('blender'), code: pos('code') };
+  },
+  raiseGateway,
+  travelGateway: (to) => travelGateway(to === 'code' ? 'code' : 'blender'),
   showChallenge,
   swipe: trySwipe,
   pounce: tryPounce,
@@ -1225,6 +1360,10 @@ window.__game = {
   sellAll,
   teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
   groundY: (x, z) => groundBelow(x, z, 100),
+  groundIn: (name, x, z) => {
+    const h = groundIn(name, x, z);
+    return h ? { y: h.point.y, mesh: h.object.name } : null;
+  },
   isWaterAt: (x, z) => {
     const hit = surfaceHit(x, z, 100);
     return hit !== null && isWaterHit(hit.object);
@@ -1269,7 +1408,11 @@ function updateHud(dt) {
   setLabel(coinCountEl, String(inv.coins));
   setLabel(fishCountEl, String(fishCount));
   setLabel(savingsCountEl, String(savings));
-  setLabel(goalTextEl, hasRod ? 'rod owned' : goalDone ? 'rod at stall!'
+  setLabel(goalTextEl, hasRod
+    ? (gatewayRaised ? 'gateway open'
+      : lifetimeEarned >= GATEWAY_CREDITS ? 'gateway at stall!'
+      : `gw ${Math.min(lifetimeEarned, GATEWAY_CREDITS)}/${GATEWAY_CREDITS}`)
+    : goalDone ? 'rod at stall!'
     : `${Math.min(lifetimeEarned, GOAL_CREDITS)}/${GOAL_CREDITS}`);
   const tip = `Red ${inv.red} · Yellow ${inv.yellow} · Blue ${inv.blue}`;
   if (backpackChip.__lastTip !== tip) { backpackChip.__lastTip = tip; backpackChip.title = tip; }
@@ -1302,6 +1445,7 @@ function updateHud(dt) {
   let hint = '';
   if (dialogueOpen || journalOpen) hint = '';
   else if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
+  else if (nearGateway()) hint = 'Step into the black stone to cross worlds';
   else if (activeWorld === 'blender') {
     if (fishing.phase !== 'idle') {
       hint = fishing.phase === 'bite'
@@ -1341,6 +1485,7 @@ renderer.setAnimationLoop(() => {
   dayNight.update(dt);
   elapsed += dt;
   updateFishing(dt, elapsed);
+  updateGateway(dt, elapsed);
   if (fisherman.group.visible) updateFisherman(fisherman.group, elapsed);
   updateHud(dt);
   if (dialogueOpen && talkCat) {
