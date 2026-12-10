@@ -916,6 +916,12 @@ window.__game = {
   closeSafe: () => setSafeOpen(false),
 };
 
+// To do 1: the game opens in third person. Face the hut first (as first
+// person did) so setThirdPerson derives the cat's yaw from the look dir.
+camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
+camera.lookAt(LOOK_AT.x, player.y + EYE_HEIGHT - 1.0, LOOK_AT.z);
+setThirdPerson(true);
+
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
 

@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+- Third person is now the default view on launch (`src/main.js`): the game
+  opens behind the cat avatar facing the hut (V still toggles first person;
+  mouse up/down arcs the orbit pitch over the cat, as above). Picking works
+  in both views, so no forced switch is needed.
+
 ### Added
 - Mouse-controlled third-person camera pitch (`src/main.js`): moving the
   mouse up/down now arcs the orbit camera over the cat (clamped between a
