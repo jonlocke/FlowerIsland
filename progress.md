@@ -40,7 +40,12 @@ Implementing List 4 from Features-and-fixes.md, in list order:
    mouse down now arcs the camera up and over the cat (look-down like first
    person). Verified: movementY +300 raised camPitch 0.16 → 0.76, overhead
    screenshot looks right. Committed.
-6) NEXT — FireStar name consistency in instructions and lore.
+6) DONE — FireStar name consistency: splash lore opens "You are FireStar.",
+   start-overlay hints (mouse orbit / A-D turn / V view) and journal goal+clan
+   entries name her; 13 user-facing showMessage/fishing strings in main.js
+   changed "the cat" → FireStar (src/lore.js, index.html, src/main.js).
+   Verified: splash + hints + journal 'goal' show FireStar, 0 errors. Committed.
+7) NEXT — The hut needs actual windows, not just holes.
 
 Workflow: one item at a time — code, build, Playwright check, commit.
 
@@ -287,7 +292,7 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 6: the main character is FireStar — make sure the name is
-  consistent in the instructions (start overlay hints) and the lore/journal.
-- Then items 7–21 in order. PR for List 3 still pending at end of list;
-  confirm with user.
+- List 4 item 7: the hut needs actual windows, not just holes. The hut currently
+  has five window HOLES carved in both generators (List 2 item 11); add glazed
+  glass panes + frames so they read as real windows.
+- Then items 8–21 in order. PR at end of List 4 per QWEN.md.

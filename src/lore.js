@@ -17,7 +17,7 @@ export const LORE_ENTRIES = [
   {
     id: 'goal',
     title: 'The first goal',
-    text: 'The clan\'s first challenge: earn 500 credits selling flowers at ' +
+    text: 'FireStar\'s first challenge: earn 500 credits selling flowers at ' +
       'the market stall. A loose bloom pays 4 coins; a bundle of one red, ' +
       'one yellow and one blue pays 12. When the purse is full, the ' +
       'stallkeeper has a surprise for you.',
@@ -27,8 +27,8 @@ export const LORE_ENTRIES = [
     title: 'Your clan',
     text: 'Your clan is five cats strong: Bramble, Snowpaw, Storm, Thistle ' +
       'and Ember. They roam the meadows digging, licking their paws and ' +
-      'chasing butterflies. A clan cat never walks alone - and now neither ' +
-      'do you. Say hello beside any of them.',
+      'chasing butterflies. A clan cat never walks alone - and now FireStar ' +
+      'walks with them too. Say hello beside any of them.',
   },
   {
     id: 'stall',
@@ -87,6 +87,7 @@ export function saveUnlocked(set) {
 
 /** Short intro shown on the splash screen (first launch and after). */
 export const SPLASH_LORE =
-  'Five clan cats - Bramble, Snowpaw, Storm, Thistle and Ember - keep this ' +
-  'island in bloom. Pick flowers, tie bundles, earn your 500-credit goal, ' +
-  'and learn to fish from the old man on the jetty. Press J for your journal.';
+  'You are FireStar. Five clan cats - Bramble, Snowpaw, Storm, Thistle and ' +
+  'Ember - keep this island in bloom. Pick flowers, tie bundles, earn your ' +
+  '500-credit goal, and learn to fish from the old man on the jetty. Press ' +
+  'J for your journal.';

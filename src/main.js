@@ -595,7 +595,7 @@ function checkGoal() {
 }
 
 function tryBuyRod() {
-  if (hasRod) { showMessage('The cat already has a fishing rod'); return; }
+  if (hasRod) { showMessage('FireStar already has a fishing rod'); return; }
   if (!nearStall()) { showMessage('The fishing rod is for sale at the stall'); return; }
   if (!goalDone) {
     showMessage(`The stallkeeper wants proof: earn ${GOAL_CREDITS - lifetimeEarned} more credits first`);
@@ -676,7 +676,7 @@ function fishingInput() {
 function updateFishing(dt, t) {
   if (fishing.phase === 'idle') return;
   if (Math.hypot(player.x - JETTY.x, player.z - JETTY.z) > JETTY_TIP_RANGE + 1.2) {
-    cancelFishing('The cat left the jetty');
+    cancelFishing('FireStar left the jetty');
     return;
   }
   fishing.timer -= dt;
@@ -744,29 +744,29 @@ let thirstyWarned = false;
 
 function trySleep() {
   if (!dayNight.isDarkNow()) {
-    showMessage('Still too light to sleep - the cat naps only at night');
+    showMessage('Still too light to sleep - FireStar naps only at night');
     return;
   }
   dayNight.setHours(7);
   hunger = Math.min(1, hunger + 0.25);
   thirst = Math.min(1, thirst + 0.25);
-  showMessage('The cat curls up and sleeps until morning');
+  showMessage('FireStar curls up and sleeps until morning');
 }
 
 function tryEat() {
-  if (hunger > 0.99) { showMessage('The cat is too full to eat'); return; }
+  if (hunger > 0.99) { showMessage('FireStar is too full to eat'); return; }
   munch(); // To do 11: chomp-chomp while eating
   const caught = fishCount > 0; // a fresh catch goes first, then the hut bowl
   if (caught) fishCount--;
   hunger = Math.min(1, hunger + 0.5);
-  showMessage(caught ? 'The cat eats a freshly caught fish' : 'The cat eats the fish');
+  showMessage(caught ? 'FireStar eats a freshly caught fish' : 'FireStar eats the fish');
 }
 
 function tryDrink() {
-  if (thirst > 0.99) { showMessage('The cat is not thirsty'); return; }
+  if (thirst > 0.99) { showMessage('FireStar is not thirsty'); return; }
   glug(); // To do 11: glug-glug while drinking
   thirst = Math.min(1, thirst + 0.5);
-  showMessage('The cat drinks from the bowl');
+  showMessage('FireStar drinks from the bowl');
 }
 
 /** Sell everything sellable at the stall; returns the sale or null. */
@@ -959,7 +959,7 @@ function dialogueOptions() {
         run: () => {
           learnedFishing = true;
           dlgReply = 'Good! Now stand at the very end of the pier and press E to cast. When the bobber dips, press E again - quick, or it swims off!';
-          showMessage('The cat learned to fish! Cast from the jetty end with E', 5);
+          showMessage('FireStar learned to fish! Cast from the jetty end with E', 5);
           renderDialogue();
         },
       });
@@ -1363,7 +1363,7 @@ function splashOut() {
     respawn();
   }
   onGround = false;
-  showMessage('Yelp! Cold water! The cat scrambles back to land.', 2.5);
+  showMessage('Yelp! Cold water! FireStar scrambles back to land.', 2.5);
 }
 
 function respawn() {
@@ -1532,8 +1532,8 @@ function travelGateway(to) {
   }
   chirp();
   showMessage(to === 'flight'
-    ? 'The world ripples - the cat transforms into a girl pilot, ready for flight.'
-    : 'The world ripples - the girl pilot transforms back into the cat, home on Flower Island.', 4);
+    ? 'The world ripples - FireStar transforms into a girl pilot, ready for flight.'
+    : 'The world ripples - the girl pilot transforms back into FireStar, home on Flower Island.', 4);
   return true;
 }
 
@@ -1933,12 +1933,12 @@ function updateHud(dt) {
   updateMeter(thirstBarEl, thirst);
   if (hunger < 0.25 && !hungryWarned) {
     hungryWarned = true;
-    showMessage('The cat is getting hungry - eat at the hut bowl');
+    showMessage('FireStar is getting hungry - eat at the hut bowl');
   }
   if (hunger > 0.4) hungryWarned = false;
   if (thirst < 0.25 && !thirstyWarned) {
     thirstyWarned = true;
-    showMessage('The cat is thirsty - drink at the hut bowl');
+    showMessage('FireStar is thirsty - drink at the hut bowl');
   }
   if (thirst > 0.4) thirstyWarned = false;
 

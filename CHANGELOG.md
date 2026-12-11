@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Changed
+- The player character is named FireStar in all user-facing text
+  (`src/lore.js`, `index.html`, `src/main.js`): the splash lore opens with
+  "You are FireStar.", the start-overlay control hints say "orbit FireStar",
+  "turn FireStar" and "see FireStar", the journal's goal and clan entries are
+  rewritten around her, and the fishing / world messages that used to say
+  "the cat" now say FireStar. Internal identifiers and code comments are
+  unchanged.
 - Third-person look-down is no longer inverted (`src/main.js`): in third
   person, moving the mouse down now arcs the orbit camera up and over the
   cat (look-down, matching first person) instead of dipping the camera
