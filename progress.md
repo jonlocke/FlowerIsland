@@ -362,5 +362,10 @@ Build clean (263ms). All List 3 items complete.
   unboardAircraft, cancelFlight, setWorld; `__game.walkers()` debug hook.
   Verified: all 3 walkers boarded, passengers group 3/3 visible, 0 console
   errors. Committed.
-- NEXT: item 13 — the pilot is a girl with long brown hair and a pilot's hat.
-- Then items 14–21 in order. PR at end of List 4 per QWEN.md.
+- Item 13 DONE (pilot look): src/girlPilot.js adds long brown hair (back panel
+  0.26×0.5×0.08 at y −0.06 z −0.15 + side locks 0.07×0.42×0.1 at ±0.15) and a
+  pilot cap (HAT 0x6b4423 crown, HAT_BAND 0x4a2f17, HAT_PEAK 0x26221e,
+  HAT_BADGE 0xd9b64a) as head children. Verified: 4 hat + 7 hair parts,
+  screenshot shows cap + long hair, 0 errors. Committed.
+- NEXT: item 14 — the airport building should be abeam the runway.
+- Then items 15–21 in order. PR at end of List 4 per QWEN.md.

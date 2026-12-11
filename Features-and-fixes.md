@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-13) The pilot is a girl with long brown hair and a pilot's hat.
 14) The airport building should be abeam the runway.
 15) The plane can fly right through the ocean. It should bounce and become airborne again.
 16) Landing lights should be used at night. Automatically activated.
@@ -63,6 +62,8 @@ Done:-
    [DONE — The aircraft now spawns at the beginning of the runway (west end, 1 unit inside the edge) with its nose pointing east down the runway, so takeoff runs along the runway instead of across it. New `runwaySpawn(airport)` helper + `RUNWAY_SPAWN_OFFSET = -7` / `RUNWAY_SPAWN_YAW = π/2` in src/main.js are shared by all three spawn sites (boarding, flight cancel, flight-world entry), and `aircraft.reset(position, yaw)` applies the yaw to both the physics state and the airframe rotation (src/aircraft.js). Verified: spawn at (-7, 3.8, 0) rotY π/2; after takeoff the plane flies purely east (z stays 0); cancel returns it to the spawn heading; screenshot shows the nose east at the runway start; 0 console errors.]
 12) When boarding, the passengers should walk out of the airport to the plane.
    [DONE — New `src/passengerWalk.js`: three box-built passengers (blue / brown / green coats) leave the terminal's west doorway and walk to the parked aircraft along a 4-waypoint path (door → south of the runway → beside the cockpit), staggered 0.8 s apart at 2.6 u/s with swinging legs and arms. Each arrival reveals one more seated passenger in the fuselage via the `boardPassengers()` callback, so the cabin fills as they board. Taking off before everyone arrives cancels the walk and seats the rest instantly; unboarding, cancelling a flight or switching worlds hides any still-walking passengers. Verified: all 3 walkers reached the plane and boarded, seated-passenger group 3/3 visible, 0 console errors.]
+13) The pilot is a girl with long brown hair and a pilot's hat.
+   [DONE — `src/girlPilot.js`: the girl now has long brown hair (a back panel down to the shoulders plus longer side locks) and a leather-brown pilot cap with a dark band, black peak and gold badge, built as head children so they move with her head glances. Verified in browser: cap peak/badge and long hair visible in screenshot, 4 hat + 7 hair parts on the rig, 0 console errors.]
 
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 

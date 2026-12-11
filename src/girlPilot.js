@@ -13,6 +13,10 @@ const JACKET = 0x2c5aa0;
 const PANTS = 0x3a3a3a;
 const SHOES = 0x1a1a1a;
 const EYE = 0x4a6fa5;
+const HAT = 0x6b4423; // leather brown pilot cap
+const HAT_BAND = 0x4a2f17;
+const HAT_PEAK = 0x26221e;
+const HAT_BADGE = 0xd9b64a;
 
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 
@@ -51,10 +55,18 @@ function buildGirl() {
   part(head, HAIR, 0.08, 0.2, 0.12, -0.14, 0.1, 0.08); // hair side L
   part(head, HAIR, 0.08, 0.2, 0.12, 0.14, 0.1, 0.08); // hair side R
   part(head, HAIR, 0.26, 0.06, 0.08, 0, 0.04, 0.14); // bangs
+  part(head, HAIR, 0.26, 0.5, 0.08, 0, -0.06, -0.15); // long hair down the back
+  part(head, HAIR, 0.07, 0.42, 0.1, -0.15, 0.0, -0.06); // long side lock L
+  part(head, HAIR, 0.07, 0.42, 0.1, 0.15, 0.0, -0.06); // long side lock R
   for (const side of [-1, 1]) {
     part(head, EYE, 0.05, 0.05, 0.02, side * 0.07, 0.14, 0.15); // eyes
   }
   part(head, SKIN, 0.06, 0.04, 0.04, 0, 0.06, 0.16); // nose
+  // Pilot cap: leather crown, dark band, black peak, gold badge
+  part(head, HAT, 0.32, 0.1, 0.32, 0, 0.34, -0.01); // crown
+  part(head, HAT_BAND, 0.33, 0.05, 0.33, 0, 0.285, -0.01); // band
+  part(head, HAT_PEAK, 0.2, 0.03, 0.12, 0, 0.27, 0.19); // peak
+  part(head, HAT_BADGE, 0.06, 0.06, 0.02, 0, 0.3, 0.16); // badge
   torso.add(head);
   parts.head = head;
 

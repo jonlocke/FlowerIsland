@@ -56,6 +56,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   automatically when FireStar walks up and closes behind her.
 
 ### Changed
+- The girl pilot now has long brown hair and a pilot cap
+  (`src/girlPilot.js`): a back panel and longer side locks of hair reach her
+  shoulders, and a leather-brown cap with a dark band, black peak and gold
+  badge sits on top, moving with her head glances.
 - The hut has real windows (`src/house.js`): glazed panes with wood frames,
   sills and cross muntin bars now fill the five window holes in the hut walls
   (two flanking the front door, one on each side wall, one on the back wall).
