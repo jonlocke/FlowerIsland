@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Fixed
+- The aircraft no longer spawns 90° off in the middle of the runway
+  (`src/aircraft.js`, `src/main.js`): it now starts at the beginning of the
+  runway (west end, one unit inside the edge) with its nose pointing east
+  down the runway, so takeoff runs along the runway. A `runwaySpawn()` helper
+  with `RUNWAY_SPAWN_OFFSET` / `RUNWAY_SPAWN_YAW` constants is shared by all
+  three spawn sites (boarding, flight cancel, flight-world entry), and
+  `aircraft.reset()` now takes a yaw so the airframe heading matches the
+  physics state from the first frame.
 - Boarding the aircraft no longer puts the girl on top of it: both she and
   the fisherman now sit in the plane's cockpit (`src/aircraft.js`,
   `src/fisherman.js`, `src/girlPilot.js`, `src/main.js`). The closed glass

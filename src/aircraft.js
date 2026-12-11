@@ -348,20 +348,20 @@ export function createAircraft() {
       return false;
     },
 
-    /** Reset for a new flight. */
-    reset(position) {
+    /** Reset for a new flight, facing the given heading (radians, 0 = +Z). */
+    reset(position, yaw = 0) {
       state.airborne = false;
       state.landed = false;
       state.throttle = 0.5;
       state.pitch = 0;
       state.roll = 0;
-      state.yaw = 0; // reset() zeroes group.rotation; keep the heading in sync
+      state.yaw = yaw; // reset() applies group.rotation; keep the heading in sync
       state.speed = MIN_SPEED;
       state.destination = null;
       state.passengersBoarded = false;
       state.autoland = null;
       if (position) group.position.copy(position);
-      group.rotation.set(0, 0, 0);
+      group.rotation.set(0, yaw, 0);
       passengers.visible = false;
       routeLine.visible = false;
     },

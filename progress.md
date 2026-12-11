@@ -192,6 +192,9 @@ landing all functional. 0 console errors.
   raiseGateway + gateway/flightWorld getters + camera/scene/player objects.
 - Playwright: ?debug=1, hide #overlay for clean shots, pointer lock may not
   work headless. Await 2 rAF after teleport before raycasts (matrixWorld).
+  Idle-orbit drift keeps turning the orbit camera while the player stands
+  still — for screenshots put the orbit pivot right next to the subject
+  (drift rotates about the pivot) or shoot immediately after setOrbit().
 - git: stay on tess/list2-20261209; add files BY NAME; never `git add -A`;
   push with GIT_TERMINAL_PROMPT=0.
 
@@ -341,6 +344,12 @@ Build clean (263ms). All List 3 items complete.
   cancel → standing on ground, rod visible; idle animation confirmed
   changing; 0 errors. Pre-existing quirk (not item 10): after cancel the
   girl can stand on the fuselage top (ground raycast hits the aircraft).
-- NEXT: item 11 — plane spawns 90° off mid-runway; should start at the
-  runway beginning facing down-runway.
-- Then items 12–21 in order. PR at end of List 4 per QWEN.md.
+- Item 11 DONE (runway spawn): aircraft.reset(position, yaw) now applies yaw
+  to state + airframe; runwaySpawn(airport) helper with RUNWAY_SPAWN_OFFSET
+  = -7 / RUNWAY_SPAWN_YAW = π/2 used by boardAircraft / cancelFlight /
+  setWorld('flight'); player frozen 3.5 east of the spawn. Verified: spawn
+  (-7, 3.8, 0) rotY 1.571; takeoff flies purely +X; cancel resets heading;
+  screenshots confirm nose east at runway start. Committed.
+- NEXT: item 12 — passengers walk out of the airport to the plane when
+  boarding.
+- Then items 13–21 in order. PR at end of List 4 per QWEN.md.

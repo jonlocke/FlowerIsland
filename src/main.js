@@ -232,6 +232,21 @@ function createAirports() {
 // Flight controls (Phase 3): arcade-style, keyboard-driven
 const flightInput = { pitch: 0, roll: 0, throttleDelta: 0 };
 
+/** Runway spawn for a new flight (List 4 item 11): the runway runs along X
+ *  across the island centre (x-8..x+8) with the terminal at the east end,
+ *  so the plane starts 1 unit inside the west end with its nose (+Z local)
+ *  pointing down the runway toward +X. Spawning mid-runway facing +Z put it
+ *  90 degrees off the runway. */
+const RUNWAY_SPAWN_OFFSET = -7;
+const RUNWAY_SPAWN_YAW = Math.PI / 2; // nose points toward +X (east)
+function runwaySpawn(airport) {
+  return new THREE.Vector3(
+    airport.x + RUNWAY_SPAWN_OFFSET,
+    airport.runwayY + 0.75,
+    airport.z,
+  );
+}
+
 /** Find the nearest airport within boarding range. */
 function nearAirport() {
   if (activeWorld !== 'flight' || flightMode.active) return null;
@@ -318,13 +333,13 @@ function boardAircraft() {
   flightMode.currentAirport = airport;
   flightMode.boarding = true;
   aircraft.boardPassengers(3);
-  // Position aircraft at runway start
-  aircraft.reset(new THREE.Vector3(airport.x, airport.runwayY + 0.75, airport.z));
+  // Position aircraft at the runway start, nose down the runway
+  aircraft.reset(runwaySpawn(airport), RUNWAY_SPAWN_YAW);
   aircraft.group.visible = true;
   seatCrew();
   // Park the logical player just ahead of the nose so the boarding camera
   // frames the cockpit; movement is frozen while boarding (render loop).
-  player.set(airport.x, airport.runwayY, airport.z + 3.5);
+  player.set(airport.x + RUNWAY_SPAWN_OFFSET + 3.5, airport.runwayY, airport.z);
   showMessage(`Boarded at ${airport.name} airport - press F to take off`);
 }
 
@@ -387,19 +402,11 @@ function cancelFlight() {
   flightMode.landing = false;
   aircraft.clearRoute();
   aircraft.disembarkPassengers();
-  aircraft.reset(new THREE.Vector3(
-    flightMode.currentAirport.x,
-    flightMode.currentAirport.runwayY + 0.75,
-    flightMode.currentAirport.z,
-  ));
+  aircraft.reset(runwaySpawn(flightMode.currentAirport), RUNWAY_SPAWN_YAW);
   aircraft.group.visible = true;
-  player.set(flightMode.currentAirport.x, flightMode.currentAirport.runwayY, flightMode.currentAirport.z);
+  player.set(flightMode.currentAirport.x + RUNWAY_SPAWN_OFFSET + 3.5, flightMode.currentAirport.runwayY, flightMode.currentAirport.z);
   unseatCrew();
-  fisherman.group.position.set(
-    flightMode.currentAirport.x + 1.6,
-    flightMode.currentAirport.runwayY,
-    flightMode.currentAirport.z + 1.6,
-  );
+  fisherman.group.position.set(player.x + 1.6, player.y, player.z + 1.6);
   showMessage('Flight cancelled - returned to airport');
 }
 
@@ -1339,7 +1346,7 @@ function setWorld(name) {
     flightMode.inApproach = false;
     flightMode.currentAirport = null;
     flightMode.destination = null;
-    aircraft.reset(new THREE.Vector3(airports[0].x, airports[0].runwayY + 0.75, airports[0].z));
+    aircraft.reset(runwaySpawn(airports[0]), RUNWAY_SPAWN_YAW);
   } else if (name === 'blender') {
     playerCat.group.visible = thirdPerson;
     playerGirl.group.visible = false;
