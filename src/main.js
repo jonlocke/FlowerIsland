@@ -1201,8 +1201,9 @@ window.addEventListener('mousemove', (e) => {
   if (e.movementX || e.movementY) idleTime = 0;
   // Third person: moving the mouse left/right rotates the camera around the cat.
   if (thirdPerson && e.movementX) camOrbitYaw -= e.movementX * ORBIT_MOUSE_SENS;
-  // Mouse forward/back arcs the camera up and over the cat (clamped pitch).
-  if (thirdPerson && e.movementY) camOrbitPitch = clampPitch(camOrbitPitch - e.movementY * ORBIT_PITCH_SENS);
+  // Mouse down arcs the camera up and over the cat (look-down, like first
+  // person); clamped so it never dips under the ground or flips over the top.
+  if (thirdPerson && e.movementY) camOrbitPitch = clampPitch(camOrbitPitch + e.movementY * ORBIT_PITCH_SENS);
 });
 
 window.addEventListener('resize', () => {

@@ -36,7 +36,11 @@ Implementing List 4 from Features-and-fixes.md, in list order:
    through the door, stood on the floor at y=3.2, talk() shows "Ticket agent"
    dialogue with correct options; bubble anchors over the NPC's head; 0
    console errors; build clean. Committed.
-5) NEXT — Reverse the look-down mouse motion when in third person on the cat.
+5) DONE — Third-person orbit pitch sign flipped (src/main.js mousemove):
+   mouse down now arcs the camera up and over the cat (look-down like first
+   person). Verified: movementY +300 raised camPitch 0.16 → 0.76, overhead
+   screenshot looks right. Committed.
+6) NEXT — FireStar name consistency in instructions and lore.
 
 Workflow: one item at a time — code, build, Playwright check, commit.
 
@@ -283,7 +287,7 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 5: reverse the look-down mouse motion when in third person on
-  the cat (mouse Y is inverted in the third-person orbit).
-- Then items 6–21 in order. PR for List 3 still pending at end of list;
+- List 4 item 6: the main character is FireStar — make sure the name is
+  consistent in the instructions (start overlay hints) and the lore/journal.
+- Then items 7–21 in order. PR for List 3 still pending at end of list;
   confirm with user.

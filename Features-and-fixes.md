@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-5) Reverse the look-down mouse motion when in third person on the cat.
 6) The main character is FireStar. Make sure that the name is consistent in the instructions and lore.
 7) The hut needs actual windows, not just holes.
 8) The hut needs stairs to get in, and a front door.
@@ -55,6 +54,8 @@ Done:-
    [DONE — Flight-world islands enlarged: ISLAND_RADIUS 15 → 24 in src/flightWorld.js (plateau radius now 14.4, terrain 54×54). Runway, airports, return monolith and theme props all still sit inside the plateau; ocean, island spacing and Flower Island unchanged.]
 4) The character must be able to go inside the airport, so it must be bigger, and talk to the ticket counter assistant.
    [DONE — Airport terminal rebuilt as a hollow walkable building (src/aircraft.js): 7×6 footprint, 0.2-thick walls, west-face doorway where the runway butts up, glass window bands on the north/south walls, roof with overhang; floor named flight_terminal_floor so groundIn() counts it and the walls block via the existing collision raycasts. Ticket-counter assistant NPC (blue jacket, cap) stands inside behind the counter; E opens a voice bubble with destinations / how to board / chat / bye. talkTarget() and the bubble anchor now use getWorldPosition() so NPCs nested under the airport group work.]
+5) Reverse the look-down mouse motion when in third person on the cat.
+   [DONE — Third-person orbit pitch sign flipped (src/main.js): mouse down now arcs the camera up and over the cat (look-down, like first person) instead of dipping it toward the ground; clamps unchanged. Verified: movementY +300 raised camPitch 0.16 → 0.76, screenshot shows the overhead view.]
 
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 

@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Changed
+- Third-person look-down is no longer inverted (`src/main.js`): in third
+  person, moving the mouse down now arcs the orbit camera up and over the
+  cat (look-down, matching first person) instead of dipping the camera
+  toward the ground.
 - Airport terminals are hollow, walkable buildings (`src/aircraft.js`): a
   7×6 footprint with 0.2-thick walls, a doorway on the west face where the
   runway butts up, glass window bands on the north and south walls and a
