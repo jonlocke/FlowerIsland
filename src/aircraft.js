@@ -153,6 +153,7 @@ export function createAircraft() {
     routeLine: null, // THREE.Line for the blue route
     passengersBoarded: false,
     landed: false,
+    autoland: null, // { runwayY } while the auto-landing glide runs
   };
 
   // Blue route line (created on demand). It lives in world space (added to
@@ -240,14 +241,11 @@ export function createAircraft() {
       state.pitch = 0.15; // slight nose up
     },
 
-    /** Land: set landed, descend to runway. */
-    land(runwayY) {
-      state.airborne = false;
-      state.landed = true;
-      state.speed = 0;
-      state.pitch = 0;
-      state.roll = 0;
-      group.position.y = runwayY + 0.75; // sit on gear
+    /** Engage the auto-landing glide (List 4 item 9): level out, glide to
+     *  the runway centre and descend until touchdown. Finalised by main.js
+     *  once state.landed flips in update(). */
+    beginAutoland(runwayY) {
+      state.autoland = { runwayY };
     },
 
     /**
@@ -258,6 +256,34 @@ export function createAircraft() {
       group.userData.spinProp(dt);
 
       if (!state.airborne) return false;
+
+      // Auto-landing glide: level out, glide to the runway centre, descend
+      // until touchdown. Player input is ignored while engaged.
+      if (state.autoland) {
+        const targetY = state.autoland.runwayY + 0.75; // sit on the gear
+        const level = 1 - Math.min(1, dt * 3);
+        state.pitch *= level;
+        state.roll *= level;
+        const dest = state.destination;
+        const dx = dest ? group.position.x - dest.x : 0;
+        const dz = dest ? group.position.z - dest.z : 0;
+        const dxz = Math.hypot(dx, dz);
+        if (dxz > 0.5) {
+          const step = Math.min(dxz, 10 * dt);
+          group.position.x -= (dx / dxz) * step;
+          group.position.z -= (dz / dxz) * step;
+        }
+        const rate = Math.max(6, (group.position.y - targetY) * 1.2);
+        group.position.y = Math.max(targetY, group.position.y - rate * dt);
+        group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+        if (dxz < 1.5 && group.position.y <= targetY + 0.05) {
+          state.autoland = null;
+          state.airborne = false;
+          state.landed = true;
+          state.speed = 0;
+        }
+        return false;
+      }
 
       // Throttle
       state.throttle = Math.max(0, Math.min(1, state.throttle + input.throttleDelta * dt));
@@ -296,15 +322,21 @@ export function createAircraft() {
       );
       group.position.add(forward.multiplyScalar(state.speed * dt));
 
-      // Apply rotation (YXZ order: yaw, pitch, roll)
-      group.rotation.set(state.pitch, state.yaw, state.roll, 'YXZ');
+      // Apply rotation (YXZ order: yaw, pitch, roll). The model's nose is
+      // +Z, and Three.js right-hand rotations would tilt the nose DOWN for
+      // positive X and raise the right wing for positive Z - the opposite of
+      // the physics signs above (positive pitch = nose up, positive roll =
+      // right bank), so negate both here (List 4 item 9).
+      group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
 
-      // Check approach range
+      // Check approach range. The altitude cap only filters fly-overs far
+      // above the field; a normal arrival from the route arc is well under
+      // it, and autoland can now glide down from anywhere inside it.
       if (state.destination) {
         const dx = group.position.x - state.destination.x;
         const dz = group.position.z - state.destination.z;
         const dist = Math.sqrt(dx * dx + dz * dz);
-        if (dist < 15 && group.position.y < 20) return true; // in approach
+        if (dist < 20 && group.position.y < 40) return true; // in approach
       }
       return false;
     },
@@ -320,6 +352,7 @@ export function createAircraft() {
       state.speed = MIN_SPEED;
       state.destination = null;
       state.passengersBoarded = false;
+      state.autoland = null;
       if (position) group.position.copy(position);
       group.rotation.set(0, 0, 0);
       passengers.visible = false;

@@ -64,6 +64,19 @@ Implementing List 4 from Features-and-fixes.md, in list order:
    house.placed). Verified: teleport settles y=6 on step row, y=7 on porch
    and in doorway; doorAngle 0 → 1.85 near door, → 0 when away; screenshot
    shows open door + steps; 0 console errors; build clean. Committed.
+9) DONE — Reversed flight controls + autoland fixed (src/aircraft.js,
+   src/main.js). Model nose is +Z: Three.js right-hand rotations tilt the nose
+   DOWN for positive X and raise the right wing for positive Z — opposite of the
+   physics signs — so group.rotation now gets −pitch / −roll. Verified: KeyD
+   held → roll +0.7 → rotZ −0.7 (right wing down) with right-turn yaw; W nose-up.
+   Autoland: approach gate widened to dist<20, y<40 (old y<20 cap blocked
+   arrivals at route-arc altitude); aircraft.land() replaced by
+   beginAutoland(runwayY) — level-out, input ignored, glide to runway centre,
+   descend ≥6 u/s, landed on touchdown; main.js updateFlight() calls
+   finishLanding() when state.landed (3×PASSENGER_PAY, flightMode off,
+   player.set to runway). Verified end-to-end: teleport (78,25,65) →
+   inApproach true → L → glide → landed, lifetimeEarned 300, player at
+   (80,~4,80), board hint; build clean. Committed.
 
 Workflow: one item at a time — code, build, Playwright check, commit.
 
@@ -165,7 +178,7 @@ Flight physics (arcade-style):
 - PITCH_RATE=1.2 rad/s, ROLL_RATE=2.0 rad/s, YAW_RATE=0.4 (coordinated)
 - GRAVITY_EFFECT=0.3 (gentle pull when nose up)
 - Auto-level roll when no input (damping 2.0/s)
-- Approach range: 15 units from destination, altitude < 20
+- Approach range: 20 units from destination, altitude < 40 (List 4 item 9; was 15 / <20)
 
 Test results: Build clean (341ms). Aircraft visible at volcanic airport on
 flight world entry. Boarding, takeoff, route selection, flight controls, and
@@ -278,9 +291,12 @@ destination, updated each frame in updateFlight(). Alternative: tube geometry or
 arrow mesh — rejected because a line is lightweight and matches the "low-poly"
 art style. Impact: minimal GPU cost, no textures needed.
 
-**Auto-landing on L key press**: When player presses L and is within 15 units of
-destination at altitude < 20, aircraft.land() activates automatic descent and
-rollout. Alternative: require manual throttle/flare control — rejected because
+**Auto-landing on L key press**: When player presses L inside the approach gate
+(dist<20, y<40 since List 4 item 9; originally 15 / <20), aircraft.beginAutoland()
+runs a glide that levels out, steers to the runway centre and descends until
+touchdown; main.js finalises with finishLanding(). Replaced the original
+aircraft.land() descent+rollout, whose y<20 gate blocked arrivals at route-arc
+altitude. Alternative: require manual throttle/flare control — rejected because
 item 6 says "press the landing button to activate the automatic landing sequence."
 Impact: forgiving landing system, no crash-landing scenarios.
 
@@ -310,5 +326,5 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 9: flight pitch/roll reversed + autoland near the airport not
-  working. Then items 10–21 in order. PR at end of List 4 per QWEN.md.
+- List 4 item 9 DONE (control signs + autoland glide, verified end-to-end in
+  browser). Next: items 10–21 in order. PR at end of List 4 per QWEN.md.

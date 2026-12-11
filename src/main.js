@@ -201,6 +201,7 @@ const flightMode = {
   boarding: false, // true when boarding at airport
   paused: false, // true when flight is paused
   inApproach: false, // true when near destination
+  landing: false, // true while the auto-landing glide runs
   currentAirport: null, // { name, x, z, runwayY }
   destination: null, // { name, x, z, runwayY }
 };
@@ -230,8 +231,6 @@ function createAirports() {
 
 // Flight controls (Phase 3): arcade-style, keyboard-driven
 const flightInput = { pitch: 0, roll: 0, throttleDelta: 0 };
-const FLIGHT_APPROACH_RANGE = 15; // units from destination
-const FLIGHT_LANDING_SPEED = 5; // slow down for landing
 
 /** Find the nearest airport within boarding range. */
 function nearAirport() {
@@ -299,13 +298,22 @@ function selectDestination(destIndex) {
   showMessage(`Heading to ${dest.name} - follow the blue line`);
 }
 
-/** Land at the destination (auto-landing sequence). */
+/** Engage autoland (List 4 item 9): the aircraft levels out, glides to the
+ *  runway centre and touches down; finishLanding() runs once it has landed. */
 function landAircraft() {
-  if (!flightMode.active || !flightMode.inApproach) return;
+  if (!flightMode.active || !flightMode.inApproach || flightMode.landing) return;
+  flightMode.landing = true;
+  aircraft.beginAutoland(flightMode.destination.runwayY);
+  showMessage('Autoland engaged - gliding to the runway');
+}
+
+/** Post-landing bookkeeping: payment, player position, messages. */
+function finishLanding() {
+  const dest = flightMode.destination;
   flightMode.active = false;
   flightMode.inApproach = false;
-  const dest = flightMode.destination;
-  aircraft.land(dest.runwayY);
+  flightMode.landing = false;
+  flightMode.landingHintShown = false;
   aircraft.clearRoute();
   aircraft.disembarkPassengers();
   // Award passenger payment (3 passengers x PASSENGER_PAY)
@@ -325,6 +333,7 @@ function cancelFlight() {
   if (!flightMode.active) return;
   flightMode.active = false;
   flightMode.inApproach = false;
+  flightMode.landing = false;
   aircraft.clearRoute();
   aircraft.disembarkPassengers();
   aircraft.reset(new THREE.Vector3(
@@ -364,6 +373,7 @@ function updateFlight(dt) {
   const inApproach = aircraft.update(dt, flightInput);
   flightMode.inApproach = inApproach;
   aircraft.updateRoute(); // keep the blue arc leading the plane
+  if (flightMode.landing && aircraft.state.landed) finishLanding();
 
   // Auto-landing hint
   if (inApproach && !flightMode.landingHintShown) {
@@ -1841,9 +1851,11 @@ window.__game = {
     return {
       state: { ...aircraft.state },
       position: { x: aircraft.group.position.x, y: aircraft.group.position.y, z: aircraft.group.position.z },
+      rotation: { x: aircraft.group.rotation.x, y: aircraft.group.rotation.y, z: aircraft.group.rotation.z },
       visible: aircraft.group.visible,
     };
   },
+  setAircraftPos: (x, y, z) => { aircraft.group.position.set(x, y, z); },
   get flightMode() {
     return { ...flightMode };
   },
@@ -1954,7 +1966,8 @@ function updateHud(dt) {
   else if (activeWorld === 'flight') {
     // Flight world hints (Phase 3)
     if (flightMode.active) {
-      if (flightMode.inApproach) hint = 'L - land at destination';
+      if (flightMode.landing) hint = 'Autoland - gliding to the runway';
+      else if (flightMode.inApproach) hint = 'L - land at destination';
       else if (!flightMode.destination) hint = '1/2/3 - select destination';
       else hint = 'W/S pitch · A/D roll · Q/E throttle · Esc cancel';
     } else if (flightMode.boarding) {

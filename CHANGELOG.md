@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+- Flight pitch and roll controls are no longer reversed (`src/aircraft.js`):
+  the aircraft model's nose is +Z and Three.js right-hand rotations tilt the
+  nose down for positive X and raise the right wing for positive Z — the
+  opposite of the physics signs — so pitch and roll are now negated when
+  applied to the airframe rotation. W pitches the nose up and D banks the
+  right wing down with a coordinated turn.
+- Autoland actually lands the plane now (`src/aircraft.js`, `src/main.js`):
+  the approach gate capped altitude at y<20, which blocked arrivals at the
+  route-arc altitude, so it is widened to dist<20 and y<40. Pressing L now
+  engages a real auto-landing glide (`aircraft.beginAutoland`): the plane
+  levels out, ignores the controls, glides to the runway centre, descends and
+  touches down. `main.js` finalises the landing with `finishLanding()`, which
+  awards the passenger payment, ends flight mode and teleports the player to
+  the runway.
+
 ### Added
 - The hut has front steps and a front door: a 2-wide plank landing and step
   now lead up to the doorway from the lawn (world voxels in both
