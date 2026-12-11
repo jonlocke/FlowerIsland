@@ -350,6 +350,17 @@ Build clean (263ms). All List 3 items complete.
   setWorld('flight'); player frozen 3.5 east of the spawn. Verified: spawn
   (-7, 3.8, 0) rotY 1.571; takeoff flies purely +X; cancel resets heading;
   screenshots confirm nose east at runway start. Committed.
-- NEXT: item 12 — passengers walk out of the airport to the plane when
-  boarding.
-- Then items 13–21 in order. PR at end of List 4 per QWEN.md.
+- Item 12 DONE (passengers walk to the plane): new `src/passengerWalk.js` —
+  3 box-figure walkers (coats 0x4a6fa5 / 0x8b4513 / 0x2e8b3a) start at the
+  terminal west doorway (airport.x+4.6, 3.2, airport.z), stagger 0.8 s, follow
+  4 waypoints (door → south of runway → beside cockpit at airport.x−6.2, ·,
+  airport.z−0.9) at 2.6 u/s with sin-based limb swing; each arrival calls
+  boardCallback(i) → aircraft.boardPassengers(i+1) reveals one seated figure.
+  main.js: walkers.start() in boardAircraft() (replaces instant
+  boardPassengers(3)), walkers.update(dt) in render loop, walkers.cancel() in
+  takeoff (then boardPassengers(3) seats the rest instantly),
+  unboardAircraft, cancelFlight, setWorld; `__game.walkers()` debug hook.
+  Verified: all 3 walkers boarded, passengers group 3/3 visible, 0 console
+  errors. Committed.
+- NEXT: item 13 — the pilot is a girl with long brown hair and a pilot's hat.
+- Then items 14–21 in order. PR at end of List 4 per QWEN.md.

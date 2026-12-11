@@ -33,6 +33,7 @@ import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod,
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
 import { createFlightWorld, FLIGHT_ISLANDS } from './flightWorld.js';
 import { createAircraft, createAirport } from './aircraft.js';
+import { createPassengerWalkers } from './passengerWalk.js';
 import { createFoxBoats } from './foxBoats.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo, munch, glug } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
@@ -195,6 +196,9 @@ worlds.flight.add(aircraft.group);
 // and setRoute() computes world-space points).
 worlds.flight.add(aircraft.routeLine);
 
+// List 4 item 12: passengers walk from the terminal door to the plane
+const walkers = createPassengerWalkers(worlds.flight);
+
 // Flight mode state (Phase 3)
 const flightMode = {
   active: false, // true when player is flying
@@ -322,6 +326,7 @@ function unboardAircraft() {
   flightMode.boarding = false;
   unseatCrew();
   aircraft.disembarkPassengers();
+  walkers.cancel();
   fisherman.group.position.set(player.x + 1.6, player.y, player.z + 1.6);
   showMessage('Left the aircraft');
 }
@@ -330,17 +335,20 @@ function unboardAircraft() {
 function boardAircraft() {
   const airport = nearAirport();
   if (!airport) return;
+  if (flightMode.boarding) return;
   flightMode.currentAirport = airport;
   flightMode.boarding = true;
-  aircraft.boardPassengers(3);
   // Position aircraft at the runway start, nose down the runway
   aircraft.reset(runwaySpawn(airport), RUNWAY_SPAWN_YAW);
   aircraft.group.visible = true;
   seatCrew();
+  // List 4 item 12: the passengers walk out of the terminal to the plane;
+  // each arrival reveals one seated figure in the fuselage.
+  walkers.start(airport, (i) => aircraft.boardPassengers(i + 1));
   // Park the logical player just ahead of the nose so the boarding camera
   // frames the cockpit; movement is frozen while boarding (render loop).
   player.set(airport.x + RUNWAY_SPAWN_OFFSET + 3.5, airport.runwayY, airport.z);
-  showMessage(`Boarded at ${airport.name} airport - press F to take off`);
+  showMessage(`Boarding at ${airport.name} airport - passengers walking to the plane`);
 }
 
 /** Take off from the current airport. */
@@ -348,6 +356,8 @@ function takeoff() {
   if (!flightMode.boarding || flightMode.active) return;
   flightMode.active = true;
   flightMode.boarding = false;
+  walkers.cancel();
+  aircraft.boardPassengers(3); // anyone still walking boards instantly
   aircraft.takeoff();
   showMessage('Takeoff! Use W/S for pitch, A/D for roll, Q/E for throttle');
 }
@@ -402,6 +412,7 @@ function cancelFlight() {
   flightMode.landing = false;
   aircraft.clearRoute();
   aircraft.disembarkPassengers();
+  walkers.cancel();
   aircraft.reset(runwaySpawn(flightMode.currentAirport), RUNWAY_SPAWN_YAW);
   aircraft.group.visible = true;
   player.set(flightMode.currentAirport.x + RUNWAY_SPAWN_OFFSET + 3.5, flightMode.currentAirport.runwayY, flightMode.currentAirport.z);
@@ -1317,6 +1328,7 @@ function setWorld(name) {
   // islands are visible across the water.
   scene.fog.near = name === 'flight' ? 60 : 40;
   scene.fog.far = name === 'flight' ? 300 : 110;
+  walkers.cancel(); // no walk survives a world switch
   worldLabel.textContent = name === 'blender'
     ? 'World: Blender export (world.glb)'
     : name === 'flight'
@@ -1931,6 +1943,7 @@ window.__game = {
   },
   boardAircraft,
   unboardAircraft,
+  walkers: () => walkers.debug(),
   crewSeated: () => crewSeated,
   takeoff,
   selectDestination,
@@ -2092,6 +2105,7 @@ renderer.setAnimationLoop(() => {
   updateFishing(dt, elapsed);
   updateGateway(dt, elapsed);
   updateFlight(dt);
+  walkers.update(dt);
   checkTicketDesk();
   if (flightMode.active) player.copy(aircraft.group.position);
   if (fisherman.group.visible) {

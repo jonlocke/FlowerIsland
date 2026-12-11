@@ -40,6 +40,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   the runway.
 
 ### Added
+- Passengers now walk out of the airport to the plane when boarding
+  (`src/passengerWalk.js`, `src/main.js`): three box-built passengers leave
+  the terminal doorway and walk to the parked aircraft along a short path
+  beside the runway, staggered a fraction of a second apart, with swinging
+  legs and arms. Each arrival reveals one more seated passenger in the
+  fuselage, so the cabin fills as they board. Taking off early cancels the
+  walk and seats the remaining passengers instantly; unboarding, cancelling
+  or switching worlds hides any still-walking passengers.
 - The hut has front steps and a front door: a 2-wide plank landing and step
   now lead up to the doorway from the lawn (world voxels in both
   `scripts/make_world.mjs` and `blender/make_world.py`, so they are walkable
