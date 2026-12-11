@@ -191,7 +191,9 @@ scene.add(foxBoats.group);
 const aircraft = createAircraft();
 aircraft.group.visible = false; // hidden until flight world loads
 worlds.flight.add(aircraft.group);
-aircraft.group.add(aircraft.routeLine); // route line is part of aircraft
+// Route arc lives in world space, not on the airframe (the group rotates,
+// and setRoute() computes world-space points).
+worlds.flight.add(aircraft.routeLine);
 
 // Flight mode state (Phase 3)
 const flightMode = {
@@ -360,6 +362,7 @@ function updateFlight(dt) {
   // Update aircraft
   const inApproach = aircraft.update(dt, flightInput);
   flightMode.inApproach = inApproach;
+  aircraft.updateRoute(); // keep the blue arc leading the plane
 
   // Auto-landing hint
   if (inApproach && !flightMode.landingHintShown) {
@@ -1684,22 +1687,39 @@ function clipCamera(desired, pivot) {
   if (hits.length) desired.copy(pivot).addScaledVector(camDir, Math.max(hits[0].distance - 0.3, 0.5));
 }
 
+// Chase distance for the flight camera: the plane is ~5 units long, so the
+// orbit camera's 4.5 sits inside the wings.
+const FLIGHT_CAM_DIST = 9;
+
 function updateCamera(dt) {
-  if (!thirdPerson) {
+  const flying = flightMode.active;
+  if (!thirdPerson && !flying) {
     camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
     return;
   }
-  // fade the idle drift in once the cat has been still, out on any input
-  const target = idleTime > ORBIT_AFTER && onGround ? 1 : 0;
-  orbitWeight += (target - orbitWeight) * Math.min(1, dt * 2.5);
-  if (orbitWeight < 0.001) orbitWeight = 0;
-  camOrbitYaw += dt * ORBIT_SPEED * orbitWeight;
+  if (flying) {
+    // Chase camera: swing smoothly in behind the aircraft's heading so the
+    // view follows the plane (List 4 item 2). Mouse input still nudges the
+    // view; the lerp pulls it back behind the tail.
+    let d = (aircraft.state.yaw + Math.PI - camOrbitYaw) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    camOrbitYaw += d * Math.min(1, dt * 3);
+    orbitWeight = 0;
+  } else {
+    // fade the idle drift in once the cat has been still, out on any input
+    const target = idleTime > ORBIT_AFTER && onGround ? 1 : 0;
+    orbitWeight += (target - orbitWeight) * Math.min(1, dt * 2.5);
+    if (orbitWeight < 0.001) orbitWeight = 0;
+    camOrbitYaw += dt * ORBIT_SPEED * orbitWeight;
+  }
 
-  orbitPivot.set(player.x, player.y + 0.9, player.z);
-  const horiz = Math.cos(camOrbitPitch) * THIRD_DIST;
+  orbitPivot.set(player.x, player.y + (flying ? 1.4 : 0.9), player.z);
+  const dist = flying ? FLIGHT_CAM_DIST : THIRD_DIST;
+  const horiz = Math.cos(camOrbitPitch) * dist;
   camDesired.set(
     orbitPivot.x + Math.sin(camOrbitYaw) * horiz,
-    orbitPivot.y + Math.sin(camOrbitPitch) * THIRD_DIST,
+    orbitPivot.y + Math.sin(camOrbitPitch) * dist,
     orbitPivot.z + Math.cos(camOrbitYaw) * horiz,
   );
   clipCamera(camDesired, orbitPivot);

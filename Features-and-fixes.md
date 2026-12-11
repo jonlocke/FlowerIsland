@@ -1,23 +1,37 @@
 To do:-
+
+## Qwen Coder implementation guidance
+
+For **WORK-129** and related tasks, Qwen Coder should make reasonable assumptions when requirements, assets, or technical details are missing so that implementation can continue toward a reviewable result. Do not pause for minor clarification.
+
+- Prefer the simplest solution that preserves the intended gameplay and visual direction.
+- Use existing project conventions, assets, and systems before introducing new dependencies or architecture.
+- Clearly record each meaningful assumption in `progress.md`, including the decision, alternatives considered, and likely impact.
+- Use clearly marked placeholders when final art, audio, animation, or external assets are unavailable.
+- Keep assumptions easy to replace and avoid irreversible changes.
+- Produce a working intermediate result, preview, or test whenever possible so the work can be reviewed.
+- Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
+
 [List 4 ]
-2) The camera must follow the airplane, and the blue line must be in an arc to follow.
 3) All the islands must increase in size.
-4) The charachter must be able to go inside the airport, so it must be bigger. And talk to the ticket counter assistant.
-5) Reverse the lookup down mouse motion when in third person on the cat.
-6) The main charachter is FireStar make sure that the name is consistent in the instructions and lore.
+4) The character must be able to go inside the airport, so it must be bigger, and talk to the ticket counter assistant.
+5) Reverse the look-down mouse motion when in third person on the cat.
+6) The main character is FireStar. Make sure that the name is consistent in the instructions and lore.
 7) The hut needs actual windows, not just holes.
 8) The hut needs stairs to get in, and a front door.
-9) The flight controls for pitch and roll are reversed. Also auto land in the area of the airport doesnt seem to work.
-10) When the Charachter boards the aircraft, shes on top of it, both her and the co pilot should be in the planes cockpit.
-11) The place is 90 degress off and in the middle of the runway when spawned. It should be at the beginning of the runway. And take off in the direction of the runway.
+9) The flight controls for pitch and roll are reversed. Also, autoland in the area of the airport doesn't seem to work.
+10) When the character boards the aircraft, she's on top of it. Both she and the co-pilot should be in the plane's cockpit.
+11) The plane is 90 degrees off and in the middle of the runway when spawned. It should be at the beginning of the runway and take off in the direction of the runway.
 12) When boarding, the passengers should walk out of the airport to the plane.
-13) The pilot is a girl, with long brown hair and a pilots hat. 
+13) The pilot is a girl with long brown hair and a pilot's hat.
 14) The airport building should be abeam the runway.
-15) The plane can fly right through the ocean. It s should bounce and become airborne again.
+15) The plane can fly right through the ocean. It should bounce and become airborne again.
 16) Landing lights should be used at night. Automatically activated.
-17) The paw attack seems to be active in the flight sim. This shouldnt be. Change it to the pilot saluting. With a hand movement. yes sir!
-18) The plane can fly outside the world by a a large amount. When the aircraft reached a boundary, it should re orientate to the destination boundary.
+17) The paw attack seems to be active in the flight sim. This shouldn't be. Change it to the pilot saluting with a hand movement. Yes, sir!
+18) The plane can fly outside the world by a large distance. When the aircraft reaches a boundary, it should reorient toward the destination boundary.
 19) The Night and Day cycle needs to speed up x4.
+20) When in third-person mode, the mouse scroll wheel should zoom in and out.
+21) When the splash screen is up the camera should be rotating. The mouse shouldnt move the camera. The same should apply when the conversation bubbles appear. It should go back to normal when bye is pressed.
 
 
 [List 3 WORK-125]
@@ -37,6 +51,8 @@ Done:-
 
 1) The games has foxes that ride around in the speed boat, and randomly speed up to the pier, and around the islands in the water in their boats.
    [DONE — src/foxBoats.js: three foxes (red, arctic, silver) in speed boats cruise the sea around Flower Island, randomly burst at full throttle to the pier, then circle the island. Keep-out steering keeps them off the shore and out of the jetty; foxes lean and tails whip while rushing. Shown only in the Blender world.]
+2) The camera must follow the airplane, and the blue line must be in an arc to follow.
+   [DONE — Chase camera in flight mode: lerps behind the aircraft heading at distance 9 (src/main.js). The route line is now a 33-point parabolic arc in world space, parented to the flight world (not the rotating airframe) and re-shaped every frame from the aircraft toward the destination; arc bow grows with leg length (src/aircraft.js). aircraft.reset() now zeroes the heading so each flight starts down the runway.]
 
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 

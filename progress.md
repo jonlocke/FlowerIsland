@@ -13,10 +13,13 @@ Implementing List 4 from Features-and-fixes.md, in list order:
    group, hidden outside blender world, updated in render loop, `__game.foxBoats()`
    debug hook). Verified in browser: 3 boats, states cycle, 0 errors, screenshot
    shows silver fox in white/red boat off the pier. Committed.
-2) NEXT — Camera must follow the airplane (already synced via player-position
-   sync; verify/improve) + blue route line must be an ARC (currently straight
-   THREE.Line in src/aircraft.js).
-3) Flight-world islands increase in size (ISLAND_RADIUS 15 → bigger in
+2) DONE — Chase camera in flight mode (FLIGHT_CAM_DIST=9, lerps behind
+   aircraft heading) + blue route line is a 33-point parabolic arc in world
+   space, re-parented to worlds.flight and re-shaped every frame via
+   aircraft.updateRoute() (src/aircraft.js, src/main.js). Bonus fix:
+   aircraft.reset() now zeroes state.yaw so each flight starts down the
+   runway. Committed.
+3) NEXT — Flight-world islands increase in size (ISLAND_RADIUS 15 → bigger in
    src/flightWorld.js; **user confirmed flight-world only**, Flower Island
    unchanged). Check runway/airport/monolith placement still fits.
 4) Airport bigger so character can go inside; ticket counter assistant NPC
@@ -266,6 +269,7 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 2: camera follows airplane + arc blue route line (aircraft.js).
-- Then List 4 items 3 (bigger flight islands) and 4 (airport interior + ticket
-  assistant). PR for List 3 still pending at end of list; confirm with user.
+- List 4 item 3: bigger flight-world islands (ISLAND_RADIUS in
+  src/flightWorld.js; check runway/airport/monolith placement still fits).
+- Then item 4 (airport interior + ticket counter assistant NPC). PR for
+  List 3 still pending at end of list; confirm with user.

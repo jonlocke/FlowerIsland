@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Changed
+- The flight camera now follows the airplane (`src/main.js`): while airborne
+  the camera smoothly lerps behind the aircraft's heading at a wider chase
+  distance (9 units) instead of tracking the synced player position. The blue
+  route line is now a 33-point parabolic arc in world space, parented to the
+  flight world (not the rotating airframe) and re-shaped every frame from the
+  aircraft toward the destination, with the bow growing on longer legs
+  (`src/aircraft.js`). `aircraft.reset()` now also zeroes the heading, so each
+  new flight starts down the runway instead of inheriting the last flight's.
 - Third person is now the default view on launch (`src/main.js`): the game
   opens behind the cat avatar facing the hut (V still toggles first person;
   mouse up/down arcs the orbit pitch over the cat, as above). Picking works

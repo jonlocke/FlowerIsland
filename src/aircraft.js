@@ -155,12 +155,40 @@ export function createAircraft() {
     landed: false,
   };
 
-  // Blue route line (created on demand)
+  // Blue route line (created on demand). It lives in world space (added to
+  // the flight world by main.js, NOT to the airframe - the group rotates),
+  // shaped as an arc bowed upward so the player follows a curve (List 4).
   const routeMat = new THREE.LineBasicMaterial({ color: 0x4488ff, linewidth: 2 });
   const routeGeo = new THREE.BufferGeometry();
   const routeLine = new THREE.Line(routeGeo, routeMat);
   routeLine.visible = false;
   routeLine.name = 'route-line';
+  routeLine.raycast = () => {}; // never block ground or camera raycasts
+
+  const ROUTE_PTS = 32;
+  const routePts = [];
+  for (let i = 0; i <= ROUTE_PTS; i++) routePts.push(new THREE.Vector3());
+
+  /** Re-shape the arc from the aircraft to the destination. Called on
+   *  route set and every frame while flying, so the line always leads the
+   *  plane onward. Arc height grows with the leg length. */
+  function updateRouteGeometry() {
+    const s = group.position;
+    const d = state.destination;
+    const dx = d.x - s.x, dz = d.z - s.z;
+    const dist = Math.hypot(dx, dz) || 0.001;
+    const arcH = Math.min(12, Math.max(5, dist * 0.15));
+    const endY = 6; // approach height above the runway plateau (y = 3)
+    for (let i = 0; i <= ROUTE_PTS; i++) {
+      const t = i / ROUTE_PTS;
+      routePts[i].set(
+        s.x + dx * t,
+        s.y + (endY - s.y) * t + arcH * Math.sin(Math.PI * t),
+        s.z + dz * t,
+      );
+    }
+    routeGeo.setFromPoints(routePts);
+  }
 
   return {
     group,
@@ -185,17 +213,17 @@ export function createAircraft() {
       state.passengersBoarded = false;
     },
 
-    /** Set the route to a destination airport. */
+    /** Set the route to a destination airport (blue arc, world space). */
     setRoute(destX, destZ, destName) {
       state.destination = { x: destX, z: destZ, name: destName };
-      const start = group.position;
-      const points = [
-        new THREE.Vector3(start.x, start.y + 2, start.z),
-        new THREE.Vector3(destX, 15, destZ), // cruise altitude
-      ];
-      routeGeo.setFromPoints(points);
+      updateRouteGeometry();
       routeLine.visible = true;
       state.routeLine = routeLine;
+    },
+
+    /** Keep the arc shaped from the aircraft's current position. */
+    updateRoute() {
+      if (state.destination) updateRouteGeometry();
     },
 
     /** Clear the route (after landing or cancel). */
@@ -288,6 +316,7 @@ export function createAircraft() {
       state.throttle = 0.5;
       state.pitch = 0;
       state.roll = 0;
+      state.yaw = 0; // reset() zeroes group.rotation; keep the heading in sync
       state.speed = MIN_SPEED;
       state.destination = null;
       state.passengersBoarded = false;
