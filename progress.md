@@ -426,5 +426,10 @@ Build clean (263ms). All List 3 items complete.
   turns back toward the destination (or origin if no destination) at 2 rad/s,
   leveling the roll. Verified: at (190, 40, 0) the aircraft turned and flew
   back, reaching (−1.15, 68.9, 0) after 1.5 s; 0 console errors.
-- NEXT: item 19 — day/night cycle speed up ×4.
-- Then items 20–24 in order. PR at end of List 4 per QWEN.md.
+- Item 19 DONE (day/night cycle speed up ×4): src/skyCycle.js —
+  CYCLE_SECONDS changed from 25*60 (1500 s) to 25*60/4 (375 s), so the full
+  day+night cycle is now 6.25 minutes instead of 25. Verified: the in-game
+  clock advanced 43 minutes (03:48 → 04:31) in 5 real seconds, confirming the
+  ×4 speedup; 0 console errors.
+- NEXT: item 20 — third-person mouse scroll wheel zoom.
+- Then items 21–24 in order. PR at end of List 4 per QWEN.md.
