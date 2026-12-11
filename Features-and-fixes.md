@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-17) The paw attack seems to be active in the flight sim. This shouldn't be. Change it to the pilot saluting with a hand movement. Yes, sir!
 18) The plane can fly outside the world by a large distance. When the aircraft reaches a boundary, it should reorient toward the destination boundary.
 19) The Night and Day cycle needs to speed up x4.
 20) When in third-person mode, the mouse scroll wheel should zoom in and out.
@@ -38,6 +37,8 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 4]
 
+17) The paw attack seems to be active in the flight sim. This shouldn't be. Change it to the pilot saluting with a hand movement. Yes, sir!
+   [DONE — src/main.js: in flight mode, left-click triggers a pilot salute (girlPilot.js `salute()`) instead of the cat's paw swipe. The salute animation raises the right hand to the cap peak and holds briefly, matching the "Yes, sir!" military gesture. The paw attack and pounce are disabled while in flight mode. Verified: flight mode left-click → salute pose (arm up), 0 console errors.]
 16) Landing lights should be used at night. Automatically activated.
    [DONE — src/aircraft.js adds a landing light rig to the airframe: a warm SpotLight (0xfff3c0, LANDING_MAX = 260 cd, range 70, angle 0.3, penumbra 0.5, decay 1.2) aimed by a child target Object3D at (0, -3, 30) so it shines forward and down from the nose, plus a small MeshBasicMaterial lens that stays visible as a glowing dot. New setLandingLights(n) fades the spot in (intensity = n × LANDING_MAX) and lerps the lens from dark 0x3a3630 to lit 0xfff3c0 with the 0..1 night factor. src/main.js drives it every frame with aircraft.setLandingLights(activeWorld === 'flight' ? dayNight.getNight() : 0), so the lights come on by themselves at dusk, go off at dawn, and only exist in the flight world; a landingLights() debug hook reports {intensity, lens}. Verified: flight world at 22:00 → {intensity: 260, lens: "#fff3c0"} (ON), at 12:00 → {intensity: 0, lens: "#3a3630"} (OFF); night screenshot shows the aircraft in flight mode; 0 console errors; build clean.]
 15) The plane can fly right through the ocean. It should bounce and become airborne again.
