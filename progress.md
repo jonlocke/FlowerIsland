@@ -420,5 +420,11 @@ Build clean (263ms). All List 3 items complete.
   The salute raises the right hand to the cap peak and holds briefly, matching
   the "Yes, sir!" military gesture. Paw attack and pounce disabled in flight
   mode. Verified: flight mode left-click → salute pose; 0 console errors.
-- NEXT: item 18 — aircraft boundary reorientation.
-- Then items 19–24 in order. PR at end of List 4 per QWEN.md.
+- Item 18 DONE (aircraft boundary reorientation): src/aircraft.js —
+  WORLD_BOUNDARY = 180 (ocean plane is 400×400, world extends to ±200). In
+  update(), when the aircraft flies beyond this radius from the origin, it
+  turns back toward the destination (or origin if no destination) at 2 rad/s,
+  leveling the roll. Verified: at (190, 40, 0) the aircraft turned and flew
+  back, reaching (−1.15, 68.9, 0) after 1.5 s; 0 console errors.
+- NEXT: item 19 — day/night cycle speed up ×4.
+- Then items 20–24 in order. PR at end of List 4 per QWEN.md.
