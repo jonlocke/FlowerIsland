@@ -1280,7 +1280,14 @@ function tryPounce() {
 }
 
 window.addEventListener('mousedown', (e) => {
-  if (e.button === 0 && controls.isLocked) trySwipe();
+  if (e.button === 0 && controls.isLocked) {
+    // List 4 item 17: in flight mode, left-click triggers a pilot salute instead of the cat's paw swipe
+    if (activeWorld === 'flight' && !playerGirl.seated) {
+      playerGirl.salute();
+    } else {
+      trySwipe();
+    }
+  }
 });
 
 // Idle tracking: seconds since the last movement or mouse input. Drives the
@@ -1294,6 +1301,12 @@ window.addEventListener('mousemove', (e) => {
   // Mouse down arcs the camera up and over the cat (look-down, like first
   // person); clamped so it never dips under the ground or flips over the top.
   if (thirdPerson && e.movementY) camOrbitPitch = clampPitch(camOrbitPitch + e.movementY * ORBIT_PITCH_SENS);
+});
+
+// List 4 item 20: mouse scroll wheel zooms in/out in third-person mode.
+window.addEventListener('wheel', (e) => {
+  if (!thirdPerson) return;
+  thirdDist = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, thirdDist + e.deltaY * 0.01 * ZOOM_SPEED));
 });
 
 window.addEventListener('resize', () => {
@@ -1314,6 +1327,7 @@ function setThirdPerson(v) {
     catYaw = Math.atan2(camDir.x, camDir.z);
     camOrbitYaw = catYaw + Math.PI;
     camOrbitPitch = ORBIT_PITCH_HOME;
+    thirdDist = THIRD_DIST; // reset zoom on each entry
     orbitWeight = 0;
   } else {
     // back to first person: look level along the cat's facing
@@ -1778,6 +1792,10 @@ function updatePlayer(dt) {
 // ---------------------------------------------------------------- camera
 const THIRD_DIST = 4.5;   // how far from the cat the camera sits
 const THIRD_HEIGHT = 1.6; // how far above the feet
+const ZOOM_MIN = 2.5;     // List 4 item 20: closest zoom
+const ZOOM_MAX = 10.0;    // furthest zoom
+const ZOOM_SPEED = 0.5;   // units per scroll tick
+let thirdDist = THIRD_DIST; // List 4 item 20: mutable zoom distance
 // Item 13: mouse-controlled orbit pitch (rad), positive arcs the camera up and
 // over the cat. Clamped so it never dips under the ground or flips over the top.
 const ORBIT_PITCH_SENS = 0.002;
@@ -1840,7 +1858,7 @@ function updateCamera(dt) {
   }
 
   orbitPivot.set(player.x, player.y + (flying ? 1.4 : 0.9), player.z);
-  const dist = flying ? FLIGHT_CAM_DIST : THIRD_DIST;
+  const dist = flying ? FLIGHT_CAM_DIST : thirdDist;
   const horiz = Math.cos(camOrbitPitch) * dist;
   camDesired.set(
     orbitPivot.x + Math.sin(camOrbitYaw) * horiz,

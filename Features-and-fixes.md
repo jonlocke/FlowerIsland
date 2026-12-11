@@ -12,8 +12,33 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Produce a working intermediate result, preview, or test whenever possible so the work can be reviewed.
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
+[List 5 WORK-129]
+
+25) Play the Three.js intro when the game opens. When the intro finishes, show the existing Flower Island splash screen. The player should start the game from the splash screen as usual.
+
+   [Qwen implementation notes]
+   - Use the updated `flower-island-threejs-intro.zip` at `C:/Users/jonlo/AppData/Local/Temp/flower-island-threejs-intro.zip`. The ZIP contains the 2-minute 40-second cutscene, its shot list and a standalone preview. Copy `src/intro/` into the game and use the existing Three.js dependency, `src/cat.js`, `src/fisherman.js` and `public/models/world.glb`. The ZIP's copies of the cat and fisherman files are for reference. Load the island via `import.meta.env.BASE_URL + 'models/world.glb'` and adapt the README example so the intro runs before the splash.
+   - Keep the Delamere walk with Ava's long brown hair, Dad's grey beard and Baxter the white husky. The crystal flash leads to the beach arrival at 02:25, where Ava is the game?s player cat (FireStar) and Dad is the game's fisherman. Keep the timed subtitles: Ava, ?Dad, where are we?? Dad, ?I don?t know, Ava, but you?re a cat!? Then show the island aerial. Baxter's fate stays open.
+   - Add a viewport-sized intro layer and mount it with `mountIntro()` from `src/intro/mountIntro.js`. On launch, keep the existing `#overlay` splash in `index.html` hidden while the intro loads and plays. Gate gameplay input, camera input and pointer lock in `src/main.js` during the intro. Make Skip Intro keyboard-accessible, and pass the browser's reduced-motion preference to `reduceFlash`.
+   - Route natural completion, Skip Intro and a cutscene load failure through the same handoff. Dispose the cutscene renderer and remove the intro layer and its handlers. Reveal `#overlay` and restore its usual splash behavior, including the camera orbit when available. Leave pointer lock, game audio and the opening challenge to the player's normal splash-screen click. Keep saved progress intact and prevent an intro from replaying when pointer lock is released or the splash returns during the same page session.
+   - Verify in a browser that a fresh launch starts with the intro, that its ending and Skip Intro both reveal the splash, and that a missing intro asset also reaches the splash. Click the splash to confirm that the usual game controls and startup still work. Check the production Vite build and record any assumptions in `progress.md`.
+
+26) Unlock Darth Vader as an airport passenger after the player completes their third successful passenger flight.
+   [Count successful passenger deliveries in the existing landing and payout flow. Save the count. Cancelled or failed flights do not count. Use the existing waiting, boarding and disembarking flow. Verify that Vader is absent before the third completed flight and available afterwards.]
+
+27) Give Vader a destination. If he disembarks at the wrong airport, he gets upset and summons the Death Star.
+   [Keep Vader available for another trip after a correct delivery. Allow a wrong-airport landing through ordinary flight controls. Start the encounter after he exits the plane. Save the story state separately from passenger payouts. Verify both destination outcomes and prevent duplicate story triggers.]
+
+28) Play a cutscene showing the Death Star appear in the sky. FireStar says, "Don't worry, Dad. I've got this," and jumps into the plane.
+   [Suspend flight input during the cutscene and hand control back to the player at the start of the encounter. Verify the dialogue, boarding and control handoff.]
+
+29) Let FireStar shoot down the Death Star from the plane.
+   [Show the objective and give the player a way to retry after failure. Successful destruction should play once and trigger the forest outro. Preserve earned payouts and prevent duplicate rewards or a replay of the completed story trigger.]
+
+30) Play the forest outro immediately after the Death Star is destroyed. Show Ava and Dad back in human form, walking along the Delamere Forest trail with Baxter. Ava says, "Wow, no one will ever believe what we've been through."
+   [Use the supplied Three.js outro and the intro's forest and character rigs. Verify playback after destruction and completion after the ending fades out. Record assumptions about what follows the outro in progress.md.]
+
 [List 4 ]
-20) When in third-person mode, the mouse scroll wheel should zoom in and out.
 21) When the splash screen is up the camera should be rotating. The mouse shouldnt move the camera. The same should apply when the conversation bubbles appear. It should go back to normal when bye is pressed.
 22) The Airport buildings should have passengers in them sat on the seats, waiting to board.
 23) The passengers should also exit when they reach their destination.
@@ -35,12 +60,14 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 4]
 
+20) When in third-person mode, the mouse scroll wheel should zoom in and out.
+   [DONE — src/main.js: added ZOOM_MIN (2.5), ZOOM_MAX (10.0), ZOOM_SPEED (0.5) constants and a mutable `thirdDist` variable. Wheel event listener adjusts thirdDist by deltaY × 0.01 × ZOOM_SPEED, clamped to [ZOOM_MIN, ZOOM_MAX]. updateCamera() uses thirdDist instead of the constant THIRD_DIST. setThirdPerson() resets thirdDist on entry. Verified: scroll out increased camera distance 4.72 → 7.20, scroll in decreased to 2.62; 0 console errors; build clean.]
 19) The Night and Day cycle needs to speed up x4.
    [DONE — src/skyCycle.js: CYCLE_SECONDS changed from 25*60 (1500 s) to 25*60/4 (375 s), so the full day+night cycle is now 6.25 minutes instead of 25. Verified: the in-game clock advanced 43 minutes (03:48 → 04:31) in 5 real seconds, confirming the ×4 speedup; 0 console errors.]
 18) The plane can fly outside the world by a large distance. When the aircraft reaches a boundary, it should reorient toward the destination boundary.
    [DONE — src/aircraft.js: WORLD_BOUNDARY = 180 (the ocean plane is 400×400, so the world extends to ±200). In update(), when the aircraft flies beyond this radius from the origin, it turns back toward the destination (or toward the origin if no destination is set) at a gentle rate (2 rad/s), leveling out the roll. Verified: at (190, 40, 0) the aircraft turned and flew back, reaching (−1.15, 68.9, 0) after 1.5 s; 0 console errors.]
 17) The paw attack seems to be active in the flight sim. This shouldn't be. Change it to the pilot saluting with a hand movement. Yes, sir!
-   [DONE — src/main.js: in flight mode, left-click triggers a pilot salute (girlPilot.js `salute()`) instead of the cat's paw swipe. The salute animation raises the right hand to the cap peak and holds briefly, matching the "Yes, sir!" military gesture. The paw attack and pounce are disabled while in flight mode. Verified: flight mode left-click → salute pose (arm up), 0 console errors.]
+   [DONE — src/girlPilot.js: added `salute()` method and 0.8s animation that raises the right arm to the cap peak (rotation.x = -2.4, z = 0.3) then resets. src/main.js: left-click in flight world (when not seated) calls `playerGirl.salute()` instead of the cat's paw swipe. Verified: salute raises arm, holds 0.8s, returns to rest; 0 console errors; build clean.]
 16) Landing lights should be used at night. Automatically activated.
    [DONE — src/aircraft.js adds a landing light rig to the airframe: a warm SpotLight (0xfff3c0, LANDING_MAX = 260 cd, range 70, angle 0.3, penumbra 0.5, decay 1.2) aimed by a child target Object3D at (0, -3, 30) so it shines forward and down from the nose, plus a small MeshBasicMaterial lens that stays visible as a glowing dot. New setLandingLights(n) fades the spot in (intensity = n × LANDING_MAX) and lerps the lens from dark 0x3a3630 to lit 0xfff3c0 with the 0..1 night factor. src/main.js drives it every frame with aircraft.setLandingLights(activeWorld === 'flight' ? dayNight.getNight() : 0), so the lights come on by themselves at dusk, go off at dawn, and only exist in the flight world; a landingLights() debug hook reports {intensity, lens}. Verified: flight world at 22:00 → {intensity: 260, lens: "#fff3c0"} (ON), at 12:00 → {intensity: 0, lens: "#3a3630"} (OFF); night screenshot shows the aircraft in flight mode; 0 console errors; build clean.]
 15) The plane can fly right through the ocean. It should bounce and become airborne again.

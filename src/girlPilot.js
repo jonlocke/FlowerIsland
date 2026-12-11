@@ -112,6 +112,8 @@ export function createGirlPilot() {
     legs: [parts.legL.position.clone(), parts.legR.position.clone()],
   };
 
+  let saluteT = 0; // List 4 item 17: salute animation timer
+
   return {
     group,
     sit: 0, // girl doesn't sit like the cat, but keep the property for compatibility
@@ -149,12 +151,34 @@ export function createGirlPilot() {
       parts.head.rotation.y = Math.sin(t * 0.7) * 0.25;
     },
 
+    /** List 4 item 17: pilot salute — raises the right hand to the cap peak. */
+    salute() {
+      saluteT = 0.8; // hold for 0.8 seconds
+    },
+
     update(dt, ctx) {
       group.position.set(ctx.x, ctx.feetY, ctx.z);
       group.rotation.y = ctx.yaw;
 
       const speed = ctx.speed || 0;
       const moving = speed > 0.1;
+
+      // List 4 item 17: salute animation overrides arm pose
+      if (saluteT > 0) {
+        saluteT -= dt;
+        // Raise right arm to cap peak: rotate up and slightly forward
+        parts.armR.rotation.x = -2.4; // arm points up toward the head
+        parts.armR.rotation.z = 0.3;  // slight outward angle
+        parts.armL.rotation.x = 0;    // left arm stays at rest
+        // No leg swing or body bob while saluting
+        parts.legL.rotation.x = 0;
+        parts.legR.rotation.x = 0;
+        parts.torso.position.y = 0;
+        return;
+      } else if (parts.armR.rotation.z !== 0) {
+        // Reset the salute's z rotation when it ends
+        parts.armR.rotation.z = 0;
+      }
 
       if (moving) {
         cycle += dt * (ctx.running ? 12 : 8);

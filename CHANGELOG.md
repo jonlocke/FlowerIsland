@@ -48,6 +48,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   the runway.
 
 ### Added
+- Pilot salute in the flight world (`src/girlPilot.js`, `src/main.js`): when
+  the girl pilot is on the ground (not seated in the cockpit), left-clicking
+  makes her raise her right hand to the peak of her cap in a crisp military
+  salute, hold for 0.8 seconds, then return to rest. The paw swipe and pounce
+  are disabled while in the flight world so the click does the salute instead.
+- Third-person mouse-wheel zoom (`src/main.js`): in third person, scrolling the
+  mouse wheel zooms the chase camera in and out between 2.5 and 10 units behind
+  the character, with the distance clamped and reset to the default whenever
+  third person is toggled on.
 - Landing lights on the aircraft that come on automatically at night
   (`src/aircraft.js`, `src/main.js`): a SpotLight (0xfff3c0, 260 candela,
   70-unit range) mounted under the nose and aimed forward-downward by a
@@ -73,6 +82,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   automatically when FireStar walks up and closes behind her.
 
 ### Changed
+- The aircraft now turns back when it flies past the world boundary
+  (`src/aircraft.js`): a `WORLD_BOUNDARY` of 180 units (the ocean plane is
+  400×400, so the world extends to ±200) means that once the plane flies
+  beyond that radius from the origin it automatically banks and turns back
+  toward its destination (or the origin if none is set) at 2 rad/s, levelling
+  the roll, so the player can't get lost over open ocean.
+- The day/night cycle runs 4× faster (`src/skyCycle.js`): `CYCLE_SECONDS`
+  dropped from 1500 to 375, so a full day-plus-night cycle now takes 6.25
+  minutes instead of 25, making the lighting changes much more visible during
+  play.
 - The airport terminal now stands abeam the runway instead of at its east
   end (`src/main.js`, `src/passengerWalk.js`, `src/aircraft.js`): the
   terminal group sits on the north side of the runway and is rotated 90° so
