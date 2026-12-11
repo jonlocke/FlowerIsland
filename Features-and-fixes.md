@@ -39,7 +39,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
    [The integration ZIP in item 25 includes flower-island-outro.webm, a 19-second video at 960 x 540 with subtitles. Copy it into public/videos/, play it fullscreen after the destruction, and use its ended event to complete the handoff. The ZIP also includes mountOutro() for editable Three.js playback. Verify playback after destruction and completion after the ending fades out. Record assumptions about what follows the outro in progress.md.]
 
 [List 4 ]
-22) The Airport buildings should have passengers in them sat on the seats, waiting to board.
 23) The passengers should also exit when they reach their destination.
 24) The charachter is a girl and shouldnt have a moustache.
 
@@ -59,6 +58,8 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 4]
 
+22) The Airport buildings should have passengers in them sat on the seats, waiting to board.
+   [DONE — src/aircraft.js createAirport() adds a bench along the terminal's north wall (seat plank, legs, backrest) with three seated box figures on it (same coat / skin / hair colours as the walking passengers), in a group named 'waiting-passengers' that is returned as `waiting`; visible through the window band from outside. src/main.js stores it on each airports entry, hides it in boardAircraft() (the bench crowd is the ones walking to the plane) and re-shows it in unboardAircraft() / cancelFlight(); the __game.airports getter reports `waiting` for tests. Verified: three seated figures on the bench in the terminal interior shot; board → current airport's crowd hidden (other airports still seated) and 3 walkers out the door; unboard → seated again; takeoff keeps them hidden, cancel re-seats; 0 console errors; build clean.]
 21) When the splash screen is up the camera should be rotating. The mouse shouldnt move the camera. The same should apply when the conversation bubbles appear. It should go back to normal when bye is pressed.
    [DONE — src/main.js: `cameraCinematic()` helper (overlay visible or `dialogueOpen`); mousemove + wheel handlers early-return while cinematic so the mouse can't steer; `updateCamera()` forces the orbit camera (orbitWeight → 1, yaw drifts at ORBIT_SPEED) even in first-person default mode while cinematic, so the camera circles the player during the splash and conversations; bye closes the bubble and normal controls resume. Verified: splash yaw drift 0.233 rad/s with movementX 4000 suppressed (Δ0.043); dialogue with the old fisherman orbits at 0.234 rad/s, suppressed; after bye the mouse steers again (Δ−0.769); screenshot shows the orbit view behind the splash; 0 console errors; build clean.]
 20) When in third-person mode, the mouse scroll wheel should zoom in and out.

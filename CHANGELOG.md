@@ -48,6 +48,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   the runway.
 
 ### Added
+- Waiting passengers inside each airport terminal (`src/aircraft.js`,
+  `src/main.js`): a wooden bench along the north wall of the terminal holds
+  three seated box-figure passengers (same coat colours as the walking
+  passengers). The crowd is hidden while boarding (they "are" the ones
+  walking to the plane) and re-shown when the flight is un-boarded or
+  cancelled.
 - Pilot salute in the flight world (`src/girlPilot.js`, `src/main.js`): when
   the girl pilot is on the ground (not seated in the cockpit), left-clicking
   makes her raise her right hand to the peak of her cap in a crisp military

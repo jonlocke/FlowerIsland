@@ -452,4 +452,13 @@ Build clean (263ms). All List 3 items complete.
   errors; build clean. Note: after bye the normal idle orbit still kicks in
   after ORBIT_AFTER=2 s of no input — that is existing third-person idle
   behaviour, not the cinematic one.
-- NEXT: items 22–24 in order. PR at end of List 4 per QWEN.md.
+- Item 22 DONE (seated waiting passengers): src/aircraft.js createAirport()
+  adds a bench along the north wall (local z −2.45, seat top y 0.62, backrest)
+  + 3 seated box figures (same COATS/SKIN/PANTS/HAIR as passengerWalk.js) in a
+  group named 'waiting-passengers'; returns `waiting`. main.js: airports entries
+  carry `waiting`; boardAircraft() hides it, unboardAircraft()/cancelFlight()
+  re-show; __game.airports getter reports `waiting` bool. Verified: all 3
+  airports waiting=true at start; board hides current airport's crowd;
+  unboard/cancel re-show; takeoff keeps hidden; interior screenshot shows 3
+  seated figures on the bench; 0 console errors; build clean. Committed.
+- NEXT after 22: items 23–24, then PR at end of List 4 per QWEN.md.

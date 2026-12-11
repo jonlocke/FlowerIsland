@@ -231,6 +231,7 @@ function createAirports() {
       runwayY: 3.05, // runway surface is at plateau y + 0.05
       ticketDesk: airport.ticketDesk,
       assistant: airport.assistant,
+      waiting: airport.waiting, // seated waiting passengers (List 4 item 22)
       ticketDeskX: island.x - 1.5, // counter inside the terminal (local x + 2.4, rotated to world z + 2.4)
       ticketDeskZ: island.z + 11.4,
     });
@@ -331,6 +332,7 @@ function unboardAircraft() {
   unseatCrew();
   aircraft.disembarkPassengers();
   walkers.cancel();
+  flightMode.currentAirport.waiting.visible = true; // bench crowd back on the bench
   fisherman.group.position.set(player.x + 1.6, player.y, player.z + 1.6);
   showMessage('Left the aircraft');
 }
@@ -349,6 +351,7 @@ function boardAircraft() {
   // List 4 item 12: the passengers walk out of the terminal to the plane;
   // each arrival reveals one seated figure in the fuselage.
   walkers.start(airport, (i) => aircraft.boardPassengers(i + 1));
+  airport.waiting.visible = false; // the bench crowd is walking to the plane
   // Park the logical player just ahead of the nose so the boarding camera
   // frames the cockpit; movement is frozen while boarding (render loop).
   player.set(airport.x + RUNWAY_SPAWN_OFFSET + 3.5, airport.runwayY, airport.z);
@@ -417,6 +420,7 @@ function cancelFlight() {
   aircraft.clearRoute();
   aircraft.disembarkPassengers();
   walkers.cancel();
+  flightMode.currentAirport.waiting.visible = true; // bench crowd back on the bench
   aircraft.reset(runwaySpawn(flightMode.currentAirport), RUNWAY_SPAWN_YAW);
   aircraft.group.visible = true;
   player.set(flightMode.currentAirport.x + RUNWAY_SPAWN_OFFSET + 3.5, flightMode.currentAirport.runwayY, flightMode.currentAirport.z);
@@ -1987,7 +1991,7 @@ window.__game = {
     return { ...flightMode };
   },
   get airports() {
-    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY }));
+    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY, waiting: a.waiting.visible }));
   },
   boardAircraft,
   unboardAircraft,

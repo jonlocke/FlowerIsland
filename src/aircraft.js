@@ -446,7 +446,9 @@ export function createAircraft() {
 
 /**
  * Create an airport at an island. Returns
- * { group, terminal, tower, runwayEnd, ticketDesk, assistant }.
+ * { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting }.
+ * `waiting` is the group of three seated passengers on the bench (List 4
+ * item 22); toggle its visibility when boarding starts / is cancelled.
  *
  * The terminal is a hollow, walkable building (List 4 item 4): walls with a
  * doorway on the west face (main.js rotates the group -90 deg so the doorway
@@ -524,8 +526,38 @@ export function createAirport(name) {
   part(assistant, 0x223355, 0.26, 0.04, 0.14, 0, 1.36, 0.19); // cap brim
   group.add(assistant);
 
+  // Waiting area (List 4 item 22): a bench along the north wall with three
+  // seated passengers, visible through the windows. main.js hides `waiting`
+  // while the player boards (they walk out the door) and shows it again on
+  // cancel / unboard.
+  const bench = new THREE.Group();
+  part(bench, 0x6b4423, 2.6, 0.08, 0.5, 0, 0.58, -2.45); // seat plank
+  part(bench, 0x4a2f1a, 0.1, 0.34, 0.44, -1.2, 0.37, -2.45); // legs
+  part(bench, 0x4a2f1a, 0.1, 0.34, 0.44, 1.2, 0.37, -2.45);
+  part(bench, 0x6b4423, 2.6, 0.5, 0.07, 0, 0.95, -2.7); // backrest
+  group.add(bench);
+
+  const COATS = [0x4a6fa5, 0x8b4513, 0x2e8b3a]; // same coats as the walkers
+  const SKIN = 0xf5d0b0;
+  const PANTS = 0x2f3540;
+  const HAIR = [0x332211, 0x663311, 0x222222];
+  const waiting = new THREE.Group();
+  waiting.name = 'waiting-passengers';
+  for (let i = 0; i < 3; i++) {
+    const x = -0.85 + i * 0.85;
+    part(waiting, COATS[i], 0.3, 0.42, 0.22, x, 0.92, -2.42); // torso
+    part(waiting, SKIN, 0.24, 0.24, 0.24, x, 1.3, -2.42); // head
+    part(waiting, HAIR[i], 0.26, 0.08, 0.26, x, 1.44, -2.42); // hair
+    part(waiting, PANTS, 0.26, 0.14, 0.4, x, 0.69, -2.22); // thighs
+    part(waiting, PANTS, 0.1, 0.4, 0.12, x - 0.08, 0.42, -2.0); // shins
+    part(waiting, PANTS, 0.1, 0.4, 0.12, x + 0.08, 0.42, -2.0);
+    part(waiting, COATS[i], 0.08, 0.34, 0.1, x - 0.19, 0.9, -2.36); // arms
+    part(waiting, COATS[i], 0.08, 0.34, 0.1, x + 0.19, 0.9, -2.36);
+  }
+  group.add(waiting);
+
   // Runway end marker (where the plane lands)
   const runwayEnd = new THREE.Vector3(0, 3.05, 8); // offset from runway center
 
-  return { group, terminal, tower, runwayEnd, ticketDesk, assistant };
+  return { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting };
 }
