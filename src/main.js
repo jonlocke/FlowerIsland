@@ -29,7 +29,7 @@ import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createGirlPilot } from './girlPilot.js';
 import { createHouse } from './house.js';
-import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod } from './fisherman.js';
+import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod, seatFisherman } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
 import { createFlightWorld, FLIGHT_ISLANDS } from './flightWorld.js';
 import { createAircraft, createAirport } from './aircraft.js';
@@ -266,6 +266,51 @@ function checkTicketDesk() {
   }
 }
 
+// Crew seating (List 4 item 10): the girl pilot and the fisherman co-pilot
+// ride in the open cockpit. While seated their groups are parented to the
+// airframe so they bank and pitch with the plane, and the render loop skips
+// the avatar update that would otherwise park the girl on top of the
+// fuselage at the player's feet.
+let crewSeated = false;
+
+/** Seat both crew in the cockpit. Cockpit local space: the cockpit group
+ *  sits at (0, 0.35, 0.8) in the fuselage; seat pans are at x = +/-0.16
+ *  with their tops at fuselage y 0.44, so the groups' origins (hip height
+ *  for the fisherman, ground-between-feet for the girl) land at
+ *  y = 0.04 and y = -0.28 respectively, z = 0.75 against the backrests. */
+function seatCrew() {
+  if (crewSeated) return;
+  crewSeated = true;
+  aircraft.group.add(playerGirl.group);
+  playerGirl.group.position.set(-0.16, 0.04, 0.75);
+  playerGirl.group.rotation.set(0, 0, 0);
+  playerGirl.setSeated(true);
+  aircraft.group.add(fisherman.group);
+  fisherman.group.position.set(0.16, -0.28, 0.75);
+  fisherman.group.rotation.set(0, 0, 0);
+  seatFisherman(fisherman.group, true);
+}
+
+/** Return both crew to the scene root standing; the caller places them. */
+function unseatCrew() {
+  if (!crewSeated) return;
+  crewSeated = false;
+  scene.add(playerGirl.group);
+  scene.add(fisherman.group);
+  playerGirl.setSeated(false);
+  seatFisherman(fisherman.group, false);
+}
+
+/** Step back out of the aircraft before take-off (Esc while boarding). */
+function unboardAircraft() {
+  if (!flightMode.boarding) return;
+  flightMode.boarding = false;
+  unseatCrew();
+  aircraft.disembarkPassengers();
+  fisherman.group.position.set(player.x + 1.6, player.y, player.z + 1.6);
+  showMessage('Left the aircraft');
+}
+
 /** Board the aircraft at the current airport. */
 function boardAircraft() {
   const airport = nearAirport();
@@ -276,6 +321,10 @@ function boardAircraft() {
   // Position aircraft at runway start
   aircraft.reset(new THREE.Vector3(airport.x, airport.runwayY + 0.75, airport.z));
   aircraft.group.visible = true;
+  seatCrew();
+  // Park the logical player just ahead of the nose so the boarding camera
+  // frames the cockpit; movement is frozen while boarding (render loop).
+  player.set(airport.x, airport.runwayY, airport.z + 3.5);
   showMessage(`Boarded at ${airport.name} airport - press F to take off`);
 }
 
@@ -323,6 +372,8 @@ function finishLanding() {
   checkGoal();
   // Position player at the airport
   player.set(dest.x, dest.runwayY, dest.z);
+  unseatCrew();
+  fisherman.group.position.set(dest.x + 1.6, dest.runwayY, dest.z + 1.6);
   flightMode.currentAirport = dest;
   flightMode.destination = null;
   showMessage(`Landed at ${dest.name} airport - passengers paid ${payment} credits!`);
@@ -343,6 +394,12 @@ function cancelFlight() {
   ));
   aircraft.group.visible = true;
   player.set(flightMode.currentAirport.x, flightMode.currentAirport.runwayY, flightMode.currentAirport.z);
+  unseatCrew();
+  fisherman.group.position.set(
+    flightMode.currentAirport.x + 1.6,
+    flightMode.currentAirport.runwayY,
+    flightMode.currentAirport.z + 1.6,
+  );
   showMessage('Flight cancelled - returned to airport');
 }
 
@@ -1166,6 +1223,7 @@ window.addEventListener('keydown', (e) => {
   // Flight controls (Phase 3)
   if (e.code === 'KeyL' && flightMode.active && flightMode.inApproach) landAircraft();
   if (e.code === 'Escape' && flightMode.active) cancelFlight();
+  else if (e.code === 'Escape' && flightMode.boarding) unboardAircraft();
   if (flightMode.active && !flightMode.destination) {
     if (e.code === 'Digit1') selectDestination(0);
     if (e.code === 'Digit2') selectDestination(1);
@@ -1274,6 +1332,7 @@ function setWorld(name) {
     fisherman.group.visible = true; // co-pilot in the flight world
     for (const c of clanCats) c.group.visible = false;
     aircraft.group.visible = true; // aircraft at the airport
+    unseatCrew(); // safety: crew always stand on the runway between flights
     // Reset flight mode when entering the flight world
     flightMode.active = false;
     flightMode.boarding = false;
@@ -1287,6 +1346,7 @@ function setWorld(name) {
     house.group.visible = true;
     rodRig.world.visible = true;
     stallCat.group.visible = true;
+    unseatCrew(); // safety: crew always stand on the ground between flights
     placeFisherman(); // re-place: keeps a no-ground clan cat / fisherman hidden
     placeClanCats();
     aircraft.group.visible = false;
@@ -1863,6 +1923,8 @@ window.__game = {
     return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY }));
   },
   boardAircraft,
+  unboardAircraft,
+  crewSeated: () => crewSeated,
   takeoff,
   selectDestination,
   landAircraft,
@@ -2006,7 +2068,9 @@ function updateHud(dt) {
 const catDir = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
-  if (!flightMode.active) updatePlayer(dt);
+  // Boarding freezes the player at the nose (the crew are seated in the
+  // cockpit); flying hands the player position to the aircraft below.
+  if (!flightMode.active && !flightMode.boarding) updatePlayer(dt);
   const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
   const moving = keys.has('KeyW') || keys.has('KeyS');
   const turning = keys.has('KeyA') || keys.has('KeyD');
@@ -2048,7 +2112,11 @@ renderer.setAnimationLoop(() => {
   }
   // Update the active avatar (cat on Flower Island, girl pilot in flight world)
   const activeAvatar = activeWorld === 'flight' ? playerGirl : playerCat;
-  if (activeAvatar.group.visible) {
+  if (crewSeated) {
+    // Seated in the cockpit: seatCrew() owns the group transform (parented
+    // to the airframe), so only play the seated idle here.
+    if (playerGirl.group.visible) playerGirl.updateSeated();
+  } else if (activeAvatar.group.visible) {
     camera.getWorldDirection(catDir);
     if (!thirdPerson) catYaw = Math.atan2(catDir.x, catDir.z); // stay in sync for V toggles
     activeAvatar.update(dt, {

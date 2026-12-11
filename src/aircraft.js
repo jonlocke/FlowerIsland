@@ -42,10 +42,17 @@ function buildAircraft() {
   part(fuselage, RED, 0.82, 0.25, 3.22, 0, 0.15, 0); // red stripe
   part(fuselage, DARK, 0.6, 0.5, 0.4, 0, -0.1, 1.8); // nose cone
 
-  // Cockpit: glass canopy
+  // Cockpit: open flight deck with two seats and a windscreen (List 4 item
+  // 10). The old closed glass canopy (0.4 tall) could not contain a seated
+  // character, so the seats sit above the fuselage top line instead.
   const cockpit = new THREE.Group();
   cockpit.position.set(0, 0.35, 0.8);
-  part(cockpit, GLASS, 0.6, 0.4, 0.8, 0, 0, 0, { transparent: true, opacity: 0.6 });
+  const windscreen = part(cockpit, GLASS, 0.62, 0.4, 0.04, 0, 0.22, 0.5, { transparent: true, opacity: 0.6 });
+  windscreen.rotation.x = -0.3; // raked back
+  part(cockpit, DARK, 0.28, 0.08, 0.32, -0.16, 0.05, -0.05); // left seat pan
+  part(cockpit, DARK, 0.28, 0.08, 0.32, 0.16, 0.05, -0.05); // right seat pan
+  part(cockpit, DARK, 0.28, 0.34, 0.08, -0.16, 0.22, -0.24); // left backrest
+  part(cockpit, DARK, 0.28, 0.34, 0.08, 0.16, 0.22, -0.24); // right backrest
   fuselage.add(cockpit);
 
   // Wings: straight, white with red tips

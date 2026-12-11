@@ -103,6 +103,39 @@ export function createGirlPilot() {
   return {
     group,
     sit: 0, // girl doesn't sit like the cat, but keep the property for compatibility
+    seated: false,
+
+    /** Cockpit seating pose (List 4 item 10): legs bent forward at the hips,
+     *  hands resting on the controls. While seated main.js skips update()
+     *  and calls updateSeated() instead, so the group transform main.js set
+     *  for the seat is never overwritten. */
+    setSeated(on) {
+      this.seated = on;
+      if (on) {
+        parts.legL.rotation.x = -1.35;
+        parts.legR.rotation.x = -1.35;
+        parts.armL.rotation.x = -0.45;
+        parts.armR.rotation.x = -0.45;
+        parts.torso.position.y = 0;
+      } else {
+        parts.legL.rotation.x = 0;
+        parts.legR.rotation.x = 0;
+        parts.armL.rotation.x = 0;
+        parts.armR.rotation.x = 0;
+        parts.head.rotation.x = 0;
+        parts.head.rotation.y = 0;
+      }
+    },
+
+    /** Seated idle: breathing and glancing around. */
+    updateSeated() {
+      if (!this.seated) return;
+      const t = Date.now() * 0.001;
+      const breathe = Math.sin(t * 2) * 0.012;
+      parts.armL.rotation.x = -0.45 + breathe;
+      parts.armR.rotation.x = -0.45 - breathe;
+      parts.head.rotation.y = Math.sin(t * 0.7) * 0.25;
+    },
 
     update(dt, ctx) {
       group.position.set(ctx.x, ctx.feetY, ctx.z);

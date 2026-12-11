@@ -326,5 +326,21 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 9 DONE (control signs + autoland glide, verified end-to-end in
-  browser). Next: items 10–21 in order. PR at end of List 4 per QWEN.md.
+- List 4 items 1–10 DONE (item 10 = cockpit seating, committed). Item 10
+  details: aircraft.js open flight deck (windscreen + 2 seats, canopy
+  removed); fisherman.js hip-jointed legs + seatFisherman() (hides
+  rod/line/bobber, bends legs); girlPilot.js setSeated()/updateSeated()
+  (breathing + head glance idle); main.js seatCrew()/unseatCrew() parent
+  crew to airframe at offsets girl (-0.16,0.04,0.75), fisherman
+  (0.16,-0.28,0.75) — use `fisherman.group`, the var is a wrapper;
+  boardAircraft freezes player at nose+3.5; finishLanding/cancelFlight/
+  unboardAircraft/setWorld unseat; render loop skips activeAvatar.update()
+  while crewSeated and calls playerGirl.updateSeated(). Gotcha found:
+  passing the wrapper instead of .group crashed seatFisherman. Verified:
+  board → seated + parented; takeoff/bank rotate crew with airframe;
+  cancel → standing on ground, rod visible; idle animation confirmed
+  changing; 0 errors. Pre-existing quirk (not item 10): after cancel the
+  girl can stand on the fuselage top (ground raycast hits the aircraft).
+- NEXT: item 11 — plane spawns 90° off mid-runway; should start at the
+  runway beginning facing down-runway.
+- Then items 12–21 in order. PR at end of List 4 per QWEN.md.

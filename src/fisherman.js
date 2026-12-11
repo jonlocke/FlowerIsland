@@ -39,14 +39,21 @@ const ROD_WOOD = 0x7a5a34;
 const LINE = 0xf0f0e8;
 const WATER_Y = -0.95;    // sea surface, one unit below the jetty deck
 
-/** The old fisherman. userData.parts: head, armR, rod, bobber for idling. */
+/** The old fisherman. userData.parts: legL/legR, head, armR, rod, line,
+ *  bobber. The rod, line and bobber are jetty gear; seatFisherman() hides
+ *  them when he flies as co-pilot. */
 export function createFisherman() {
   const group = new THREE.Group();
   const parts = {};
 
-  for (const side of [-1, 1]) {
-    part(group, PANTS, 0.16, 0.55, 0.16, side * 0.11, 0.48, 0);
-    part(group, BOOTS, 0.17, 0.22, 0.26, side * 0.11, 0.11, 0.04);
+  // Legs: hip-pivoted groups so the seated cockpit pose can bend them
+  for (const [name, side] of [['L', -1], ['R', 1]]) {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.11, 0.72, 0);
+    part(leg, PANTS, 0.16, 0.55, 0.16, 0, -0.24, 0);
+    part(leg, BOOTS, 0.17, 0.22, 0.26, 0, -0.61, 0.04);
+    group.add(leg);
+    parts[`leg${name}`] = leg;
   }
   part(group, COAT, 0.46, 0.55, 0.3, 0, 1.02, 0);          // coat torso
   part(group, COAT, 0.13, 0.42, 0.13, -0.3, 1.02, 0);      // left arm, down
@@ -79,10 +86,11 @@ export function createFisherman() {
 
   const tipY = 1.06 - 1.5 * Math.sin(0.42);
   const tipZ = 0.12 + 1.5 * Math.cos(0.42);
-  part(group, LINE, 0.02, tipY - WATER_Y, 0.02, 0.28, (tipY + WATER_Y) / 2, tipZ);
+  const line = part(group, LINE, 0.02, tipY - WATER_Y, 0.02, 0.28, (tipY + WATER_Y) / 2, tipZ);
   const bobber = part(group, 0xd84f4f, 0.09, 0.09, 0.09, 0.28, WATER_Y, tipZ);
   part(bobber, 0xf4f4f0, 0.1, 0.04, 0.1, 0, 0.05, 0);
   parts.bobber = bobber;
+  parts.line = line;
 
   group.userData.parts = parts;
   return group;
@@ -125,6 +133,19 @@ export function updateCopilotAnimation(parts, t, flightActive, destinationName) 
     parts.head.rotation.y = headTurn;
     parts.head.rotation.x = headTilt;
   }
+}
+
+/** Seated / standing pose for the cockpit (List 4 item 10). The jetty gear
+ *  (rod, line, bobber) is hidden while he is aboard; the caller positions
+ *  the group. updateCopilotAnimation() still owns armR and head in flight. */
+export function seatFisherman(f, seated) {
+  const p = f.userData.parts;
+  p.rod.visible = !seated;
+  p.line.visible = !seated;
+  p.bobber.visible = !seated;
+  p.legL.rotation.x = seated ? -1.2 : 0;
+  p.legR.rotation.x = seated ? -1.2 : 0;
+  p.armR.rotation.x = seated ? -0.9 : -0.7;
 }
 
 /**

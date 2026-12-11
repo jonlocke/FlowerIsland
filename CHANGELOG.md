@@ -6,6 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Fixed
+- Boarding the aircraft no longer puts the girl on top of it: both she and
+  the fisherman now sit in the plane's cockpit (`src/aircraft.js`,
+  `src/fisherman.js`, `src/girlPilot.js`, `src/main.js`). The closed glass
+  canopy is replaced by an open flight deck with a raked windscreen and two
+  seats; pressing E to board seats the girl on the left and the fisherman on
+  the right, and both are re-parented to the airframe so they pitch, roll and
+  bank with the plane. They sit in bent-leg poses — the fisherman stows his
+  rod, line and bobber — and the girl gets a seated idle with breathing and
+  head glances. Esc, landing, cancelling a flight or switching worlds un-seats
+  the crew and returns them to standing poses on the ground.
 - Flight pitch and roll controls are no longer reversed (`src/aircraft.js`):
   the aircraft model's nose is +Z and Three.js right-hand rotations tilt the
   nose down for positive X and raise the right wing for positive Z — the
