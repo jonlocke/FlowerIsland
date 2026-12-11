@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-16) Landing lights should be used at night. Automatically activated.
 17) The paw attack seems to be active in the flight sim. This shouldn't be. Change it to the pilot saluting with a hand movement. Yes, sir!
 18) The plane can fly outside the world by a large distance. When the aircraft reaches a boundary, it should reorient toward the destination boundary.
 19) The Night and Day cycle needs to speed up x4.
@@ -39,6 +38,8 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 4]
 
+16) Landing lights should be used at night. Automatically activated.
+   [DONE — src/aircraft.js adds a landing light rig to the airframe: a warm SpotLight (0xfff3c0, LANDING_MAX = 260 cd, range 70, angle 0.3, penumbra 0.5, decay 1.2) aimed by a child target Object3D at (0, -3, 30) so it shines forward and down from the nose, plus a small MeshBasicMaterial lens that stays visible as a glowing dot. New setLandingLights(n) fades the spot in (intensity = n × LANDING_MAX) and lerps the lens from dark 0x3a3630 to lit 0xfff3c0 with the 0..1 night factor. src/main.js drives it every frame with aircraft.setLandingLights(activeWorld === 'flight' ? dayNight.getNight() : 0), so the lights come on by themselves at dusk, go off at dawn, and only exist in the flight world; a landingLights() debug hook reports {intensity, lens}. Verified: flight world at 22:00 → {intensity: 260, lens: "#fff3c0"} (ON), at 12:00 → {intensity: 0, lens: "#3a3630"} (OFF); night screenshot shows the aircraft in flight mode; 0 console errors; build clean.]
 15) The plane can fly right through the ocean. It should bounce and become airborne again.
    [DONE — Ocean bounce (src/aircraft.js): dipping below OCEAN_BOUNCE_Y = 0.9 over open water clamps y to the waterline, sets pitch 0.35 (nose up, climb away) and damps roll ×0.3, with a WATER_HIT_COOLDOWN = 0.6 s so one dip cannot bounce twice. An overLand() helper checks FLIGHT_ISLANDS against ISLAND_RADIUS (now exported from src/flightWorld.js) so island terrain — where landings and takeoffs run at low altitude — never triggers the bounce; reset() clears the cooldown. Debug hook setAircraftState() added in src/main.js for testing. Verified: over ocean at (0,0.5,60) pitch flips −0.5 → +0.35, y clamps ~0.9 then climbs to ~15; over land at (0,1.5,0) no bounce, y sinks and pitch stays −0.5; 0 console errors; build clean.]
 1) The games has foxes that ride around in the speed boat, and randomly speed up to the pier, and around the islands in the water in their boats.

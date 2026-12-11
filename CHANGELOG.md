@@ -48,6 +48,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   the runway.
 
 ### Added
+- Landing lights on the aircraft that come on automatically at night
+  (`src/aircraft.js`, `src/main.js`): a SpotLight (0xfff3c0, 260 candela,
+  70-unit range) mounted under the nose and aimed forward-downward by a
+  child target object, plus a small lens mesh (MeshBasicMaterial) that
+  lerps from dark grey to warm yellow with the night factor. The render
+  loop drives `setLandingLights(dayNight.getNight())` every frame while in
+  the flight world, so the lights fade in at dusk and out at dawn without
+  any player input. A `landingLights()` debug hook returns the current
+  intensity and lens colour for testing.
 - Passengers now walk out of the airport to the plane when boarding
   (`src/passengerWalk.js`, `src/main.js`): three box-built passengers leave
   the terminal doorway and walk to the parked aircraft along a short path

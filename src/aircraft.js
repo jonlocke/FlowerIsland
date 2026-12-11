@@ -124,12 +124,27 @@ function buildAircraft() {
   }
   group.add(windows);
 
+  // Landing light (List 4 item 16): a nose lens that glows at night plus a
+  // forward spotlight; main.js fades both in with the night factor. The aim
+  // point is a child of the airframe, so the beam tilts with pitch and roll.
+  const lensMat = new THREE.MeshBasicMaterial({ color: LENS_OFF });
+  const landingLens = new THREE.Mesh(boxGeo, lensMat);
+  landingLens.scale.set(0.18, 0.18, 0.08);
+  landingLens.position.set(0, -0.33, 1.98);
+  group.add(landingLens);
+  const landingSpot = new THREE.SpotLight(0xfff3c0, 0, LANDING_RANGE, 0.3, 0.5, 1.2);
+  landingSpot.position.set(0, -0.3, 1.9);
+  const landingAim = new THREE.Object3D();
+  landingAim.position.set(0, -3, 30); // ahead of and below the nose
+  landingSpot.target = landingAim;
+  group.add(landingSpot, landingAim);
+
   group.userData.spinProp = (dt) => {
     propBlade.rotation.z += dt * 15;
     propBlade2.rotation.z += dt * 15;
   };
 
-  return { group, propeller, passengers, fuselage };
+  return { group, propeller, passengers, fuselage, landingSpot, lensMat };
 }
 
 // Flight physics constants (arcade-style, forgiving)
@@ -146,6 +161,14 @@ const GRAVITY_EFFECT = 0.3; // gentle pull when nose is up
 const OCEAN_BOUNCE_Y = 0.9;
 const WATER_HIT_COOLDOWN = 0.6; // seconds, so one dip cannot bounce twice
 
+// Landing light (List 4 item 16): nose lens + forward spot, faded in with
+// the night factor. Spot intensity is candela (physical units), so it takes
+// a big number for the beam to reach the water 30+ units ahead.
+const LANDING_MAX = 260;
+const LANDING_RANGE = 70;
+const LENS_OFF = 0x3a3630;
+const LENS_ON = new THREE.Color(0xfff3c0);
+
 /** True when the point is over an island's landmass, not open water. */
 function overLand(p) {
   return FLIGHT_ISLANDS.some((i) => Math.hypot(p.x - i.x, p.z - i.z) <= ISLAND_RADIUS);
@@ -156,7 +179,7 @@ function overLand(p) {
  * state: { airborne, throttle, pitch, roll, yaw, speed, position, destination }
  */
 export function createAircraft() {
-  const { group, propeller, passengers, fuselage } = buildAircraft();
+  const { group, propeller, passengers, fuselage, landingSpot, lensMat } = buildAircraft();
   group.name = 'aircraft';
 
   const state = {
@@ -216,6 +239,13 @@ export function createAircraft() {
     propeller,
     passengers,
     routeLine,
+
+    /** Fade the landing lights with the night factor n (0 = day, 1 = night).
+     *  main.js drives this automatically every frame (List 4 item 16). */
+    setLandingLights(n) {
+      landingSpot.intensity = n * LANDING_MAX;
+      lensMat.color.setHex(LENS_OFF).lerp(LENS_ON, n);
+    },
 
     /** Board passengers (called when player enters aircraft at airport). */
     boardPassengers(count = 3) {

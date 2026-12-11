@@ -1940,6 +1940,14 @@ window.__game = {
   },
   setAircraftPos: (x, y, z) => { aircraft.group.position.set(x, y, z); },
   setAircraftState: (patch) => Object.assign(aircraft.state, patch),
+  landingLights: () => {
+    const spot = aircraft.group.children.find((o) => o.isSpotLight);
+    const lens = aircraft.group.children.find((o) => o.isMesh && o.material.type === 'MeshBasicMaterial');
+    return {
+      intensity: spot ? +spot.intensity.toFixed(1) : null,
+      lens: lens ? '#' + lens.material.color.getHexString() : null,
+    };
+  },
   get flightMode() {
     return { ...flightMode };
   },
@@ -2105,6 +2113,9 @@ renderer.setAnimationLoop(() => {
   // To do 11: the hut lantern follows the night factor - on at dusk, off at
   // dawn. Gated to the blender world, where the hut (and lantern) exists.
   house.setLamp(activeWorld === 'blender' ? dayNight.getNight() : 0);
+  // List 4 item 16: aircraft landing lights switch on automatically with the
+  // night factor — no switch, no key. Only lit in the flight world.
+  aircraft.setLandingLights(activeWorld === 'flight' ? dayNight.getNight() : 0);
   if (activeWorld === 'blender' && house.placed) house.updateDoor(dt, player.x, player.z);
   elapsed += dt;
   updateFishing(dt, elapsed);

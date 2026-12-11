@@ -392,5 +392,28 @@ Build clean (263ms). All List 3 items complete.
   Gotcha: MCP round-trip latency lets the plane fly ~90 units between
   evaluate calls — combine setup + sampling in ONE browser_evaluate with
   setInterval. Committed.
-- NEXT: item 16 — landing lights at night, automatically activated.
-- Then items 17–24 in order. PR at end of List 4 per QWEN.md.
+- Item 16 DONE (landing lights at night, automatic): src/aircraft.js adds a
+  landing-light rig to the airframe in buildAircraft() — landingSpot
+  (SpotLight 0xfff3c0, LANDING_MAX = 260 cd, LANDING_RANGE = 70, angle 0.3,
+  penumbra 0.5, decay 1.2) at (0, -0.3, 1.9), aimed by a child landingAim
+  Object3D at (0, -3, 30) so it shines forward+down from the nose, plus a
+  small landingLens mesh (MeshBasicMaterial, LENS_OFF 0x3a3630 → LENS_ON
+  0xfff3c0) at (0, -0.33, 1.98). New setLandingLights(n): spot.intensity =
+  n × LANDING_MAX, lens colour lerped OFF→ON by the 0..1 night factor.
+  src/main.js render loop drives it each frame with
+  aircraft.setLandingLights(activeWorld === 'flight' ? dayNight.getNight() :
+  0) (same n×MAX pattern as the hut lantern), so lights fade in at dusk, out
+  at dawn, flight-world only; landingLights() debug hook returns
+  {intensity, lens hex}. Verified in browser: flight world 22:00 →
+  {intensity: 260, lens: "#fff3c0"} (ON); 12:00 → {intensity: 0, lens:
+  "#3a3630"} (OFF); night screenshot shows the aircraft in flight mode
+  (chase cam); 0 console errors; build clean. Gotchas: the MCP Playwright
+  page repeatedly reset to about:blank a few seconds after boardAircraft()
+  (boarding camera transition under software WebGL) — retried by re-navigating
+  and chaining setHours+boardAircraft+takeoff in ONE evaluate; the day/night
+  cycle runs in real time, so setHours() must be re-applied right before a
+  night screenshot or it drifts back to day; the beam pool is only visible
+  over lit ground (aircraft drifted to z≈1465 over open ocean, so the light
+  was on but illuminating dark water out of view).
+- NEXT: item 17 — paw attack in flight sim should become a pilot hand salute.
+- Then items 18–24 in order. PR at end of List 4 per QWEN.md.
