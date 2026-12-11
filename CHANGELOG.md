@@ -5,13 +5,184 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+- The girl pilot no longer has a moustache (`src/girlPilot.js`): the bangs
+  strip was positioned at y = 0.04 on the head group, which is mouth height
+  (nose y = 0.06, eyes y = 0.14), so the wide brown band across the face
+  read as a moustache. Moved to y = 0.21 (the hairline, just below the hair
+  top at y = 0.22) where bangs belong.
+- The aircraft no longer flies straight through the ocean
+  (`src/aircraft.js`): dipping below y = 0.9 over open water bounces the
+  plane back airborne — altitude clamps at the waterline, the nose pitches
+  up to 0.35 rad and the bank is damped to 30%, with a 0.6 s cooldown so one
+  dip cannot bounce twice. An `overLand()` check against the island
+  positions and `ISLAND_RADIUS` (now exported from `src/flightWorld.js`)
+  keeps the bounce out of island terrain, where landing and takeoff happen
+  at low altitude.
+- The aircraft no longer spawns 90° off in the middle of the runway
+  (`src/aircraft.js`, `src/main.js`): it now starts at the beginning of the
+  runway (west end, one unit inside the edge) with its nose pointing east
+  down the runway, so takeoff runs along the runway. A `runwaySpawn()` helper
+  with `RUNWAY_SPAWN_OFFSET` / `RUNWAY_SPAWN_YAW` constants is shared by all
+  three spawn sites (boarding, flight cancel, flight-world entry), and
+  `aircraft.reset()` now takes a yaw so the airframe heading matches the
+  physics state from the first frame.
+- Boarding the aircraft no longer puts the girl on top of it: both she and
+  the fisherman now sit in the plane's cockpit (`src/aircraft.js`,
+  `src/fisherman.js`, `src/girlPilot.js`, `src/main.js`). The closed glass
+  canopy is replaced by an open flight deck with a raked windscreen and two
+  seats; pressing E to board seats the girl on the left and the fisherman on
+  the right, and both are re-parented to the airframe so they pitch, roll and
+  bank with the plane. They sit in bent-leg poses — the fisherman stows his
+  rod, line and bobber — and the girl gets a seated idle with breathing and
+  head glances. Esc, landing, cancelling a flight or switching worlds un-seats
+  the crew and returns them to standing poses on the ground.
+- Flight pitch and roll controls are no longer reversed (`src/aircraft.js`):
+  the aircraft model's nose is +Z and Three.js right-hand rotations tilt the
+  nose down for positive X and raise the right wing for positive Z — the
+  opposite of the physics signs — so pitch and roll are now negated when
+  applied to the airframe rotation. W pitches the nose up and D banks the
+  right wing down with a coordinated turn.
+- Autoland actually lands the plane now (`src/aircraft.js`, `src/main.js`):
+  the approach gate capped altitude at y<20, which blocked arrivals at the
+  route-arc altitude, so it is widened to dist<20 and y<40. Pressing L now
+  engages a real auto-landing glide (`aircraft.beginAutoland`): the plane
+  levels out, ignores the controls, glides to the runway centre, descends and
+  touches down. `main.js` finalises the landing with `finishLanding()`, which
+  awards the passenger payment, ends flight mode and teleports the player to
+  the runway.
+
+### Added
+- Passengers now exit the aircraft at the destination and walk back into the
+  terminal (`src/passengerWalk.js`, `src/main.js`): after a successful
+  landing the three delivered passengers leave the plane and walk along the
+  reversed boarding route — down past the wing tip, along the south side of
+  the fuselage, across the apron — and disappear into the terminal doorway
+  as if they went back inside.
+- Waiting passengers inside each airport terminal (`src/aircraft.js`,
+  `src/main.js`): a wooden bench along the north wall of the terminal holds
+  three seated box-figure passengers (same coat colours as the walking
+  passengers). The crowd is hidden while boarding (they "are" the ones
+  walking to the plane) and re-shown when the flight is un-boarded or
+  cancelled.
+- Pilot salute in the flight world (`src/girlPilot.js`, `src/main.js`): when
+  the girl pilot is on the ground (not seated in the cockpit), left-clicking
+  makes her raise her right hand to the peak of her cap in a crisp military
+  salute, hold for 0.8 seconds, then return to rest. The paw swipe and pounce
+  are disabled while in the flight world so the click does the salute instead.
+- Third-person mouse-wheel zoom (`src/main.js`): in third person, scrolling the
+  mouse wheel zooms the chase camera in and out between 2.5 and 10 units behind
+  the character, with the distance clamped and reset to the default whenever
+  third person is toggled on.
+- Landing lights on the aircraft that come on automatically at night
+  (`src/aircraft.js`, `src/main.js`): a SpotLight (0xfff3c0, 260 candela,
+  70-unit range) mounted under the nose and aimed forward-downward by a
+  child target object, plus a small lens mesh (MeshBasicMaterial) that
+  lerps from dark grey to warm yellow with the night factor. The render
+  loop drives `setLandingLights(dayNight.getNight())` every frame while in
+  the flight world, so the lights fade in at dusk and out at dawn without
+  any player input. A `landingLights()` debug hook returns the current
+  intensity and lens colour for testing.
+- Passengers now walk out of the airport to the plane when boarding
+  (`src/passengerWalk.js`, `src/main.js`): three box-built passengers leave
+  the terminal doorway and walk to the parked aircraft along a short path
+  beside the runway, staggered a fraction of a second apart, with swinging
+  legs and arms. Each arrival reveals one more seated passenger in the
+  fuselage, so the cabin fills as they board. Taking off early cancels the
+  walk and seats the remaining passengers instantly; unboarding, cancelling
+  or switching worlds hides any still-walking passengers.
+- The hut has front steps and a front door: a 2-wide plank landing and step
+  now lead up to the doorway from the lawn (world voxels in both
+  `scripts/make_world.mjs` and `blender/make_world.py`, so they are walkable
+  and each row rises at most one block), and a hinged wood door panel with a
+  brass knob fills the doorway hole (`src/house.js`). The door swings open
+  automatically when FireStar walks up and closes behind her.
+
 ### Changed
+- The camera now orbits the player while the splash screen is up or a
+  conversation bubble is open, and the mouse can't steer it
+  (`src/main.js`): a `cameraCinematic()` helper (overlay visible or
+  `dialogueOpen`) gates the mouse-wheel and mouse-move handlers so they do
+  nothing during the splash / dialogue, and `updateCamera()` forces the
+  third-person orbit camera even in first-person mode while cinematic, so
+  the view slowly circles the player instead of sitting at eye height.
+  Pressing bye closes the bubble and normal controls resume immediately.
+- The aircraft now turns back when it flies past the world boundary
+  (`src/aircraft.js`): a `WORLD_BOUNDARY` of 180 units (the ocean plane is
+  400×400, so the world extends to ±200) means that once the plane flies
+  beyond that radius from the origin it automatically banks and turns back
+  toward its destination (or the origin if none is set) at 2 rad/s, levelling
+  the roll, so the player can't get lost over open ocean.
+- The day/night cycle runs 4× faster (`src/skyCycle.js`): `CYCLE_SECONDS`
+  dropped from 1500 to 375, so a full day-plus-night cycle now takes 6.25
+  minutes instead of 25, making the lighting changes much more visible during
+  play.
+- The airport terminal now stands abeam the runway instead of at its east
+  end (`src/main.js`, `src/passengerWalk.js`, `src/aircraft.js`): the
+  terminal group sits on the north side of the runway and is rotated 90° so
+  the doorway and window band face the runway, with the ticket desk and the
+  walking passengers' path re-anchored to the new doorway. Boarding, takeoff
+  and landing are unchanged.
+- The girl pilot now has long brown hair and a pilot cap
+  (`src/girlPilot.js`): a back panel and longer side locks of hair reach her
+  shoulders, and a leather-brown cap with a dark band, black peak and gold
+  badge sits on top, moving with her head glances.
+- The hut has real windows (`src/house.js`): glazed panes with wood frames,
+  sills and cross muntin bars now fill the five window holes in the hut walls
+  (two flanking the front door, one on each side wall, one on the back wall).
+  The glass is transparent and does not cast shadows, so the lantern light
+  still escapes through the windows at night.
+- The player character is named FireStar in all user-facing text
+  (`src/lore.js`, `index.html`, `src/main.js`): the splash lore opens with
+  "You are FireStar.", the start-overlay control hints say "orbit FireStar",
+  "turn FireStar" and "see FireStar", the journal's goal and clan entries are
+  rewritten around her, and the fishing / world messages that used to say
+  "the cat" now say FireStar. Internal identifiers and code comments are
+  unchanged.
+- Third-person look-down is no longer inverted (`src/main.js`): in third
+  person, moving the mouse down now arcs the orbit camera up and over the
+  cat (look-down, matching first person) instead of dipping the camera
+  toward the ground.
+- Airport terminals are hollow, walkable buildings (`src/aircraft.js`): a
+  7×6 footprint with 0.2-thick walls, a doorway on the west face where the
+  runway butts up, glass window bands on the north and south walls and a
+  roof with an overhang. The floor mesh is named `flight_terminal_floor` so
+  the flight-world ground test counts it, and the walls block movement via
+  the existing collision raycasts, so the character can walk in through the
+  door. The ticket counter and control tower were repositioned around the
+  new footprint.
+- Flight-world islands are bigger (`src/flightWorld.js`): `ISLAND_RADIUS`
+  raised from 15 to 24 (plateau radius 14.4, terrain plane 54×54), so each
+  volcanic / icy / coastal island reads as a real region from the air. The
+  runway, airports, return monolith and theme props all still fit inside the
+  plateau; ocean size, island spacing and Flower Island are unchanged.
+- The flight camera now follows the airplane (`src/main.js`): while airborne
+  the camera smoothly lerps behind the aircraft's heading at a wider chase
+  distance (9 units) instead of tracking the synced player position. The blue
+  route line is now a 33-point parabolic arc in world space, parented to the
+  flight world (not the rotating airframe) and re-shaped every frame from the
+  aircraft toward the destination, with the bow growing on longer legs
+  (`src/aircraft.js`). `aircraft.reset()` now also zeroes the heading, so each
+  new flight starts down the runway instead of inheriting the last flight's.
 - Third person is now the default view on launch (`src/main.js`): the game
   opens behind the cat avatar facing the hut (V still toggles first person;
   mouse up/down arcs the orbit pitch over the cat, as above). Picking works
   in both views, so no forced switch is needed.
 
 ### Added
+- Ticket-counter assistant NPC at each flight-world airport
+  (`src/aircraft.js`, `src/main.js`): a box-built agent (blue jacket, cap)
+  stands behind the ticket counter inside the terminal. Walk up and press E
+  to open a voice bubble with options for destinations, boarding
+  instructions, chat and bye. `talkTarget()` and the bubble anchor now use
+  world positions, so NPCs nested under an airport group work like the
+  scene-root NPCs.
+- Foxes in speed boats around Flower Island (`src/foxBoats.js`,
+  `src/main.js`): three foxes (red, arctic, silver) ride little speed boats
+  on the sea — cruising lazily, randomly bursting at full throttle toward
+  the pier, then circling the island. Keep-out steering keeps them off the
+  shore and out of the jetty; the fox leans forward and whips its tail while
+  rushing. Shown only in the Blender world.
 - Flight world with three themed islands (`src/flightWorld.js`,
   `src/main.js`): the Gateway now leads to a separate flight world
   containing three fictional low-poly island regions — volcanic
@@ -31,6 +202,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   flight world, positioned beside the arrival spot. Returning through the
   return monolith transforms her back into the cat. Full co-pilot animations
   and flight guidance deferred to Phase 5.
+- Low-poly aircraft system with arcade flight controls (`src/aircraft.js`,
+  `src/main.js`): a box-built PA-24-style prop plane (red-and-white paint,
+  registration 11P, 3 visible passengers) with airport terminals at each
+  flight island. Press E near an airport to board, F to take off, 1/2/3 to
+  select a destination, W/S to pitch, A/D to roll, Q/E for throttle, L to
+  land, Esc to cancel. Flight physics are arcade-friendly: no stalling (min
+  speed 8), no flipping (clamped pitch/roll), auto-level roll, coordinated
+  turns. A blue route line guides the player to the selected destination.
+  Aircraft and airports are cleaned up on flight world unload.
+- Passenger payment system (`src/main.js`): successful landings award 300
+  credits (3 passengers x 100 credits each), updating both the player's
+  wallet and lifetime earnings. The payment is recorded immediately and
+  preserved when the player returns to Flower Island. Cancelling a flight
+  (Esc key) resets the flight state without awarding any payment.
+- Ticket desk instructions and co-pilot animations (`src/aircraft.js`,
+  `src/fisherman.js`, `src/main.js`): each airport terminal now has a ticket
+  desk inside; walking near it shows a message listing all flight controls
+  (E board, F take off, 1/2/3 destination, W/S pitch, A/D roll, Q/E throttle,
+  L land, Esc cancel). The fisherman co-pilot now has more expressive
+  animations in the flight world: he points forward periodically during
+  flight and looks around more, matching the girl pilot's journey between
+  islands. Design decisions for the flight world implementation are recorded
+  in `progress.md`.
 - Eating and drinking sounds, a hut lantern that comes on at dusk, and
   windows in the hut (`src/audio.js`, `src/skyCycle.js`, `src/house.js`,
   `src/main.js`, both world generators): the food bowl plays three short

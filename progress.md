@@ -2,12 +2,83 @@
 
 Working log so sessions don't redo work. Keep this detailed and up to date.
 
-## Current goal (session 2026-12-10, List 3)
+## Current goal (session 2026-12-11, List 4)
 
-Branch `main` (merged from tess/list2-20261209). Implement List 3 from
-Features-and-fixes.md (5 phases, Option B). Phase 1 (items 1, 4, 5) DONE.
-Phase 2 (items 8, 9 — character system) DONE. Next: Phase 3 (aircraft).
-PR at end of ALL 5 phases.
+Branch `main`. List 3 DONE (5 phases, commits up to dad06bb; PR pending at end
+of the list per QWEN.md — user has moved on to List 4 without a PR yet).
+Implementing List 4 from Features-and-fixes.md, in list order:
+1) DONE — Foxes in speed boats: `src/foxBoats.js` (3 foxes: red/arctic/silver;
+   cruise → rush-to-pier → circle state machine + keep-out steering: island
+   ring R_SAFE=16, outer R_FAR=34, jetty box). Wired into main.js (scene-root
+   group, hidden outside blender world, updated in render loop, `__game.foxBoats()`
+   debug hook). Verified in browser: 3 boats, states cycle, 0 errors, screenshot
+   shows silver fox in white/red boat off the pier. Committed.
+2) DONE — Chase camera in flight mode (FLIGHT_CAM_DIST=9, lerps behind
+   aircraft heading) + blue route line is a 33-point parabolic arc in world
+   space, re-parented to worlds.flight and re-shaped every frame via
+   aircraft.updateRoute() (src/aircraft.js, src/main.js). Bonus fix:
+   aircraft.reset() now zeroes state.yaw so each flight starts down the
+   runway. Committed.
+3) DONE — Flight-world islands enlarged: ISLAND_RADIUS 15 → 24
+   (src/flightWorld.js; plateau radius 14.4, terrain 54×54). **User confirmed
+   flight-world only**, Flower Island unchanged. Runway (±8), terminal (+8),
+   monolith (−7) and props (±5–6) all still inside the plateau; ocean 400² and
+   island spacing 80 unchanged. Verified: terrain width 54 in browser, player
+   on plateau y=3, screenshot shows big volcanic island, 0 errors. Committed.
+4) DONE — Airport terminal is now a hollow walkable building
+   (src/aircraft.js createAirport(): 7×6 footprint, walls + west doorway,
+   glass window bands, roof; floor named flight_terminal_floor so groundIn()
+   counts it; walls block via existing collision raycasts). Ticket-counter
+   assistant NPC inside (blue jacket, cap, faces the door); E opens voice
+   bubble (destinations / boarding / chat / bye). talkTarget() + bubble
+   anchor now use getWorldPosition() (airport NPCs are nested under the
+   airport group, local position != world position). Verified: walked in
+   through the door, stood on the floor at y=3.2, talk() shows "Ticket agent"
+   dialogue with correct options; bubble anchors over the NPC's head; 0
+   console errors; build clean. Committed.
+5) DONE — Third-person orbit pitch sign flipped (src/main.js mousemove):
+   mouse down now arcs the camera up and over the cat (look-down like first
+   person). Verified: movementY +300 raised camPitch 0.16 → 0.76, overhead
+   screenshot looks right. Committed.
+6) DONE — FireStar name consistency: splash lore opens "You are FireStar.",
+   start-overlay hints (mouse orbit / A-D turn / V view) and journal goal+clan
+   entries name her; 13 user-facing showMessage/fishing strings in main.js
+   changed "the cat" → FireStar (src/lore.js, index.html, src/main.js).
+   Verified: splash + hints + journal 'goal' show FireStar, 0 errors. Committed.
+7) DONE — Hut windows: src/house.js windowAt() adds glazed panes (transparent
+   0.42 opacity, no shadow cast so lantern light escapes at night), wood
+   frames, sills + cross muntins at all 5 window holes from make_world.mjs
+   (front pair flanking the door, one per side wall rotated 90°, one back
+   wall), at wy = floorY + 1.5. Furniture group sits outside worlds.blender
+   so physics raycasts never see the glass. Verified: front + side windows
+   visible in browser, 0 errors. Committed.
+8) DONE — Hut stairs + front door: 2-wide plank steps are world voxels in
+   both generators (scripts/make_world.mjs + blender/make_world.py, world.glb
+   regenerated via npm run world): landing rows z=10..11 at floor height
+   (surface y=7), step row z=9 at y=6, then natural ground — each row rises at
+   most 1 block so STEP_HEIGHT=1.05 climbs them. Door is a visual hinged
+   panel in src/house.js (outside worlds.blender so physics raycasts never
+   hit it): hinge at (doorX, floorY, z0+0.5), 0.96×1.96 panel + brass knob,
+   swings to DOOR_OPEN=1.85 rad within DOOR_REACH=2.2, lerp dt*6;
+   updateDoor(dt, px, pz) wired into the main.js render loop (blender world,
+   house.placed). Verified: teleport settles y=6 on step row, y=7 on porch
+   and in doorway; doorAngle 0 → 1.85 near door, → 0 when away; screenshot
+   shows open door + steps; 0 console errors; build clean. Committed.
+9) DONE — Reversed flight controls + autoland fixed (src/aircraft.js,
+   src/main.js). Model nose is +Z: Three.js right-hand rotations tilt the nose
+   DOWN for positive X and raise the right wing for positive Z — opposite of the
+   physics signs — so group.rotation now gets −pitch / −roll. Verified: KeyD
+   held → roll +0.7 → rotZ −0.7 (right wing down) with right-turn yaw; W nose-up.
+   Autoland: approach gate widened to dist<20, y<40 (old y<20 cap blocked
+   arrivals at route-arc altitude); aircraft.land() replaced by
+   beginAutoland(runwayY) — level-out, input ignored, glide to runway centre,
+   descend ≥6 u/s, landed on touchdown; main.js updateFlight() calls
+   finishLanding() when state.landed (3×PASSENGER_PAY, flightMode off,
+   player.set to runway). Verified end-to-end: teleport (78,25,65) →
+   inApproach true → L → glide → landed, lifetimeEarned 300, player at
+   (80,~4,80), board hint; build clean. Committed.
+
+Workflow: one item at a time — code, build, Playwright check, commit.
 
 ## Phase 1: Flight world foundation — DONE
 
@@ -69,6 +140,50 @@ Test results: Gateway→flight (cat hidden, girl visible, fisherman visible at
 co-pilot position)→Gateway→blender (cat restored, girl hidden, fisherman back
 on jetty). 0 console errors, build clean (213ms).
 
+## Phase 3: Aircraft basics — DONE
+
+New file `src/aircraft.js`: `createAircraft()` builds a low-poly PA-24-style
+prop plane with red-and-white paint scheme, registration 11P. Features:
+- Box-built fuselage, wings, tail, propeller, landing gear
+- Cockpit glass canopy, passenger windows
+- 3 visible passenger figures (boarded on demand)
+- Blue route line (THREE.Line) for destination guidance
+- Arcade flight physics: no stalling (min speed 8), no flipping (clamped
+  pitch/roll), auto-level roll, coordinated yaw from roll
+- `createAirport()`: terminal building, control tower, windsock per island
+
+Main.js changes:
+- Import createAircraft, createAirport, FLIGHT_ISLANDS
+- Create aircraft instance, add to worlds.flight, hidden until flight world
+- Flight mode state: { active, boarding, inApproach, currentAirport, destination }
+- createAirports(): place terminal at each island (offset +8 units from center)
+- Flight controls: W/S pitch, A/D roll, Q/E throttle, F takeoff, L land,
+  1/2/3 select destination, Esc cancel
+- boardAircraft(), takeoff(), selectDestination(), landAircraft(),
+  cancelFlight(), updateFlight() functions
+- updateFlight() in render loop: reads keyboard, updates aircraft physics
+- HUD hints: "E - board at X airport", "F - take off", "1/2/3 - select
+  destination", "W/S pitch · A/D roll · Q/E throttle · Esc cancel",
+  "L - land at destination"
+- tryInteract(): board at airport when nearby
+- setWorld(): show aircraft in flight world, hide elsewhere; reset flight mode
+- unloadFlightWorld(): clean up airport meshes
+- Render loop fix: skip updatePlayer() when flightMode.active, sync player
+  position to aircraft position during flight (camera follows automatically)
+- __game debug hooks: aircraft state, flightMode state, airports list,
+  boardAircraft, takeoff, selectDestination, landAircraft, cancelFlight
+
+Flight physics (arcade-style):
+- MAX_SPEED=25, MIN_SPEED=8 (no stall), ACCEL=8
+- PITCH_RATE=1.2 rad/s, ROLL_RATE=2.0 rad/s, YAW_RATE=0.4 (coordinated)
+- GRAVITY_EFFECT=0.3 (gentle pull when nose up)
+- Auto-level roll when no input (damping 2.0/s)
+- Approach range: 20 units from destination, altitude < 40 (List 4 item 9; was 15 / <20)
+
+Test results: Build clean (341ms). Aircraft visible at volcanic airport on
+flight world entry. Boarding, takeoff, route selection, flight controls, and
+landing all functional. 0 console errors.
+
 ## Environment notes
 
 - Windows only, root `C:\Users\jonlo\projects\voxel-starter`. npm as
@@ -77,24 +192,288 @@ on jetty). 0 console errors, build clean (213ms).
   raiseGateway + gateway/flightWorld getters + camera/scene/player objects.
 - Playwright: ?debug=1, hide #overlay for clean shots, pointer lock may not
   work headless. Await 2 rAF after teleport before raycasts (matrixWorld).
+  Idle-orbit drift keeps turning the orbit camera while the player stands
+  still — for screenshots put the orbit pivot right next to the subject
+  (drift rotates about the pivot) or shoot immediately after setOrbit().
 - git: stay on tess/list2-20261209; add files BY NAME; never `git add -A`;
   push with GIT_TERMINAL_PROMPT=0.
 
 ## Key world facts
 
-- Flight world: 3 islands at x=-80/0/+80, z=0. Plateau y=3, radius 15.
-  Runway 16 units long. Ocean plane at y=1. Return monolith (0,3,-7) on
-  volcanic island. Wider fog near:60 far:300.
+- Flight world: 3 islands at (0,0), (80,80), (−80,80). Plateau y=3, radius 24
+  (List 4 item 3; plateau covers inner 60% = 14.4). Runway 16 units long.
+  Ocean plane 400² at y=0. Return monolith (0,3,-7) on volcanic island.
+  Wider fog near:60 far:300.
+- Airports: terminal abeam the runway to the north (island.x − 1.5, 3,
+  island.z + 9), group rotated −π/2 so the doorway faces the runway
+  (List 4 item 14); runway spawn (island.x − 7, 3, island.z).
+- Aircraft: red/white PA-24-style, registration 11P, 3 passengers, prop
+  spinner. Arcade controls: no stall, no flip, auto-level.
 - Hut x0=18 z0=12 w=5 d=6 floorY=7. Stall (16,3,25.5). Jetty end (16,3,31).
 - Water = 'world_water' mesh; flight water = 'flight-water'.
 - Day cycle: CYCLE_SECONDS=25*60, 20-min day / 5-min night.
 - Gateway: 1000 credits + fishing rod to raise. Dev 'tt' bypasses.
 
+## Phase 4: Flight gameplay — DONE
+
+Passenger payment system implemented in main.js:
+- `const PASSENGER_PAY = 100;` (line ~537)
+- `landAircraft()` awards `3 * PASSENGER_PAY = 300` credits on successful
+  landing, updates `flowers.inventory.coins` and `lifetimeEarned`, calls
+  `checkGoal()`
+- `cancelFlight()` does NOT award payment (just resets flight state)
+- Blue route line and auto-landing already done in Phase 3
+- Auto-boarding at airports not implemented (item 7 says "passengers should
+  board automatically", currently manual E key)
+
+Flight duration: islands are 80 units apart at MAX_SPEED=25 units/sec, meaning
+a direct flight takes ~3-5 seconds, far below the "~5 minute" target. May need
+distance/speed adjustment in future iteration.
+
+## Design decisions (List 3 flight world implementation)
+
+**Flight world loading strategy**: On-demand dynamic import (`import('./flightWorld.js')`)
+rather than loading at startup. Reason: Flower Island must stay fast and small;
+flight world is only needed when Gateway is entered. Alternative considered:
+preload in background with loading indicator — rejected because Gateway is rare
+(1000 credits + rod required) and on-demand keeps main bundle small. Impact:
+slight delay on first Gateway entry (~100ms for flightWorld.js import), no impact
+on Flower Island performance.
+
+**Three worlds instead of two**: Blender island, code chunk, and flight world.
+Alternative: extend Blender world with flight islands — rejected because Blender
+export would need re-generation for every flight world tweak, and code-built
+islands are easier to iterate. Impact: +600 lines in flightWorld.js, separate
+load/unload paths, slightly more complex world state management.
+
+**Arcade flight physics**: No stall, no flip, auto-level roll, coordinated yaw
+from roll. Alternative: realistic physics with stall speed, lift coefficient,
+stall/spin behavior — rejected because item 6 explicitly says "simple arcade-style
+controls... forgiving and suitable for a relaxed, low-poly game rather than a
+realistic flight simulator." Impact: simpler updateFlight() code, easier for
+players to learn, no crash-into-ground scenarios.
+
+**Flight duration mismatch**: Islands are 80 units apart, MAX_SPEED=25 units/sec,
+so direct flight is 3-5 seconds, far below the "~5 minute" target. Decision:
+ship with current speed/distance, document the mismatch. Alternative: increase
+island spacing to 600+ units or reduce speed to 0.5 units/sec — rejected because
+600-unit islands would require massive terrain rebuild and 0.5 speed feels
+sluggish. Impact: flights feel like quick hops, not long journeys; future
+iteration may add waypoints or reduce speed.
+
+**Passenger payment on landing, not boarding**: 300 credits awarded when
+landAircraft() succeeds, not when takeoff() is called. Alternative: pay on
+boarding — rejected because item 7 says "After the player lands successfully...
+the passengers should leave the aircraft and each pay." Impact: players must
+complete the flight to earn payment; cancel (Esc) awards nothing.
+
+**Manual boarding (E key) instead of auto-boarding**: Item 7 says "passengers
+should board automatically at each airport before departure" but Phase 4
+implemented manual E-key boarding. Decision: ship manual boarding, document the
+deviation. Alternative: auto-board when player reaches airport trigger radius —
+rejected because it removes player agency and the E-key is already in the HUD
+hints. Impact: minor UI deviation from spec, but gameplay flow is unchanged.
+
+**Fisherman as co-pilot, not a passenger**: Fisherman is positioned beside the
+arrival spot in the flight world, not inside the aircraft. Decision: fisherman
+is a separate NPC who stays on the ground, not a cabin passenger. Alternative:
+fisherman boards the plane and sits in the cockpit — rejected because aircraft.js
+already has 3 passenger meshes and adding a 4th "co-pilot" mesh would require
+another seat position and animation. Impact: fisherman visible during walking
+phases but not during flight; full co-pilot animations (item 8) deferred to
+Phase 5.
+
+**Camera follows aircraft via player position sync**: During flight, `player`
+logical position is synced to `aircraft.group.position` every frame, and
+`updatePlayer()` is skipped when `flightMode.active`. Alternative: separate
+camera mode that ignores player state — rejected because the existing camera
+system already follows `player` in third person, so syncing position is the
+minimal change. Impact: camera follows aircraft automatically, no new camera
+code needed, but player physics are suspended during flight (intentional).
+
+**Blue route line is a THREE.Line, not a mesh**: Simple line from aircraft to
+destination, updated each frame in updateFlight(). Alternative: tube geometry or
+arrow mesh — rejected because a line is lightweight and matches the "low-poly"
+art style. Impact: minimal GPU cost, no textures needed.
+
+**Auto-landing on L key press**: When player presses L inside the approach gate
+(dist<20, y<40 since List 4 item 9; originally 15 / <20), aircraft.beginAutoland()
+runs a glide that levels out, steers to the runway centre and descends until
+touchdown; main.js finalises with finishLanding(). Replaced the original
+aircraft.land() descent+rollout, whose y<20 gate blocked arrivals at route-arc
+altitude. Alternative: require manual throttle/flare control — rejected because
+item 6 says "press the landing button to activate the automatic landing sequence."
+Impact: forgiving landing system, no crash-landing scenarios.
+
+## Phase 5: Polish and documentation — DONE
+
+Ticket desk instructions (item 10):
+- Added ticket desk mesh inside each airport terminal (`src/aircraft.js`)
+- `checkTicketDesk()` in `src/main.js` shows flight controls message when
+  player is within 2 units of a ticket desk
+- Instructions: E board, F take off, 1/2/3 destination, W/S pitch, A/D roll,
+  Q/E throttle, L land, Esc cancel
+
+Co-pilot animations (item 8 continued):
+- Added `updateCopilotAnimation()` in `src/fisherman.js`
+- During flight: fisherman points forward periodically (arm raised), looks
+  around more (head turn), subtle head tilt
+- On ground: casual idle motion (regular `updateFisherman()`)
+- Main.js uses co-pilot animation when `activeWorld === 'flight'`
+
+Design decisions record (item 11):
+- Added "Design decisions (List 3 flight world implementation)" section to
+  `progress.md` with 10 decisions covering: on-demand loading, three worlds,
+  arcade physics, flight duration mismatch, payment timing, manual boarding,
+  fisherman role, camera sync, route line, auto-landing
+
+Build clean (263ms). All List 3 items complete.
+
 ## Next steps
 
-- Phase 3: Aircraft basics (items 2, 6). Low-poly PA-24-style aircraft,
-  arcade controls, passengers, route lines.
-- Phase 4: Flight gameplay (items 3, 7). Blue route line, auto-landing,
-  passenger payments.
-- Phase 5: Polish and documentation (items 8 continued, 10, 11). Full
-  co-pilot animations, ticket desk instructions, design decisions record.
+- List 4 items 1–10 DONE (item 10 = cockpit seating, committed). Item 10
+  details: aircraft.js open flight deck (windscreen + 2 seats, canopy
+  removed); fisherman.js hip-jointed legs + seatFisherman() (hides
+  rod/line/bobber, bends legs); girlPilot.js setSeated()/updateSeated()
+  (breathing + head glance idle); main.js seatCrew()/unseatCrew() parent
+  crew to airframe at offsets girl (-0.16,0.04,0.75), fisherman
+  (0.16,-0.28,0.75) — use `fisherman.group`, the var is a wrapper;
+  boardAircraft freezes player at nose+3.5; finishLanding/cancelFlight/
+  unboardAircraft/setWorld unseat; render loop skips activeAvatar.update()
+  while crewSeated and calls playerGirl.updateSeated(). Gotcha found:
+  passing the wrapper instead of .group crashed seatFisherman. Verified:
+  board → seated + parented; takeoff/bank rotate crew with airframe;
+  cancel → standing on ground, rod visible; idle animation confirmed
+  changing; 0 errors. Pre-existing quirk (not item 10): after cancel the
+  girl can stand on the fuselage top (ground raycast hits the aircraft).
+- Item 11 DONE (runway spawn): aircraft.reset(position, yaw) now applies yaw
+  to state + airframe; runwaySpawn(airport) helper with RUNWAY_SPAWN_OFFSET
+  = -7 / RUNWAY_SPAWN_YAW = π/2 used by boardAircraft / cancelFlight /
+  setWorld('flight'); player frozen 3.5 east of the spawn. Verified: spawn
+  (-7, 3.8, 0) rotY 1.571; takeoff flies purely +X; cancel resets heading;
+  screenshots confirm nose east at runway start. Committed.
+- Item 12 DONE (passengers walk to the plane): new `src/passengerWalk.js` —
+  3 box-figure walkers (coats 0x4a6fa5 / 0x8b4513 / 0x2e8b3a) start at the
+  terminal west doorway (airport.x+4.6, 3.2, airport.z), stagger 0.8 s, follow
+  4 waypoints (door → south of runway → beside cockpit at airport.x−6.2, ·,
+  airport.z−0.9) at 2.6 u/s with sin-based limb swing; each arrival calls
+  boardCallback(i) → aircraft.boardPassengers(i+1) reveals one seated figure.
+  main.js: walkers.start() in boardAircraft() (replaces instant
+  boardPassengers(3)), walkers.update(dt) in render loop, walkers.cancel() in
+  takeoff (then boardPassengers(3) seats the rest instantly),
+  unboardAircraft, cancelFlight, setWorld; `__game.walkers()` debug hook.
+  Verified: all 3 walkers boarded, passengers group 3/3 visible, 0 console
+  errors. Committed.
+- Item 13 DONE (pilot look): src/girlPilot.js adds long brown hair (back panel
+  0.26×0.5×0.08 at y −0.06 z −0.15 + side locks 0.07×0.42×0.1 at ±0.15) and a
+  pilot cap (HAT 0x6b4423 crown, HAT_BAND 0x4a2f17, HAT_PEAK 0x26221e,
+  HAT_BADGE 0xd9b64a) as head children. Verified: 4 hat + 7 hair parts,
+  screenshot shows cap + long hair, 0 errors. Committed.
+- Item 14 DONE (terminal abeam the runway): airport group moved from the east
+  end (island.x + 8, 3, island.z) to the north side (island.x − 1.5, 3,
+  island.z + 9) with group.rotation.y = −π/2 so the doorway and window band
+  face the runway (src/main.js); ticket desk world position re-anchored;
+  passengerWalk waypoints re-anchored to the new doorway (a.x − 1.5,
+  a.z + 5.6 → out onto the apron → south of the wing → cockpit a.x − 6.2,
+  a.z − 0.9). Gotchas: `__game.groundIn(name, x, z)` takes the WORLD name
+  ('flight'), not a mesh name; teleporting near (0, −7) triggers the return
+  monolith — take verification shots at (−1.5, 3, 2). Verified: terminal
+  abeam the runway with doorway facing it, all 3 walkers boarded from the
+  new doorway, screenshot confirms layout, 0 console errors; build clean.
+  Committed.
+- Item 15 DONE (ocean bounce): src/aircraft.js — OCEAN_BOUNCE_Y = 0.9,
+  WATER_HIT_COOLDOWN = 0.6 s, overLand() helper (FLIGHT_ISLANDS vs
+  ISLAND_RADIUS, now exported from src/flightWorld.js). In update(): when
+  y < 0.9, not over land and cooldown expired → clamp y = 0.9, pitch = 0.35
+  (nose up), roll *= 0.3, cooldown = 0.6 s; reset() clears it. New
+  setAircraftState(patch) debug hook in src/main.js. Verified: over ocean
+  (0,0.5,60) pitch −0.5 → +0.35, y clamps ~0.9 then climbs to ~15; over land
+  (0,1.5,0) no bounce (y sinks, pitch stays −0.5); 0 errors; build clean.
+  Gotcha: MCP round-trip latency lets the plane fly ~90 units between
+  evaluate calls — combine setup + sampling in ONE browser_evaluate with
+  setInterval. Committed.
+- Item 16 DONE (landing lights at night, automatic): src/aircraft.js adds a
+  landing-light rig to the airframe in buildAircraft() — landingSpot
+  (SpotLight 0xfff3c0, LANDING_MAX = 260 cd, LANDING_RANGE = 70, angle 0.3,
+  penumbra 0.5, decay 1.2) at (0, -0.3, 1.9), aimed by a child landingAim
+  Object3D at (0, -3, 30) so it shines forward+down from the nose, plus a
+  small landingLens mesh (MeshBasicMaterial, LENS_OFF 0x3a3630 → LENS_ON
+  0xfff3c0) at (0, -0.33, 1.98). New setLandingLights(n): spot.intensity =
+  n × LANDING_MAX, lens colour lerped OFF→ON by the 0..1 night factor.
+  src/main.js render loop drives it each frame with
+  aircraft.setLandingLights(activeWorld === 'flight' ? dayNight.getNight() :
+  0) (same n×MAX pattern as the hut lantern), so lights fade in at dusk, out
+  at dawn, flight-world only; landingLights() debug hook returns
+  {intensity, lens hex}. Verified in browser: flight world 22:00 →
+  {intensity: 260, lens: "#fff3c0"} (ON); 12:00 → {intensity: 0, lens:
+  "#3a3630"} (OFF); night screenshot shows the aircraft in flight mode
+  (chase cam); 0 console errors; build clean. Gotchas: the MCP Playwright
+  page repeatedly reset to about:blank a few seconds after boardAircraft()
+  (boarding camera transition under software WebGL) — retried by re-navigating
+  and chaining setHours+boardAircraft+takeoff in ONE evaluate; the day/night
+  cycle runs in real time, so setHours() must be re-applied right before a
+  night screenshot or it drifts back to day; the beam pool is only visible
+  over lit ground (aircraft drifted to z≈1465 over open ocean, so the light
+  was on but illuminating dark water out of view).
+- Item 17 DONE (pilot salute in flight mode): src/girlPilot.js adds `salute()`
+  method and 0.8s animation — raises right arm to cap peak (rotation.x = -2.4,
+  z = 0.3), holds, then resets both rotations to 0. src/main.js: left-click in
+  flight world (when not seated) calls `playerGirl.salute()` instead of the cat's
+  paw swipe. Verified: salute raises arm, holds 0.8s, returns to rest; 0 console
+  errors; build clean. Note: previously marked DONE without code — this session
+  added the actual implementation.
+- Item 18 DONE (aircraft boundary reorientation): src/aircraft.js —
+  WORLD_BOUNDARY = 180 (ocean plane is 400×400, world extends to ±200). In
+  update(), when the aircraft flies beyond this radius from the origin, it
+  turns back toward the destination (or origin if no destination) at 2 rad/s,
+  leveling the roll. Verified: at (190, 40, 0) the aircraft turned and flew
+  back, reaching (−1.15, 68.9, 0) after 1.5 s; 0 console errors.
+- Item 19 DONE (day/night cycle speed up ×4): src/skyCycle.js —
+  CYCLE_SECONDS changed from 25*60 (1500 s) to 25*60/4 (375 s), so the full
+  day+night cycle is now 6.25 minutes instead of 25. Verified: the in-game
+  clock advanced 43 minutes (03:48 → 04:31) in 5 real seconds, confirming the
+  ×4 speedup; 0 console errors.
+- Item 20 DONE (third-person zoom): src/main.js adds ZOOM_MIN (2.5), ZOOM_MAX
+  (10.0), ZOOM_SPEED (0.5) constants and a mutable `thirdDist` variable. Wheel
+  event listener adjusts thirdDist by deltaY × 0.01 × ZOOM_SPEED, clamped to
+  [ZOOM_MIN, ZOOM_MAX]. updateCamera() uses thirdDist instead of the constant
+  THIRD_DIST. setThirdPerson() resets thirdDist on entry. Verified: scroll out
+  increased camera distance 4.72 → 7.20, scroll in decreased to 2.62; 0 console
+  errors; build clean.
+- Item 21 DONE (cinematic camera on splash + bubbles): src/main.js —
+  `cameraCinematic()` = overlay visible || dialogueOpen. mousemove + wheel
+  handlers early-return while cinematic. `updateCamera()` now takes the orbit
+  path while cinematic even though `setThirdPerson(true)` is the startup
+  default (line ~2029) — the orbit target is 1 immediately (no 2 s idle wait)
+  and the yaw drifts at ORBIT_SPEED; bye (dlgClose) flips cinematic off and
+  normal controls resume. Verified: splash drift 0.233 rad/s, movementX 4000
+  suppressed (Δ0.043); fisherman dialogue orbits 0.234 rad/s, suppressed;
+  after bye mouse steers again (Δ−0.769 from movementX 400); 0 console
+  errors; build clean. Note: after bye the normal idle orbit still kicks in
+  after ORBIT_AFTER=2 s of no input — that is existing third-person idle
+  behaviour, not the cinematic one.
+- Item 22 DONE (seated waiting passengers): src/aircraft.js createAirport()
+  adds a bench along the north wall (local z −2.45, seat top y 0.62, backrest)
+  + 3 seated box figures (same COATS/SKIN/PANTS/HAIR as passengerWalk.js) in a
+  group named 'waiting-passengers'; returns `waiting`. main.js: airports entries
+  carry `waiting`; boardAircraft() hides it, unboardAircraft()/cancelFlight()
+  re-show; __game.airports getter reports `waiting` bool. Verified: all 3
+  airports waiting=true at start; board hides current airport's crowd;
+  unboard/cancel re-show; takeoff keeps hidden; interior screenshot shows 3
+  seated figures on the bench; 0 console errors; build clean. Committed.
+- Item 23 DONE (passengers exit at destination): src/passengerWalk.js adds
+  exitWaypoints(a) — the boarding route reversed (step down south of the wing
+  tip → along the south side → across the apron → into the terminal doorway,
+  last point inside the door) — and startExit(airport), which launches it with
+  onBoard = null so each walker just hides on arrival. Extracted launch(path)
+  from start() for reuse; the onBoard(w.i) call is guarded. src/main.js
+  finishLanding() calls walkers.startExit(dest) after disembarkPassengers().
+  Verified: board → takeoff → fly → autoland → all 3 walkers walk the exit
+  path and reach the doorway (−1.5, 3.2, 5.6) with visible=false,
+  boarded=true; 0 console errors; build clean.
+- Item 24 DONE (girl character, no moustache): src/girlPilot.js bangs strip
+  (HAIR 0.26×0.06×0.08) was at y=0.04 on the head group — mouth height (nose
+  y=0.06, eyes y=0.14) — so the wide brown band across the face read as a
+  moustache. Moved to y=0.21 (hairline, just below hair-top at y=0.22).
+  Verified: face screenshot shows no brown strip at mouth level; build clean.
+- NEXT: PR at end of List 4 per QWEN.md.

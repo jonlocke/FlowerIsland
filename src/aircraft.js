@@ -1,0 +1,563 @@
+// Low-poly aircraft for the flight world (List 3 Phase 3).
+// PA-24-style prop plane with red-and-white paint scheme, registration 11P.
+// Arcade flight controls: no stalling, no flipping, forgiving for casual play.
+//
+// Local axes: +Z is forward (the direction the plane faces), Y is up,
+// +X is right. The group's origin is at the centre of the fuselage.
+
+import * as THREE from 'three';
+import { FLIGHT_ISLANDS, ISLAND_RADIUS } from './flightWorld.js';
+
+const RED = 0xcc2222;
+const WHITE = 0xf0f0f0;
+const DARK = 0x2a2a2a;
+const GLASS = 0x88ccee;
+const PROP = 0x4a3a2a;
+
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+
+function mat(color, opts = {}) {
+  return new THREE.MeshLambertMaterial({ color, ...opts });
+}
+
+function part(parent, color, w, h, d, x, y, z, opts = {}) {
+  const m = new THREE.Mesh(boxGeo, mat(color, opts));
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+
+/**
+ * Build the low-poly aircraft. Returns { group, propeller, passengers }.
+ * The propeller spins via group.userData.spinProp(dt).
+ */
+function buildAircraft() {
+  const group = new THREE.Group();
+  group.name = 'aircraft';
+
+  // Fuselage: elongated box, white with red stripe
+  const fuselage = new THREE.Group();
+  group.add(fuselage);
+  part(fuselage, WHITE, 0.8, 0.7, 3.2, 0, 0, 0); // main body
+  part(fuselage, RED, 0.82, 0.25, 3.22, 0, 0.15, 0); // red stripe
+  part(fuselage, DARK, 0.6, 0.5, 0.4, 0, -0.1, 1.8); // nose cone
+
+  // Cockpit: open flight deck with two seats and a windscreen (List 4 item
+  // 10). The old closed glass canopy (0.4 tall) could not contain a seated
+  // character, so the seats sit above the fuselage top line instead.
+  const cockpit = new THREE.Group();
+  cockpit.position.set(0, 0.35, 0.8);
+  const windscreen = part(cockpit, GLASS, 0.62, 0.4, 0.04, 0, 0.22, 0.5, { transparent: true, opacity: 0.6 });
+  windscreen.rotation.x = -0.3; // raked back
+  part(cockpit, DARK, 0.28, 0.08, 0.32, -0.16, 0.05, -0.05); // left seat pan
+  part(cockpit, DARK, 0.28, 0.08, 0.32, 0.16, 0.05, -0.05); // right seat pan
+  part(cockpit, DARK, 0.28, 0.34, 0.08, -0.16, 0.22, -0.24); // left backrest
+  part(cockpit, DARK, 0.28, 0.34, 0.08, 0.16, 0.22, -0.24); // right backrest
+  fuselage.add(cockpit);
+
+  // Wings: straight, white with red tips
+  const wings = new THREE.Group();
+  wings.position.set(0, -0.1, 0);
+  part(wings, WHITE, 5.5, 0.12, 1.0, 0, 0, 0); // main wing
+  part(wings, RED, 0.4, 0.14, 1.02, -2.55, 0, 0); // left tip
+  part(wings, RED, 0.4, 0.14, 1.02, 2.55, 0, 0); // right tip
+  group.add(wings);
+
+  // Tail: vertical stabilizer + horizontal stabilizer
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.2, -1.4);
+  part(tail, WHITE, 0.12, 0.8, 0.6, 0, 0.4, 0); // vertical fin
+  part(tail, RED, 0.14, 0.3, 0.62, 0, 0.6, 0); // fin tip
+  part(tail, WHITE, 1.8, 0.1, 0.5, 0, 0, 0); // horizontal stab
+  group.add(tail);
+
+  // Propeller: spinning disc at the nose
+  const propeller = new THREE.Group();
+  propeller.position.set(0, -0.1, 2.0);
+  const propBlade = part(propeller, PROP, 0.08, 1.2, 0.08, 0, 0, 0);
+  const propBlade2 = part(propeller, PROP, 1.2, 0.08, 0.08, 0, 0, 0);
+  part(propeller, DARK, 0.2, 0.2, 0.15, 0, 0, 0); // spinner hub
+  group.add(propeller);
+
+  // Landing gear: two wheels + tail skid
+  const gear = new THREE.Group();
+  part(gear, DARK, 0.15, 0.4, 0.15, -0.5, -0.55, 0.3); // left strut
+  part(gear, DARK, 0.15, 0.4, 0.15, 0.5, -0.55, 0.3); // right strut
+  part(gear, 0x1a1a1a, 0.25, 0.25, 0.1, -0.5, -0.75, 0.3); // left wheel
+  part(gear, 0x1a1a1a, 0.25, 0.25, 0.1, 0.5, -0.75, 0.3); // right wheel
+  part(gear, DARK, 0.1, 0.3, 0.1, 0, -0.5, -1.2); // tail skid
+  group.add(gear);
+
+  // Registration: "11P" on the fuselage side (simple boxes)
+  const regGroup = new THREE.Group();
+  regGroup.position.set(0.42, 0, -0.3);
+  regGroup.rotation.y = Math.PI / 2;
+  // "1"
+  part(regGroup, DARK, 0.04, 0.18, 0.04, -0.15, 0, 0);
+  // "1"
+  part(regGroup, DARK, 0.04, 0.18, 0.04, 0, 0, 0);
+  // "P"
+  part(regGroup, DARK, 0.04, 0.18, 0.04, 0.15, 0, 0);
+  part(regGroup, DARK, 0.04, 0.04, 0.08, 0.15, 0.07, 0.02);
+  group.add(regGroup);
+
+  // Passengers: visible through windows (simple box figures)
+  const passengers = new THREE.Group();
+  passengers.name = 'passengers';
+  const paxColors = [0x4a6fa5, 0x8b4513, 0x2e8b3a]; // varied coat colors
+  for (let i = 0; i < 3; i++) {
+    const pax = new THREE.Group();
+    pax.position.set(0, 0.15, 0.2 - i * 0.5);
+    part(pax, paxColors[i], 0.2, 0.25, 0.15, 0, 0, 0); // body
+    part(pax, 0xf5d0b0, 0.15, 0.15, 0.15, 0, 0.2, 0); // head
+    passengers.add(pax);
+  }
+  passengers.visible = false; // hidden until passengers board
+  group.add(passengers);
+
+  // Windows: small glass rectangles along the fuselage
+  const windows = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    part(windows, GLASS, 0.02, 0.15, 0.2, 0.41, 0.1, 0.2 - i * 0.5, { transparent: true, opacity: 0.5 });
+    part(windows, GLASS, 0.02, 0.15, 0.2, -0.41, 0.1, 0.2 - i * 0.5, { transparent: true, opacity: 0.5 });
+  }
+  group.add(windows);
+
+  // Landing light (List 4 item 16): a nose lens that glows at night plus a
+  // forward spotlight; main.js fades both in with the night factor. The aim
+  // point is a child of the airframe, so the beam tilts with pitch and roll.
+  const lensMat = new THREE.MeshBasicMaterial({ color: LENS_OFF });
+  const landingLens = new THREE.Mesh(boxGeo, lensMat);
+  landingLens.scale.set(0.18, 0.18, 0.08);
+  landingLens.position.set(0, -0.33, 1.98);
+  group.add(landingLens);
+  const landingSpot = new THREE.SpotLight(0xfff3c0, 0, LANDING_RANGE, 0.3, 0.5, 1.2);
+  landingSpot.position.set(0, -0.3, 1.9);
+  const landingAim = new THREE.Object3D();
+  landingAim.position.set(0, -3, 30); // ahead of and below the nose
+  landingSpot.target = landingAim;
+  group.add(landingSpot, landingAim);
+
+  group.userData.spinProp = (dt) => {
+    propBlade.rotation.z += dt * 15;
+    propBlade2.rotation.z += dt * 15;
+  };
+
+  return { group, propeller, passengers, fuselage, landingSpot, lensMat };
+}
+
+// Flight physics constants (arcade-style, forgiving)
+const MAX_SPEED = 25; // units per second
+const MIN_SPEED = 8; // no stalling: speed never drops below this
+const ACCEL = 8;
+const PITCH_RATE = 1.2; // rad/s
+const ROLL_RATE = 2.0; // rad/s
+const YAW_RATE = 0.4; // coordinated turn
+const GRAVITY_EFFECT = 0.3; // gentle pull when nose is up
+
+// Ocean bounce (List 4 item 15): the sea plane sits at y = 0 and the gear
+// bottoms out around y = 0.88, so dipping below ~0.9 over water is a hit.
+const OCEAN_BOUNCE_Y = 0.9;
+const WATER_HIT_COOLDOWN = 0.6; // seconds, so one dip cannot bounce twice
+
+// Landing light (List 4 item 16): nose lens + forward spot, faded in with
+// the night factor. Spot intensity is candela (physical units), so it takes
+// a big number for the beam to reach the water 30+ units ahead.
+const LANDING_MAX = 260;
+const LANDING_RANGE = 70;
+const LENS_OFF = 0x3a3630;
+const LENS_ON = new THREE.Color(0xfff3c0);
+
+// World boundary (List 4 item 18): the ocean plane is 400×400, so the world
+// extends to ±200. When the aircraft flies beyond this radius from the origin,
+// it reorients toward the destination.
+const WORLD_BOUNDARY = 180;
+
+/** True when the point is over an island's landmass, not open water. */
+function overLand(p) {
+  return FLIGHT_ISLANDS.some((i) => Math.hypot(p.x - i.x, p.z - i.z) <= ISLAND_RADIUS);
+}
+
+/**
+ * Create the aircraft with flight controls. Returns { group, state, ... }.
+ * state: { airborne, throttle, pitch, roll, yaw, speed, position, destination }
+ */
+export function createAircraft() {
+  const { group, propeller, passengers, fuselage, landingSpot, lensMat } = buildAircraft();
+  group.name = 'aircraft';
+
+  const state = {
+    airborne: false,
+    throttle: 0.5, // 0..1
+    pitch: 0, // rad, positive = nose up
+    roll: 0, // rad, positive = right bank
+    yaw: 0, // rad, heading
+    speed: MIN_SPEED,
+    position: new THREE.Vector3(),
+    destination: null, // { x, z, name }
+    routeLine: null, // THREE.Line for the blue route
+    passengersBoarded: false,
+    landed: false,
+    autoland: null, // { runwayY } while the auto-landing glide runs
+    waterHitCooldown: 0, // List 4 item 15: seconds until the next ocean bounce
+  };
+
+  // Blue route line (created on demand). It lives in world space (added to
+  // the flight world by main.js, NOT to the airframe - the group rotates),
+  // shaped as an arc bowed upward so the player follows a curve (List 4).
+  const routeMat = new THREE.LineBasicMaterial({ color: 0x4488ff, linewidth: 2 });
+  const routeGeo = new THREE.BufferGeometry();
+  const routeLine = new THREE.Line(routeGeo, routeMat);
+  routeLine.visible = false;
+  routeLine.name = 'route-line';
+  routeLine.raycast = () => {}; // never block ground or camera raycasts
+
+  const ROUTE_PTS = 32;
+  const routePts = [];
+  for (let i = 0; i <= ROUTE_PTS; i++) routePts.push(new THREE.Vector3());
+
+  /** Re-shape the arc from the aircraft to the destination. Called on
+   *  route set and every frame while flying, so the line always leads the
+   *  plane onward. Arc height grows with the leg length. */
+  function updateRouteGeometry() {
+    const s = group.position;
+    const d = state.destination;
+    const dx = d.x - s.x, dz = d.z - s.z;
+    const dist = Math.hypot(dx, dz) || 0.001;
+    const arcH = Math.min(12, Math.max(5, dist * 0.15));
+    const endY = 6; // approach height above the runway plateau (y = 3)
+    for (let i = 0; i <= ROUTE_PTS; i++) {
+      const t = i / ROUTE_PTS;
+      routePts[i].set(
+        s.x + dx * t,
+        s.y + (endY - s.y) * t + arcH * Math.sin(Math.PI * t),
+        s.z + dz * t,
+      );
+    }
+    routeGeo.setFromPoints(routePts);
+  }
+
+  return {
+    group,
+    state,
+    propeller,
+    passengers,
+    routeLine,
+
+    /** Fade the landing lights with the night factor n (0 = day, 1 = night).
+     *  main.js drives this automatically every frame (List 4 item 16). */
+    setLandingLights(n) {
+      landingSpot.intensity = n * LANDING_MAX;
+      lensMat.color.setHex(LENS_OFF).lerp(LENS_ON, n);
+    },
+
+    /** Board passengers (called when player enters aircraft at airport). */
+    boardPassengers(count = 3) {
+      // Show count passengers (max 3 for this model)
+      for (let i = 0; i < passengers.children.length; i++) {
+        passengers.children[i].visible = i < count;
+      }
+      passengers.visible = true;
+      state.passengersBoarded = true;
+    },
+
+    /** Disembark passengers (called after landing). */
+    disembarkPassengers() {
+      passengers.visible = false;
+      state.passengersBoarded = false;
+    },
+
+    /** Set the route to a destination airport (blue arc, world space). */
+    setRoute(destX, destZ, destName) {
+      state.destination = { x: destX, z: destZ, name: destName };
+      updateRouteGeometry();
+      routeLine.visible = true;
+      state.routeLine = routeLine;
+    },
+
+    /** Keep the arc shaped from the aircraft's current position. */
+    updateRoute() {
+      if (state.destination) updateRouteGeometry();
+    },
+
+    /** Clear the route (after landing or cancel). */
+    clearRoute() {
+      state.destination = null;
+      routeLine.visible = false;
+      state.routeLine = null;
+    },
+
+    /** Take off: set airborne, climb. */
+    takeoff() {
+      state.airborne = true;
+      state.speed = MAX_SPEED * 0.6;
+      state.pitch = 0.15; // slight nose up
+    },
+
+    /** Engage the auto-landing glide (List 4 item 9): level out, glide to
+     *  the runway centre and descend until touchdown. Finalised by main.js
+     *  once state.landed flips in update(). */
+    beginAutoland(runwayY) {
+      state.autoland = { runwayY };
+    },
+
+    /**
+     * Update flight state. dt in seconds, input = { pitch, roll, throttleDelta }.
+     * Returns true if the aircraft is in approach range of destination.
+     */
+    update(dt, input) {
+      group.userData.spinProp(dt);
+
+      if (!state.airborne) return false;
+
+      // Auto-landing glide: level out, glide to the runway centre, descend
+      // until touchdown. Player input is ignored while engaged.
+      if (state.autoland) {
+        const targetY = state.autoland.runwayY + 0.75; // sit on the gear
+        const level = 1 - Math.min(1, dt * 3);
+        state.pitch *= level;
+        state.roll *= level;
+        const dest = state.destination;
+        const dx = dest ? group.position.x - dest.x : 0;
+        const dz = dest ? group.position.z - dest.z : 0;
+        const dxz = Math.hypot(dx, dz);
+        if (dxz > 0.5) {
+          const step = Math.min(dxz, 10 * dt);
+          group.position.x -= (dx / dxz) * step;
+          group.position.z -= (dz / dxz) * step;
+        }
+        const rate = Math.max(6, (group.position.y - targetY) * 1.2);
+        group.position.y = Math.max(targetY, group.position.y - rate * dt);
+        group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+        if (dxz < 1.5 && group.position.y <= targetY + 0.05) {
+          state.autoland = null;
+          state.airborne = false;
+          state.landed = true;
+          state.speed = 0;
+        }
+        return false;
+      }
+
+      // Throttle
+      state.throttle = Math.max(0, Math.min(1, state.throttle + input.throttleDelta * dt));
+
+      // Speed: target based on throttle, but never stall
+      const targetSpeed = MIN_SPEED + state.throttle * (MAX_SPEED - MIN_SPEED);
+      state.speed += (targetSpeed - state.speed) * dt * 2;
+      state.speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, state.speed));
+
+      // Pitch and roll (arcade: direct control, auto-level roll when no input)
+      state.pitch += input.pitch * PITCH_RATE * dt;
+      state.pitch = Math.max(-0.5, Math.min(0.5, state.pitch)); // clamp pitch
+
+      if (Math.abs(input.roll) > 0.01) {
+        state.roll += input.roll * ROLL_RATE * dt;
+        state.roll = Math.max(-1.0, Math.min(1.0, state.roll)); // clamp roll
+      } else {
+        // Auto-level roll
+        state.roll *= (1 - dt * 2);
+      }
+
+      // Coordinated yaw from roll
+      state.yaw += state.roll * YAW_RATE * dt;
+
+      // Gravity effect: gentle pull when nose is up
+      if (state.pitch > 0.1) {
+        state.speed -= state.pitch * GRAVITY_EFFECT * dt * 10;
+        state.speed = Math.max(MIN_SPEED, state.speed);
+      }
+
+      // Move
+      const forward = new THREE.Vector3(
+        Math.sin(state.yaw) * Math.cos(state.pitch),
+        Math.sin(state.pitch),
+        Math.cos(state.yaw) * Math.cos(state.pitch),
+      );
+      group.position.add(forward.multiplyScalar(state.speed * dt));
+
+      // Apply rotation (YXZ order: yaw, pitch, roll). The model's nose is
+      // +Z, and Three.js right-hand rotations would tilt the nose DOWN for
+      // positive X and raise the right wing for positive Z - the opposite of
+      // the physics signs above (positive pitch = nose up, positive roll =
+      // right bank), so negate both here (List 4 item 9).
+      group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+
+      // List 4 item 18: the world has a boundary. When the aircraft flies
+      // beyond WORLD_BOUNDARY from the origin, turn it back toward the
+      // destination (or toward the origin if no destination is set).
+      const distFromOrigin = Math.hypot(group.position.x, group.position.z);
+      if (distFromOrigin > WORLD_BOUNDARY) {
+        const target = state.destination || { x: 0, z: 0 };
+        const dx = target.x - group.position.x;
+        const dz = target.z - group.position.z;
+        const desiredYaw = Math.atan2(dx, dz);
+        // Turn toward the destination at a gentle rate.
+        let yawDiff = desiredYaw - state.yaw;
+        while (yawDiff > Math.PI) yawDiff -= 2 * Math.PI;
+        while (yawDiff < -Math.PI) yawDiff += 2 * Math.PI;
+        state.yaw += Math.sign(yawDiff) * Math.min(Math.abs(yawDiff), 2 * dt);
+        state.roll = 0; // level out while turning back
+      }
+
+      // List 4 item 15: the ocean is not a fly-through. Dipping into the
+      // sea plane bounces the plane back airborne: nose up, bank damped.
+      if (state.waterHitCooldown > 0) state.waterHitCooldown -= dt;
+      if (state.waterHitCooldown <= 0
+        && group.position.y < OCEAN_BOUNCE_Y && !overLand(group.position)) {
+        group.position.y = OCEAN_BOUNCE_Y;
+        state.pitch = 0.35; // nose up: climb away from the water
+        state.roll *= 0.3; // damp the bank so the climb is clean
+        state.waterHitCooldown = WATER_HIT_COOLDOWN;
+      }
+
+      // Check approach range. The altitude cap only filters fly-overs far
+      // above the field; a normal arrival from the route arc is well under
+      // it, and autoland can now glide down from anywhere inside it.
+      if (state.destination) {
+        const dx = group.position.x - state.destination.x;
+        const dz = group.position.z - state.destination.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < 20 && group.position.y < 40) return true; // in approach
+      }
+      return false;
+    },
+
+    /** Reset for a new flight, facing the given heading (radians, 0 = +Z). */
+    reset(position, yaw = 0) {
+      state.airborne = false;
+      state.landed = false;
+      state.throttle = 0.5;
+      state.pitch = 0;
+      state.roll = 0;
+      state.yaw = yaw; // reset() applies group.rotation; keep the heading in sync
+      state.speed = MIN_SPEED;
+      state.destination = null;
+      state.passengersBoarded = false;
+      state.autoland = null;
+      state.waterHitCooldown = 0;
+      if (position) group.position.copy(position);
+      group.rotation.set(0, yaw, 0);
+      passengers.visible = false;
+      routeLine.visible = false;
+    },
+  };
+}
+
+/**
+ * Create an airport at an island. Returns
+ * { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting }.
+ * `waiting` is the group of three seated passengers on the bench (List 4
+ * item 22); toggle its visibility when boarding starts / is cancelled.
+ *
+ * The terminal is a hollow, walkable building (List 4 item 4): walls with a
+ * doorway on the west face (main.js rotates the group -90 deg so the doorway
+ * faces the runway, which lies abeam to the south), a floor mesh
+ * named flight_* so groundIn() counts it, glass window bands on the north
+ * and south walls, and a roof. A ticket-counter assistant NPC stands behind
+ * the counter inside. Local origin sits on the plateau surface.
+ */
+export function createAirport(name) {
+  const group = new THREE.Group();
+  group.name = `airport-${name}`;
+
+  const WALL = 0x8b7355;
+  const TRIM = 0x6b5a3a;
+
+  // Terminal building: hollow box, 7 x 6 footprint, walls y 0.2..2.6
+  const terminal = new THREE.Group();
+  const floor = part(terminal, 0xd9cbb2, 7, 0.2, 6, 0, 0.1, 0);
+  floor.name = 'flight_terminal_floor'; // groundIn() counts flight_* as ground
+  // West wall with a 1.2 wide x 1.9 tall doorway (z -0.6..0.6, y 0.2..2.1)
+  part(terminal, WALL, 0.2, 2.4, 2.4, -3.4, 1.4, -1.8);
+  part(terminal, WALL, 0.2, 2.4, 2.4, -3.4, 1.4, 1.8);
+  part(terminal, WALL, 0.2, 0.5, 1.2, -3.4, 2.35, 0); // lintel over the door
+  part(terminal, TRIM, 0.26, 1.9, 0.12, -3.4, 1.15, -0.66); // door posts
+  part(terminal, TRIM, 0.26, 1.9, 0.12, -3.4, 1.15, 0.66);
+  // East wall, solid (the assistant stands against it)
+  part(terminal, WALL, 0.2, 2.4, 6, 3.4, 1.4, 0);
+  // North and south walls with a glass window band
+  for (const zc of [-2.9, 2.9]) {
+    part(terminal, WALL, 2, 2.4, 0.2, -2.5, 1.4, zc);
+    part(terminal, WALL, 2, 2.4, 0.2, 2.5, 1.4, zc);
+    part(terminal, WALL, 3, 0.9, 0.2, 0, 0.65, zc); // sill
+    part(terminal, WALL, 3, 0.5, 0.2, 0, 2.35, zc); // header
+    part(terminal, GLASS, 3, 1, 0.08, 0, 1.6, zc, { transparent: true, opacity: 0.5 });
+  }
+  part(terminal, TRIM, 7.8, 0.25, 6.8, 0, 2.72, 0); // roof with overhang
+  group.add(terminal);
+
+  // Control tower, clear of the terminal footprint
+  const tower = new THREE.Group();
+  tower.position.set(4.6, 0, -4.4);
+  part(tower, 0x999999, 0.8, 3, 0.8, 0, 1.5, 0); // shaft
+  part(tower, 0x666666, 1.2, 0.8, 1.2, 0, 3.4, 0); // cab
+  part(tower, GLASS, 1.0, 0.5, 1.0, 0, 3.6, 0, { transparent: true, opacity: 0.5 }); // glass
+  group.add(tower);
+
+  // Windsock, beside the runway
+  const windsock = new THREE.Group();
+  windsock.position.set(-5.2, 0, 3.5);
+  part(windsock, 0x888888, 0.1, 2, 0.1, 0, 1, 0); // pole
+  part(windsock, 0xff6600, 0.3, 0.3, 0.6, 0.3, 1.8, 0); // sock
+  group.add(windsock);
+
+  // Ticket counter inside, rotated so it runs north-south and faces the door
+  const ticketDesk = new THREE.Group();
+  ticketDesk.position.set(2.4, 0.2, 0);
+  ticketDesk.rotation.y = Math.PI / 2;
+  ticketDesk.name = 'ticket-desk';
+  part(ticketDesk, 0x6b4423, 1.6, 0.9, 0.5, 0, 0.45, 0); // counter body
+  part(ticketDesk, 0x4a2f1a, 1.6, 0.1, 0.5, 0, 0.05, 0); // base
+  part(ticketDesk, 0x888888, 0.7, 0.45, 0.05, 0, 1.15, 0); // sign board
+  group.add(ticketDesk);
+
+  // Ticket-counter assistant: box-built NPC, faces the doorway (-X)
+  const assistant = new THREE.Group();
+  assistant.name = 'ticket-assistant';
+  assistant.position.set(3, 0.2, 0);
+  assistant.rotation.y = -Math.PI / 2;
+  part(assistant, 0x2f3540, 0.26, 0.5, 0.22, 0, 0.25, 0); // legs
+  part(assistant, 0x2255aa, 0.42, 0.55, 0.26, 0, 0.78, 0); // jacket
+  part(assistant, 0x2255aa, 0.1, 0.45, 0.12, -0.27, 0.78, 0); // arms
+  part(assistant, 0x2255aa, 0.1, 0.45, 0.12, 0.27, 0.78, 0);
+  part(assistant, 0xf5d0b0, 0.28, 0.28, 0.28, 0, 1.22, 0); // head
+  part(assistant, 0x223355, 0.3, 0.1, 0.3, 0, 1.4, 0); // cap
+  part(assistant, 0x223355, 0.26, 0.04, 0.14, 0, 1.36, 0.19); // cap brim
+  group.add(assistant);
+
+  // Waiting area (List 4 item 22): a bench along the north wall with three
+  // seated passengers, visible through the windows. main.js hides `waiting`
+  // while the player boards (they walk out the door) and shows it again on
+  // cancel / unboard.
+  const bench = new THREE.Group();
+  part(bench, 0x6b4423, 2.6, 0.08, 0.5, 0, 0.58, -2.45); // seat plank
+  part(bench, 0x4a2f1a, 0.1, 0.34, 0.44, -1.2, 0.37, -2.45); // legs
+  part(bench, 0x4a2f1a, 0.1, 0.34, 0.44, 1.2, 0.37, -2.45);
+  part(bench, 0x6b4423, 2.6, 0.5, 0.07, 0, 0.95, -2.7); // backrest
+  group.add(bench);
+
+  const COATS = [0x4a6fa5, 0x8b4513, 0x2e8b3a]; // same coats as the walkers
+  const SKIN = 0xf5d0b0;
+  const PANTS = 0x2f3540;
+  const HAIR = [0x332211, 0x663311, 0x222222];
+  const waiting = new THREE.Group();
+  waiting.name = 'waiting-passengers';
+  for (let i = 0; i < 3; i++) {
+    const x = -0.85 + i * 0.85;
+    part(waiting, COATS[i], 0.3, 0.42, 0.22, x, 0.92, -2.42); // torso
+    part(waiting, SKIN, 0.24, 0.24, 0.24, x, 1.3, -2.42); // head
+    part(waiting, HAIR[i], 0.26, 0.08, 0.26, x, 1.44, -2.42); // hair
+    part(waiting, PANTS, 0.26, 0.14, 0.4, x, 0.69, -2.22); // thighs
+    part(waiting, PANTS, 0.1, 0.4, 0.12, x - 0.08, 0.42, -2.0); // shins
+    part(waiting, PANTS, 0.1, 0.4, 0.12, x + 0.08, 0.42, -2.0);
+    part(waiting, COATS[i], 0.08, 0.34, 0.1, x - 0.19, 0.9, -2.36); // arms
+    part(waiting, COATS[i], 0.08, 0.34, 0.1, x + 0.19, 0.9, -2.36);
+  }
+  group.add(waiting);
+
+  // Runway end marker (where the plane lands)
+  const runwayEnd = new THREE.Vector3(0, 3.05, 8); // offset from runway center
+
+  return { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting };
+}

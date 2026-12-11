@@ -7,9 +7,10 @@ import * as THREE from 'three';
 export const DAY_SKY = 0xff9f6b;
 export const NIGHT_SKY = 0x070b1e;
 // To do 8: one constant sets the whole day/night pace - real seconds for a
-// full day + night cycle, split 4:1 day:night. At the default 25-minute
-// cycle that is a 20-minute day and a 5-minute night.
-export const CYCLE_SECONDS = 25 * 60;
+// full day + night cycle, split 4:1 day:night. List 4 item 19 speeds this up
+// ×4: the cycle is now 6.25 minutes (15 real seconds per in-game hour), so a
+// day lasts 5 minutes and a night 1.25 minutes.
+export const CYCLE_SECONDS = 25 * 60 / 4;
 const DAY_SHARE = 0.8; // daylight fraction of the cycle (20 of 25 minutes)
 
 const SUN_COLOR = new THREE.Color(0xfff2d6);

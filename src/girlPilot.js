@@ -13,6 +13,10 @@ const JACKET = 0x2c5aa0;
 const PANTS = 0x3a3a3a;
 const SHOES = 0x1a1a1a;
 const EYE = 0x4a6fa5;
+const HAT = 0x6b4423; // leather brown pilot cap
+const HAT_BAND = 0x4a2f17;
+const HAT_PEAK = 0x26221e;
+const HAT_BADGE = 0xd9b64a;
 
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
 
@@ -50,11 +54,19 @@ function buildGirl() {
   part(head, HAIR, 0.3, 0.18, 0.3, 0, 0.22, -0.02); // hair top
   part(head, HAIR, 0.08, 0.2, 0.12, -0.14, 0.1, 0.08); // hair side L
   part(head, HAIR, 0.08, 0.2, 0.12, 0.14, 0.1, 0.08); // hair side R
-  part(head, HAIR, 0.26, 0.06, 0.08, 0, 0.04, 0.14); // bangs
+  part(head, HAIR, 0.26, 0.06, 0.08, 0, 0.21, 0.14); // bangs at the hairline (List 4 item 24: at mouth height they read as a moustache)
+  part(head, HAIR, 0.26, 0.5, 0.08, 0, -0.06, -0.15); // long hair down the back
+  part(head, HAIR, 0.07, 0.42, 0.1, -0.15, 0.0, -0.06); // long side lock L
+  part(head, HAIR, 0.07, 0.42, 0.1, 0.15, 0.0, -0.06); // long side lock R
   for (const side of [-1, 1]) {
     part(head, EYE, 0.05, 0.05, 0.02, side * 0.07, 0.14, 0.15); // eyes
   }
   part(head, SKIN, 0.06, 0.04, 0.04, 0, 0.06, 0.16); // nose
+  // Pilot cap: leather crown, dark band, black peak, gold badge
+  part(head, HAT, 0.32, 0.1, 0.32, 0, 0.34, -0.01); // crown
+  part(head, HAT_BAND, 0.33, 0.05, 0.33, 0, 0.285, -0.01); // band
+  part(head, HAT_PEAK, 0.2, 0.03, 0.12, 0, 0.27, 0.19); // peak
+  part(head, HAT_BADGE, 0.06, 0.06, 0.02, 0, 0.3, 0.16); // badge
   torso.add(head);
   parts.head = head;
 
@@ -100,9 +112,49 @@ export function createGirlPilot() {
     legs: [parts.legL.position.clone(), parts.legR.position.clone()],
   };
 
+  let saluteT = 0; // List 4 item 17: salute animation timer
+
   return {
     group,
     sit: 0, // girl doesn't sit like the cat, but keep the property for compatibility
+    seated: false,
+
+    /** Cockpit seating pose (List 4 item 10): legs bent forward at the hips,
+     *  hands resting on the controls. While seated main.js skips update()
+     *  and calls updateSeated() instead, so the group transform main.js set
+     *  for the seat is never overwritten. */
+    setSeated(on) {
+      this.seated = on;
+      if (on) {
+        parts.legL.rotation.x = -1.35;
+        parts.legR.rotation.x = -1.35;
+        parts.armL.rotation.x = -0.45;
+        parts.armR.rotation.x = -0.45;
+        parts.torso.position.y = 0;
+      } else {
+        parts.legL.rotation.x = 0;
+        parts.legR.rotation.x = 0;
+        parts.armL.rotation.x = 0;
+        parts.armR.rotation.x = 0;
+        parts.head.rotation.x = 0;
+        parts.head.rotation.y = 0;
+      }
+    },
+
+    /** Seated idle: breathing and glancing around. */
+    updateSeated() {
+      if (!this.seated) return;
+      const t = Date.now() * 0.001;
+      const breathe = Math.sin(t * 2) * 0.012;
+      parts.armL.rotation.x = -0.45 + breathe;
+      parts.armR.rotation.x = -0.45 - breathe;
+      parts.head.rotation.y = Math.sin(t * 0.7) * 0.25;
+    },
+
+    /** List 4 item 17: pilot salute — raises the right hand to the cap peak. */
+    salute() {
+      saluteT = 0.8; // hold for 0.8 seconds
+    },
 
     update(dt, ctx) {
       group.position.set(ctx.x, ctx.feetY, ctx.z);
@@ -110,6 +162,23 @@ export function createGirlPilot() {
 
       const speed = ctx.speed || 0;
       const moving = speed > 0.1;
+
+      // List 4 item 17: salute animation overrides arm pose
+      if (saluteT > 0) {
+        saluteT -= dt;
+        // Raise right arm to cap peak: rotate up and slightly forward
+        parts.armR.rotation.x = -2.4; // arm points up toward the head
+        parts.armR.rotation.z = 0.3;  // slight outward angle
+        parts.armL.rotation.x = 0;    // left arm stays at rest
+        // No leg swing or body bob while saluting
+        parts.legL.rotation.x = 0;
+        parts.legR.rotation.x = 0;
+        parts.torso.position.y = 0;
+        return;
+      } else if (parts.armR.rotation.z !== 0) {
+        // Reset the salute's z rotation when it ends
+        parts.armR.rotation.z = 0;
+      }
 
       if (moving) {
         cycle += dt * (ctx.running ? 12 : 8);
