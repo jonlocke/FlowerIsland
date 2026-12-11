@@ -82,6 +82,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   automatically when FireStar walks up and closes behind her.
 
 ### Changed
+- The camera now orbits the player while the splash screen is up or a
+  conversation bubble is open, and the mouse can't steer it
+  (`src/main.js`): a `cameraCinematic()` helper (overlay visible or
+  `dialogueOpen`) gates the mouse-wheel and mouse-move handlers so they do
+  nothing during the splash / dialogue, and `updateCamera()` forces the
+  third-person orbit camera even in first-person mode while cinematic, so
+  the view slowly circles the player instead of sitting at eye height.
+  Pressing bye closes the bubble and normal controls resume immediately.
 - The aircraft now turns back when it flies past the world boundary
   (`src/aircraft.js`): a `WORLD_BOUNDARY` of 180 units (the ocean plane is
   400×400, so the world extends to ±200) means that once the plane flies

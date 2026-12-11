@@ -440,4 +440,16 @@ Build clean (263ms). All List 3 items complete.
   THIRD_DIST. setThirdPerson() resets thirdDist on entry. Verified: scroll out
   increased camera distance 4.72 → 7.20, scroll in decreased to 2.62; 0 console
   errors; build clean.
-- NEXT: items 21–24 in order. PR at end of List 4 per QWEN.md.
+- Item 21 DONE (cinematic camera on splash + bubbles): src/main.js —
+  `cameraCinematic()` = overlay visible || dialogueOpen. mousemove + wheel
+  handlers early-return while cinematic. `updateCamera()` now takes the orbit
+  path while cinematic even though `setThirdPerson(true)` is the startup
+  default (line ~2029) — the orbit target is 1 immediately (no 2 s idle wait)
+  and the yaw drifts at ORBIT_SPEED; bye (dlgClose) flips cinematic off and
+  normal controls resume. Verified: splash drift 0.233 rad/s, movementX 4000
+  suppressed (Δ0.043); fisherman dialogue orbits 0.234 rad/s, suppressed;
+  after bye mouse steers again (Δ−0.769 from movementX 400); 0 console
+  errors; build clean. Note: after bye the normal idle orbit still kicks in
+  after ORBIT_AFTER=2 s of no input — that is existing third-person idle
+  behaviour, not the cinematic one.
+- NEXT: items 22–24 in order. PR at end of List 4 per QWEN.md.

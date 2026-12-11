@@ -933,6 +933,13 @@ let talkCat = null; // { cat, kind: 'shop' | 'clan' }
 let dialogueOpen = false;
 let dlgReply = null;
 
+// List 4 item 21: while the start overlay (splash) is up or a conversation
+// bubble is open, the camera circles the player on its own and no mouse input
+// steers it; normal control resumes once the splash is dismissed or "Bye"
+// closes the bubble. The overlay is the source of truth for "splash is up"
+// (it only carries the `hidden` class while the game has pointer lock).
+const cameraCinematic = () => !overlay.classList.contains('hidden') || dialogueOpen;
+
 const SHOP_CHATTER = [
   'These blooms were cut at sunrise - smell them!',
   'Bundles pay best: one red, one yellow, one blue.',
@@ -1295,6 +1302,9 @@ window.addEventListener('mousedown', (e) => {
 let idleTime = 0;
 let camOrbitYaw = 0; // third person: the camera's orbit angle around the cat
 window.addEventListener('mousemove', (e) => {
+  // List 4 item 21: splash / conversation bubble — the camera is on its own
+  // cinematic orbit, so the mouse must not steer it.
+  if (cameraCinematic()) return;
   if (e.movementX || e.movementY) idleTime = 0;
   // Third person: moving the mouse left/right rotates the camera around the cat.
   if (thirdPerson && e.movementX) camOrbitYaw -= e.movementX * ORBIT_MOUSE_SENS;
@@ -1304,8 +1314,9 @@ window.addEventListener('mousemove', (e) => {
 });
 
 // List 4 item 20: mouse scroll wheel zooms in/out in third-person mode.
+// List 4 item 21: also held off while the splash / a bubble is up.
 window.addEventListener('wheel', (e) => {
-  if (!thirdPerson) return;
+  if (!thirdPerson || cameraCinematic()) return;
   thirdDist = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, thirdDist + e.deltaY * 0.01 * ZOOM_SPEED));
 });
 
@@ -1836,7 +1847,11 @@ const FLIGHT_CAM_DIST = 9;
 
 function updateCamera(dt) {
   const flying = flightMode.active;
-  if (!thirdPerson && !flying) {
+  // List 4 item 21: while the splash is up or a bubble is open the camera is
+  // on a cinematic orbit even in first-person mode; normal controls resume
+  // when the overlay hides / the bubble closes.
+  const cinematic = cameraCinematic();
+  if (!thirdPerson && !flying && !cinematic) {
     camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
     return;
   }
@@ -1850,8 +1865,10 @@ function updateCamera(dt) {
     camOrbitYaw += d * Math.min(1, dt * 3);
     orbitWeight = 0;
   } else {
-    // fade the idle drift in once the cat has been still, out on any input
-    const target = idleTime > ORBIT_AFTER && onGround ? 1 : 0;
+    // List 4 item 21: while the splash is up or a bubble is open the camera
+    // circles the player straight away; otherwise it only drifts in once the
+    // cat has been still for a moment (and fades out on any input).
+    const target = (cinematic || (idleTime > ORBIT_AFTER && onGround)) ? 1 : 0;
     orbitWeight += (target - orbitWeight) * Math.min(1, dt * 2.5);
     if (orbitWeight < 0.001) orbitWeight = 0;
     camOrbitYaw += dt * ORBIT_SPEED * orbitWeight;

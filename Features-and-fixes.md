@@ -36,10 +36,9 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
    [Show the objective and give the player a way to retry after failure. Successful destruction should play once and trigger the forest outro. Preserve earned payouts and prevent duplicate rewards or a replay of the completed story trigger.]
 
 30) Play the forest outro immediately after the Death Star is destroyed. Show Ava and Dad back in human form, walking along the Delamere Forest trail with Baxter. Ava says, "Wow, no one will ever believe what we've been through."
-   [Use the supplied Three.js outro and the intro's forest and character rigs. Verify playback after destruction and completion after the ending fades out. Record assumptions about what follows the outro in progress.md.]
+   [The integration ZIP in item 25 includes flower-island-outro.webm, a 19-second video at 960 x 540 with subtitles. Copy it into public/videos/, play it fullscreen after the destruction, and use its ended event to complete the handoff. The ZIP also includes mountOutro() for editable Three.js playback. Verify playback after destruction and completion after the ending fades out. Record assumptions about what follows the outro in progress.md.]
 
 [List 4 ]
-21) When the splash screen is up the camera should be rotating. The mouse shouldnt move the camera. The same should apply when the conversation bubbles appear. It should go back to normal when bye is pressed.
 22) The Airport buildings should have passengers in them sat on the seats, waiting to board.
 23) The passengers should also exit when they reach their destination.
 24) The charachter is a girl and shouldnt have a moustache.
@@ -60,6 +59,8 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 4]
 
+21) When the splash screen is up the camera should be rotating. The mouse shouldnt move the camera. The same should apply when the conversation bubbles appear. It should go back to normal when bye is pressed.
+   [DONE — src/main.js: `cameraCinematic()` helper (overlay visible or `dialogueOpen`); mousemove + wheel handlers early-return while cinematic so the mouse can't steer; `updateCamera()` forces the orbit camera (orbitWeight → 1, yaw drifts at ORBIT_SPEED) even in first-person default mode while cinematic, so the camera circles the player during the splash and conversations; bye closes the bubble and normal controls resume. Verified: splash yaw drift 0.233 rad/s with movementX 4000 suppressed (Δ0.043); dialogue with the old fisherman orbits at 0.234 rad/s, suppressed; after bye the mouse steers again (Δ−0.769); screenshot shows the orbit view behind the splash; 0 console errors; build clean.]
 20) When in third-person mode, the mouse scroll wheel should zoom in and out.
    [DONE — src/main.js: added ZOOM_MIN (2.5), ZOOM_MAX (10.0), ZOOM_SPEED (0.5) constants and a mutable `thirdDist` variable. Wheel event listener adjusts thirdDist by deltaY × 0.01 × ZOOM_SPEED, clamped to [ZOOM_MIN, ZOOM_MAX]. updateCamera() uses thirdDist instead of the constant THIRD_DIST. setThirdPerson() resets thirdDist on entry. Verified: scroll out increased camera distance 4.72 → 7.20, scroll in decreased to 2.62; 0 console errors; build clean.]
 19) The Night and Day cycle needs to speed up x4.
