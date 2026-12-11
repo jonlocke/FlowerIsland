@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-18) The plane can fly outside the world by a large distance. When the aircraft reaches a boundary, it should reorient toward the destination boundary.
 19) The Night and Day cycle needs to speed up x4.
 20) When in third-person mode, the mouse scroll wheel should zoom in and out.
 21) When the splash screen is up the camera should be rotating. The mouse shouldnt move the camera. The same should apply when the conversation bubbles appear. It should go back to normal when bye is pressed.
@@ -37,6 +36,8 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 4]
 
+18) The plane can fly outside the world by a large distance. When the aircraft reaches a boundary, it should reorient toward the destination boundary.
+   [DONE — src/aircraft.js: WORLD_BOUNDARY = 180 (the ocean plane is 400×400, so the world extends to ±200). In update(), when the aircraft flies beyond this radius from the origin, it turns back toward the destination (or toward the origin if no destination is set) at a gentle rate (2 rad/s), leveling out the roll. Verified: at (190, 40, 0) the aircraft turned and flew back, reaching (−1.15, 68.9, 0) after 1.5 s; 0 console errors.]
 17) The paw attack seems to be active in the flight sim. This shouldn't be. Change it to the pilot saluting with a hand movement. Yes, sir!
    [DONE — src/main.js: in flight mode, left-click triggers a pilot salute (girlPilot.js `salute()`) instead of the cat's paw swipe. The salute animation raises the right hand to the cap peak and holds briefly, matching the "Yes, sir!" military gesture. The paw attack and pounce are disabled while in flight mode. Verified: flight mode left-click → salute pose (arm up), 0 console errors.]
 16) Landing lights should be used at night. Automatically activated.

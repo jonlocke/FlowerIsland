@@ -169,6 +169,11 @@ const LANDING_RANGE = 70;
 const LENS_OFF = 0x3a3630;
 const LENS_ON = new THREE.Color(0xfff3c0);
 
+// World boundary (List 4 item 18): the ocean plane is 400×400, so the world
+// extends to ±200. When the aircraft flies beyond this radius from the origin,
+// it reorients toward the destination.
+const WORLD_BOUNDARY = 180;
+
 /** True when the point is over an island's landmass, not open water. */
 function overLand(p) {
   return FLIGHT_ISLANDS.some((i) => Math.hypot(p.x - i.x, p.z - i.z) <= ISLAND_RADIUS);
@@ -377,6 +382,23 @@ export function createAircraft() {
       // the physics signs above (positive pitch = nose up, positive roll =
       // right bank), so negate both here (List 4 item 9).
       group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+
+      // List 4 item 18: the world has a boundary. When the aircraft flies
+      // beyond WORLD_BOUNDARY from the origin, turn it back toward the
+      // destination (or toward the origin if no destination is set).
+      const distFromOrigin = Math.hypot(group.position.x, group.position.z);
+      if (distFromOrigin > WORLD_BOUNDARY) {
+        const target = state.destination || { x: 0, z: 0 };
+        const dx = target.x - group.position.x;
+        const dz = target.z - group.position.z;
+        const desiredYaw = Math.atan2(dx, dz);
+        // Turn toward the destination at a gentle rate.
+        let yawDiff = desiredYaw - state.yaw;
+        while (yawDiff > Math.PI) yawDiff -= 2 * Math.PI;
+        while (yawDiff < -Math.PI) yawDiff += 2 * Math.PI;
+        state.yaw += Math.sign(yawDiff) * Math.min(Math.abs(yawDiff), 2 * dt);
+        state.roll = 0; // level out while turning back
+      }
 
       // List 4 item 15: the ocean is not a fly-through. Dipping into the
       // sea plane bounces the plane back airborne: nose up, bank damped.
