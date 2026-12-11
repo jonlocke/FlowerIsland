@@ -45,7 +45,14 @@ Implementing List 4 from Features-and-fixes.md, in list order:
    entries name her; 13 user-facing showMessage/fishing strings in main.js
    changed "the cat" → FireStar (src/lore.js, index.html, src/main.js).
    Verified: splash + hints + journal 'goal' show FireStar, 0 errors. Committed.
-7) NEXT — The hut needs actual windows, not just holes.
+7) DONE — Hut windows: src/house.js windowAt() adds glazed panes (transparent
+   0.42 opacity, no shadow cast so lantern light escapes at night), wood
+   frames, sills + cross muntins at all 5 window holes from make_world.mjs
+   (front pair flanking the door, one per side wall rotated 90°, one back
+   wall), at wy = floorY + 1.5. Furniture group sits outside worlds.blender
+   so physics raycasts never see the glass. Verified: front + side windows
+   visible in browser, 0 errors. Committed.
+8) NEXT — The hut needs stairs to get in, and a front door.
 
 Workflow: one item at a time — code, build, Playwright check, commit.
 
@@ -292,7 +299,8 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 7: the hut needs actual windows, not just holes. The hut currently
-  has five window HOLES carved in both generators (List 2 item 11); add glazed
-  glass panes + frames so they read as real windows.
-- Then items 8–21 in order. PR at end of List 4 per QWEN.md.
+- List 4 item 8: stairs to get in + front door for the hut. The door hole is
+  on the -z wall at doorX=20 and floorY=7, so the entry is elevated — stairs
+  must reach the hut floor. Door + steps live in src/house.js (runtime
+  furniture) like the other hut props.
+- Then items 9–21 in order. PR at end of List 4 per QWEN.md.

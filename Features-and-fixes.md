@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-7) The hut needs actual windows, not just holes.
 8) The hut needs stairs to get in, and a front door.
 9) The flight controls for pitch and roll are reversed. Also, autoland in the area of the airport doesn't seem to work.
 10) When the character boards the aircraft, she's on top of it. Both she and the co-pilot should be in the plane's cockpit.
@@ -57,6 +56,8 @@ Done:-
    [DONE — Third-person orbit pitch sign flipped (src/main.js): mouse down now arcs the camera up and over the cat (look-down, like first person) instead of dipping it toward the ground; clamps unchanged. Verified: movementY +300 raised camPitch 0.16 → 0.76, screenshot shows the overhead view.]
 6) The main character is FireStar. Make sure that the name is consistent in the instructions and lore.
    [DONE — Player character is FireStar in every user-facing string: the splash lore opens "You are FireStar." (src/lore.js), the three start-overlay control hints name her (index.html), the journal's goal and clan entries are rewritten around her, and the 13 showMessage / fishing strings in src/main.js that said "the cat" now say FireStar. Identifiers and code comments unchanged. Verified in browser: splash, hints and journal all show FireStar; 0 console errors.]
+7) The hut needs actual windows, not just holes.
+   [DONE — src/house.js: windowAt() fills all 5 window holes from make_world.mjs (two flanking the front door, one per side wall rotated 90°, one on the back wall) with a transparent glass pane (opacity 0.42, no shadow cast so lantern light escapes at night), wood frame, sill and cross muntin bars, at wy = floorY + 1.5. The furniture group sits outside worlds.blender so physics raycasts never hit the glass. Verified in browser: front windows visible through the doorway with frames/muntins/glass, side window correctly rotated; 0 console errors.]
 
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 

@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Changed
+- The hut has real windows (`src/house.js`): glazed panes with wood frames,
+  sills and cross muntin bars now fill the five window holes in the hut walls
+  (two flanking the front door, one on each side wall, one on the back wall).
+  The glass is transparent and does not cast shadows, so the lantern light
+  still escapes through the windows at night.
 - The player character is named FireStar in all user-facing text
   (`src/lore.js`, `index.html`, `src/main.js`): the splash lore opens with
   "You are FireStar.", the start-overlay control hints say "orbit FireStar",

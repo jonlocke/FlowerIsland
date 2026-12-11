@@ -18,6 +18,7 @@ const PILLOW = 0xf2efe4; // bed pillow
 const BOWL = 0xb8b0a2; // food / water bowl, glazed ceramic
 const FISH = 0xe07856; // the fish dinner
 const WATER = 0x5aa7d8; // water in the bowl
+const PANE = 0xbfe3f2; // window glass, pale sky blue (List 4 item 7)
 const IRON = 0x3a3d42; // lantern cap + cord, dark iron
 const GLASS = 0x6e5a44; // lantern body, unlit amber glass
 const GLOW = 0xffc27a; // lantern flame, warm emissive
@@ -136,6 +137,46 @@ export function createHouse() {
     lampLight.shadow.camera.far = 13; // matches the light distance
     lampLight.shadow.bias = -0.004;
     group.add(lampLight);
+
+    // Real windows (List 4 item 7) in the five voxel holes the generators
+    // carve: glazed pane, wood frame with a sill and a cross muntin, so the
+    // hut reads as windowed instead of holed. Built in window-local space
+    // (pane thin along +z) and rotated a quarter turn for the side walls.
+    // Like the rest of the furniture this lives outside worlds.blender, so
+    // the physics raycasts never hit it; the pane casts no shadow, so the
+    // lantern light still escapes through the windows at night.
+    const paneMat = new THREE.MeshLambertMaterial({
+      color: PANE, transparent: true, opacity: 0.42,
+    });
+    const winZ = hut.z0 + Math.floor(hut.d / 2) + 0.5;
+    const doorX = hut.x0 + Math.floor(hut.w / 2) + 0.5;
+    const wy = fy + 1.5; // middle of the 1-high hole (walls span fy..fy+3)
+    const windowAt = (cx, cz, axis) => {
+      const win = new THREE.Group();
+      win.position.set(cx, wy, cz);
+      if (axis === 'x') win.rotation.y = Math.PI / 2;
+      const add = (w, h, d, mat, ox, oy, oz, shadow) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(ox, oy, oz);
+        m.castShadow = shadow;
+        m.receiveShadow = shadow;
+        win.add(m);
+      };
+      add(0.94, 0.94, 0.06, paneMat, 0, 0, 0, false); // glass
+      add(1.04, 0.12, 0.16, frameMat, 0, 0.5, 0, true); // top
+      add(1.04, 0.12, 0.16, frameMat, 0, -0.5, 0, true); // bottom
+      add(0.12, 0.88, 0.16, frameMat, -0.46, 0, 0, true); // left
+      add(0.12, 0.88, 0.16, frameMat, 0.46, 0, 0, true); // right
+      add(1.12, 0.1, 0.26, frameMat, 0, -0.56, 0, true); // sill
+      add(0.08, 0.9, 0.1, frameMat, 0, 0, 0, false); // muntin, vertical
+      add(0.9, 0.08, 0.1, frameMat, 0, 0, 0, false); // muntin, horizontal
+      group.add(win);
+    };
+    windowAt(hut.x0 + 0.5, winZ, 'x'); // -x wall
+    windowAt(hut.x0 + hut.w - 0.5, winZ, 'x'); // +x wall
+    windowAt(doorX, hut.z0 + hut.d - 0.5, 'z'); // back +z wall
+    windowAt(doorX - 1, hut.z0 + 0.5, 'z'); // front -z wall, left of door
+    windowAt(doorX + 1, hut.z0 + 0.5, 'z'); // front -z wall, right of door
   }
 
   /** Fade the lantern with the night factor n (0 = day, 1 = night). */
