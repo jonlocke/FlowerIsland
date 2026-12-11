@@ -19,11 +19,14 @@ Implementing List 4 from Features-and-fixes.md, in list order:
    aircraft.updateRoute() (src/aircraft.js, src/main.js). Bonus fix:
    aircraft.reset() now zeroes state.yaw so each flight starts down the
    runway. Committed.
-3) NEXT — Flight-world islands increase in size (ISLAND_RADIUS 15 → bigger in
-   src/flightWorld.js; **user confirmed flight-world only**, Flower Island
-   unchanged). Check runway/airport/monolith placement still fits.
-4) Airport bigger so character can go inside; ticket counter assistant NPC
-   with voice-bubble dialogue (reuse openDialogue/talkTarget system).
+3) DONE — Flight-world islands enlarged: ISLAND_RADIUS 15 → 24
+   (src/flightWorld.js; plateau radius 14.4, terrain 54×54). **User confirmed
+   flight-world only**, Flower Island unchanged. Runway (±8), terminal (+8),
+   monolith (−7) and props (±5–6) all still inside the plateau; ocean 400² and
+   island spacing 80 unchanged. Verified: terrain width 54 in browser, player
+   on plateau y=3, screenshot shows big volcanic island, 0 errors. Committed.
+4) NEXT — Airport bigger so character can go inside; ticket counter assistant
+   NPC with voice-bubble dialogue (reuse openDialogue/talkTarget system).
 
 Workflow: one item at a time — code, build, Playwright check, commit.
 
@@ -144,9 +147,10 @@ landing all functional. 0 console errors.
 
 ## Key world facts
 
-- Flight world: 3 islands at x=-80/0/+80, z=0. Plateau y=3, radius 15.
-  Runway 16 units long. Ocean plane at y=1. Return monolith (0,3,-7) on
-  volcanic island. Wider fog near:60 far:300.
+- Flight world: 3 islands at (0,0), (80,80), (−80,80). Plateau y=3, radius 24
+  (List 4 item 3; plateau covers inner 60% = 14.4). Runway 16 units long.
+  Ocean plane 400² at y=0. Return monolith (0,3,-7) on volcanic island.
+  Wider fog near:60 far:300.
 - Airports: terminal at (island.x + 8, 3, island.z) for each island.
 - Aircraft: red/white PA-24-style, registration 11P, 3 passengers, prop
   spinner. Arcade controls: no stall, no flip, auto-level.
@@ -269,7 +273,9 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 3: bigger flight-world islands (ISLAND_RADIUS in
-  src/flightWorld.js; check runway/airport/monolith placement still fits).
-- Then item 4 (airport interior + ticket counter assistant NPC). PR for
-  List 3 still pending at end of list; confirm with user.
+- List 4 item 4: bigger airport terminal so the character can walk inside;
+  ticket-counter assistant NPC with voice-bubble dialogue (reuse the
+  openDialogue/talkTarget bubble system from main.js). createAirport() lives
+  in src/aircraft.js; terminals placed at (island.x+8, 3, island.z).
+- Then items 5–21 in order. PR for List 3 still pending at end of list;
+  confirm with user.

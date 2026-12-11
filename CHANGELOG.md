@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Changed
+- Flight-world islands are bigger (`src/flightWorld.js`): `ISLAND_RADIUS`
+  raised from 15 to 24 (plateau radius 14.4, terrain plane 54×54), so each
+  volcanic / icy / coastal island reads as a real region from the air. The
+  runway, airports, return monolith and theme props all still fit inside the
+  plateau; ocean size, island spacing and Flower Island are unchanged.
 - The flight camera now follows the airplane (`src/main.js`): while airborne
   the camera smoothly lerps behind the aircraft's heading at a wider chase
   distance (9 units) instead of tracking the synced player position. The blue

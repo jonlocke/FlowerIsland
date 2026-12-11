@@ -15,7 +15,7 @@ import * as THREE from 'three';
 // sea plane at y = 0) with a skirt that slopes down below sea level, so each
 // island meets the ocean instead of floating over it.
 const PLATEAU_Y = 3;
-const ISLAND_RADIUS = 15;
+const ISLAND_RADIUS = 24; // List 4 item 3: islands enlarged (was 15)
 const PLATEAU_T = 0.6; // plateau covers the inner 60% of the radius
 
 // Island positions (spread out for later flight legs; each leg < 5 min).

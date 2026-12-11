@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-3) All the islands must increase in size.
 4) The character must be able to go inside the airport, so it must be bigger, and talk to the ticket counter assistant.
 5) Reverse the look-down mouse motion when in third person on the cat.
 6) The main character is FireStar. Make sure that the name is consistent in the instructions and lore.
@@ -53,6 +52,8 @@ Done:-
    [DONE — src/foxBoats.js: three foxes (red, arctic, silver) in speed boats cruise the sea around Flower Island, randomly burst at full throttle to the pier, then circle the island. Keep-out steering keeps them off the shore and out of the jetty; foxes lean and tails whip while rushing. Shown only in the Blender world.]
 2) The camera must follow the airplane, and the blue line must be in an arc to follow.
    [DONE — Chase camera in flight mode: lerps behind the aircraft heading at distance 9 (src/main.js). The route line is now a 33-point parabolic arc in world space, parented to the flight world (not the rotating airframe) and re-shaped every frame from the aircraft toward the destination; arc bow grows with leg length (src/aircraft.js). aircraft.reset() now zeroes the heading so each flight starts down the runway.]
+3) All the islands must increase in size.
+   [DONE — Flight-world islands enlarged: ISLAND_RADIUS 15 → 24 in src/flightWorld.js (plateau radius now 14.4, terrain 54×54). Runway, airports, return monolith and theme props all still sit inside the plateau; ocean, island spacing and Flower Island unchanged.]
 
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 
