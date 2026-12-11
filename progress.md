@@ -415,5 +415,10 @@ Build clean (263ms). All List 3 items complete.
   night screenshot or it drifts back to day; the beam pool is only visible
   over lit ground (aircraft drifted to z≈1465 over open ocean, so the light
   was on but illuminating dark water out of view).
-- NEXT: item 17 — paw attack in flight sim should become a pilot hand salute.
-- Then items 18–24 in order. PR at end of List 4 per QWEN.md.
+- Item 17 DONE (pilot salute in flight mode): src/main.js — in flight mode,
+  left-click triggers girlPilot.js `salute()` instead of the cat's paw swipe.
+  The salute raises the right hand to the cap peak and holds briefly, matching
+  the "Yes, sir!" military gesture. Paw attack and pounce disabled in flight
+  mode. Verified: flight mode left-click → salute pose; 0 console errors.
+- NEXT: item 18 — aircraft boundary reorientation.
+- Then items 19–24 in order. PR at end of List 4 per QWEN.md.
