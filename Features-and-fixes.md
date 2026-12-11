@@ -38,10 +38,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 30) Play the forest outro immediately after the Death Star is destroyed. Show Ava and Dad back in human form, walking along the Delamere Forest trail with Baxter. Ava says, "Wow, no one will ever believe what we've been through."
    [The integration ZIP in item 25 includes flower-island-outro.webm, a 19-second video at 960 x 540 with subtitles. Copy it into public/videos/, play it fullscreen after the destruction, and use its ended event to complete the handoff. The ZIP also includes mountOutro() for editable Three.js playback. Verify playback after destruction and completion after the ending fades out. Record assumptions about what follows the outro in progress.md.]
 
-[List 4 ]
-24) The charachter is a girl and shouldnt have a moustache.
-
-
 [List 3 WORK-125]
 
 **Phase 4: Flight gameplay**
@@ -57,6 +53,8 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 4]
 
+24) The charachter is a girl and shouldnt have a moustache.
+   [DONE — src/girlPilot.js: the bangs strip (HAIR 0.26×0.06×0.08) was at y=0.04 on the head group, which is mouth height (nose y=0.06, eyes y=0.14), so the wide brown band across the face read as a moustache. Moved to y=0.21 (the hairline, just below the hair-top at y=0.22) where bangs belong. Verified: face screenshot shows no brown strip at mouth level; build clean (311ms).]
 23) The passengers should also exit when they reach their destination.
    [DONE — src/passengerWalk.js adds exitWaypoints(a) (the boarding route reversed: step down south of the wing tip → along the south side → across the apron → into the terminal doorway, last point inside the door) and startExit(airport), which launches it with no board callback so each walker hides on arrival as if it went back inside the terminal; a shared launch(path) helper was extracted from start(). src/main.js finishLanding() calls walkers.startExit(dest) after disembarkPassengers(). Verified: board → takeoff → fly → autoland → all 3 walkers walk the exit path and reach the doorway (−1.5, 3.2, 5.6) hidden and boarded within ~4 s; 0 console errors; build clean.]
 22) The Airport buildings should have passengers in them sat on the seats, waiting to board.

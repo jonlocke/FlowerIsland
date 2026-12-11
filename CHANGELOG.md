@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Fixed
+- The girl pilot no longer has a moustache (`src/girlPilot.js`): the bangs
+  strip was positioned at y = 0.04 on the head group, which is mouth height
+  (nose y = 0.06, eyes y = 0.14), so the wide brown band across the face
+  read as a moustache. Moved to y = 0.21 (the hairline, just below the hair
+  top at y = 0.22) where bangs belong.
 - The aircraft no longer flies straight through the ocean
   (`src/aircraft.js`): dipping below y = 0.9 over open water bounces the
   plane back airborne — altitude clamps at the waterline, the nose pitches

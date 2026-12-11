@@ -471,5 +471,9 @@ Build clean (263ms). All List 3 items complete.
   Verified: board → takeoff → fly → autoland → all 3 walkers walk the exit
   path and reach the doorway (−1.5, 3.2, 5.6) with visible=false,
   boarded=true; 0 console errors; build clean.
-- NEXT after 23: item 24 (girl character, no moustache), then PR at end of
-  List 4 per QWEN.md.
+- Item 24 DONE (girl character, no moustache): src/girlPilot.js bangs strip
+  (HAIR 0.26×0.06×0.08) was at y=0.04 on the head group — mouth height (nose
+  y=0.06, eyes y=0.14) — so the wide brown band across the face read as a
+  moustache. Moved to y=0.21 (hairline, just below hair-top at y=0.22).
+  Verified: face screenshot shows no brown strip at mouth level; build clean.
+- NEXT: PR at end of List 4 per QWEN.md.

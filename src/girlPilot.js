@@ -54,7 +54,7 @@ function buildGirl() {
   part(head, HAIR, 0.3, 0.18, 0.3, 0, 0.22, -0.02); // hair top
   part(head, HAIR, 0.08, 0.2, 0.12, -0.14, 0.1, 0.08); // hair side L
   part(head, HAIR, 0.08, 0.2, 0.12, 0.14, 0.1, 0.08); // hair side R
-  part(head, HAIR, 0.26, 0.06, 0.08, 0, 0.04, 0.14); // bangs
+  part(head, HAIR, 0.26, 0.06, 0.08, 0, 0.21, 0.14); // bangs at the hairline (List 4 item 24: at mouth height they read as a moustache)
   part(head, HAIR, 0.26, 0.5, 0.08, 0, -0.06, -0.15); // long hair down the back
   part(head, HAIR, 0.07, 0.42, 0.1, -0.15, 0.0, -0.06); // long side lock L
   part(head, HAIR, 0.07, 0.42, 0.1, 0.15, 0.0, -0.06); // long side lock R
