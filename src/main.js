@@ -420,6 +420,7 @@ function cancelFlight() {
   flightMode.active = false;
   flightMode.inApproach = false;
   flightMode.landing = false;
+  flightMode.destination = null; // PR #4 P2: clear stale destination so the next flight can pick one
   aircraft.clearRoute();
   aircraft.disembarkPassengers();
   walkers.cancel();
@@ -450,8 +451,10 @@ function updateFlight(dt) {
   flightInput.throttleDelta = 0;
   if (keys.has('KeyW')) flightInput.pitch = 1; // nose up
   if (keys.has('KeyS')) flightInput.pitch = -1; // nose down
-  if (keys.has('KeyA')) flightInput.roll = -1; // left roll
-  if (keys.has('KeyD')) flightInput.roll = 1; // right roll
+  // List 5 item 25/26: A/D reversed while flying — D rolls right and the
+  // coordinated yaw turns right (roll=+1 banks left under this rig's signs).
+  if (keys.has('KeyA')) flightInput.roll = 1; // left roll
+  if (keys.has('KeyD')) flightInput.roll = -1; // right roll
   if (keys.has('KeyQ')) flightInput.throttleDelta = -0.5; // throttle down
   if (keys.has('KeyE')) flightInput.throttleDelta = 0.5; // throttle up
 
@@ -1245,7 +1248,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC') toggleWorld();
   if (e.code === 'KeyE') {
     if (safeOpen) setSafeOpen(false);
-    else tryInteract();
+    else if (!flightMode.active) tryInteract(); // PR #4 P2: E is throttle in flight, not ground interact
   }
   if (e.code === 'Digit1' && safeOpen) { depositAll(); updateSafePanel(); }
   if (e.code === 'Digit2' && safeOpen) { withdrawAll(); updateSafePanel(); }

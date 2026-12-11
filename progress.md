@@ -476,4 +476,28 @@ Build clean (263ms). All List 3 items complete.
   y=0.06, eyes y=0.14) — so the wide brown band across the face read as a
   moustache. Moved to y=0.21 (hairline, just below hair-top at y=0.22).
   Verified: face screenshot shows no brown strip at mouth level; build clean.
-- NEXT: PR at end of List 4 per QWEN.md.
+- PR #4 for List 4 created and merged (tess/list4-20261211).
+
+## List 5 (WORK-129) — started 2026-12-11
+
+- Item 25 plan: (a) swap A/D ground turn keys; (b) address PR review items:
+  clear flightMode.destination in cancelFlight (P2, main.js ~423), suppress
+  E ground interaction while flightMode.active (P2, main.js ~456 — E is the
+  throttle-up key and opens the co-pilot dialogue); (c) integrate intro:
+  copy ZIP src/intro/* into src/intro/, play at launch with #overlay hidden,
+  Skip Intro button keyboard-accessible, reduceFlash from
+  prefers-reduced-motion, one shared handoff (natural end / skip / load
+  failure) that disposes the intro renderer, unhides #overlay; session flag
+  so it never replays. ZIP extracted to .qwen/tmp/intro-zip.
+- Assumption: ZIP's src/cat.js + src/fisherman.js are reference-only; use the
+  game's own versions (createIntro.js imports '../cat.js'/'../fisherman.js').
+- Item 25(a) DONE (scope per item 26 note: A/D reversed in FLIGHT ONLY):
+  ground turn reverted to original (KeyA - KeyD); flight roll swapped:
+  KeyA -> roll=+1 (left), KeyD -> roll=-1 (right). Browser-verified: D ->
+  roll -1, yaw decreases (right turn); A -> roll +1. Branch tess/list5-20261211.
+- Item 25(b) DONE: cancelFlight() clears flightMode.destination; keydown E
+  skips tryInteract() when flightMode.active. Verified: select icy -> cancel
+  -> dest null -> re-board/takeoff -> select coastal OK; E in flight leaves
+  #dialogue hidden. Build clean, 0 console errors. CHANGELOG updated.
+- NEXT: item 25(c) intro integration (ZIP in .qwen/tmp/intro-zip), then items
+  26-30 (Vader story arc), each verified + committed; PR at end of list.

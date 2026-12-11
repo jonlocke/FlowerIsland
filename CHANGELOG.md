@@ -5,7 +5,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+- A/D are reversed while flying (`src/main.js`): D now rolls right and the
+  coordinated yaw turns right (previously D banked left). Ground controls are
+  unchanged — the reversal applies to flight roll only.
+
 ### Fixed
+- Cancelling a flight now clears the selected destination (`src/main.js`,
+  PR #4 review): `cancelFlight()` resets `flightMode.destination` so the next
+  takeoff can pick a new destination instead of being locked out.
+- The E key no longer opens ground dialogue while flying (`src/main.js`,
+  PR #4 review): E is the throttle-up key in flight; `tryInteract()` is
+  skipped whenever `flightMode.active`, so the co-pilot/fisherman dialogue
+  cannot pop up mid-flight and release pointer lock.
 - The girl pilot no longer has a moustache (`src/girlPilot.js`): the bangs
   strip was positioned at y = 0.04 on the head group, which is mouth height
   (nose y = 0.06, eyes y = 0.14), so the wide brown band across the face
