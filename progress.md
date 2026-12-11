@@ -381,6 +381,16 @@ Build clean (263ms). All List 3 items complete.
   abeam the runway with doorway facing it, all 3 walkers boarded from the
   new doorway, screenshot confirms layout, 0 console errors; build clean.
   Committed.
-- NEXT: item 15 — the plane can fly right through the ocean; it should bounce
-  and become airborne again.
-- Then items 16–22 in order. PR at end of List 4 per QWEN.md.
+- Item 15 DONE (ocean bounce): src/aircraft.js — OCEAN_BOUNCE_Y = 0.9,
+  WATER_HIT_COOLDOWN = 0.6 s, overLand() helper (FLIGHT_ISLANDS vs
+  ISLAND_RADIUS, now exported from src/flightWorld.js). In update(): when
+  y < 0.9, not over land and cooldown expired → clamp y = 0.9, pitch = 0.35
+  (nose up), roll *= 0.3, cooldown = 0.6 s; reset() clears it. New
+  setAircraftState(patch) debug hook in src/main.js. Verified: over ocean
+  (0,0.5,60) pitch −0.5 → +0.35, y clamps ~0.9 then climbs to ~15; over land
+  (0,1.5,0) no bounce (y sinks, pitch stays −0.5); 0 errors; build clean.
+  Gotcha: MCP round-trip latency lets the plane fly ~90 units between
+  evaluate calls — combine setup + sampling in ONE browser_evaluate with
+  setInterval. Committed.
+- NEXT: item 16 — landing lights at night, automatically activated.
+- Then items 17–24 in order. PR at end of List 4 per QWEN.md.

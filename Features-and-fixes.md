@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-15) The plane can fly right through the ocean. It should bounce and become airborne again.
 16) Landing lights should be used at night. Automatically activated.
 17) The paw attack seems to be active in the flight sim. This shouldn't be. Change it to the pilot saluting with a hand movement. Yes, sir!
 18) The plane can fly outside the world by a large distance. When the aircraft reaches a boundary, it should reorient toward the destination boundary.
@@ -40,6 +39,8 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 4]
 
+15) The plane can fly right through the ocean. It should bounce and become airborne again.
+   [DONE — Ocean bounce (src/aircraft.js): dipping below OCEAN_BOUNCE_Y = 0.9 over open water clamps y to the waterline, sets pitch 0.35 (nose up, climb away) and damps roll ×0.3, with a WATER_HIT_COOLDOWN = 0.6 s so one dip cannot bounce twice. An overLand() helper checks FLIGHT_ISLANDS against ISLAND_RADIUS (now exported from src/flightWorld.js) so island terrain — where landings and takeoffs run at low altitude — never triggers the bounce; reset() clears the cooldown. Debug hook setAircraftState() added in src/main.js for testing. Verified: over ocean at (0,0.5,60) pitch flips −0.5 → +0.35, y clamps ~0.9 then climbs to ~15; over land at (0,1.5,0) no bounce, y sinks and pitch stays −0.5; 0 console errors; build clean.]
 1) The games has foxes that ride around in the speed boat, and randomly speed up to the pier, and around the islands in the water in their boats.
    [DONE — src/foxBoats.js: three foxes (red, arctic, silver) in speed boats cruise the sea around Flower Island, randomly burst at full throttle to the pier, then circle the island. Keep-out steering keeps them off the shore and out of the jetty; foxes lean and tails whip while rushing. Shown only in the Blender world.]
 2) The camera must follow the airplane, and the blue line must be in an arc to follow.

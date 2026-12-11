@@ -6,6 +6,7 @@
 // +X is right. The group's origin is at the centre of the fuselage.
 
 import * as THREE from 'three';
+import { FLIGHT_ISLANDS, ISLAND_RADIUS } from './flightWorld.js';
 
 const RED = 0xcc2222;
 const WHITE = 0xf0f0f0;
@@ -140,6 +141,16 @@ const ROLL_RATE = 2.0; // rad/s
 const YAW_RATE = 0.4; // coordinated turn
 const GRAVITY_EFFECT = 0.3; // gentle pull when nose is up
 
+// Ocean bounce (List 4 item 15): the sea plane sits at y = 0 and the gear
+// bottoms out around y = 0.88, so dipping below ~0.9 over water is a hit.
+const OCEAN_BOUNCE_Y = 0.9;
+const WATER_HIT_COOLDOWN = 0.6; // seconds, so one dip cannot bounce twice
+
+/** True when the point is over an island's landmass, not open water. */
+function overLand(p) {
+  return FLIGHT_ISLANDS.some((i) => Math.hypot(p.x - i.x, p.z - i.z) <= ISLAND_RADIUS);
+}
+
 /**
  * Create the aircraft with flight controls. Returns { group, state, ... }.
  * state: { airborne, throttle, pitch, roll, yaw, speed, position, destination }
@@ -161,6 +172,7 @@ export function createAircraft() {
     passengersBoarded: false,
     landed: false,
     autoland: null, // { runwayY } while the auto-landing glide runs
+    waterHitCooldown: 0, // List 4 item 15: seconds until the next ocean bounce
   };
 
   // Blue route line (created on demand). It lives in world space (added to
@@ -336,6 +348,17 @@ export function createAircraft() {
       // right bank), so negate both here (List 4 item 9).
       group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
 
+      // List 4 item 15: the ocean is not a fly-through. Dipping into the
+      // sea plane bounces the plane back airborne: nose up, bank damped.
+      if (state.waterHitCooldown > 0) state.waterHitCooldown -= dt;
+      if (state.waterHitCooldown <= 0
+        && group.position.y < OCEAN_BOUNCE_Y && !overLand(group.position)) {
+        group.position.y = OCEAN_BOUNCE_Y;
+        state.pitch = 0.35; // nose up: climb away from the water
+        state.roll *= 0.3; // damp the bank so the climb is clean
+        state.waterHitCooldown = WATER_HIT_COOLDOWN;
+      }
+
       // Check approach range. The altitude cap only filters fly-overs far
       // above the field; a normal arrival from the route arc is well under
       // it, and autoland can now glide down from anywhere inside it.
@@ -360,6 +383,7 @@ export function createAircraft() {
       state.destination = null;
       state.passengersBoarded = false;
       state.autoland = null;
+      state.waterHitCooldown = 0;
       if (position) group.position.copy(position);
       group.rotation.set(0, yaw, 0);
       passengers.visible = false;

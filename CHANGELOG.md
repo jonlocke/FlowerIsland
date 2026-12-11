@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Fixed
+- The aircraft no longer flies straight through the ocean
+  (`src/aircraft.js`): dipping below y = 0.9 over open water bounces the
+  plane back airborne — altitude clamps at the waterline, the nose pitches
+  up to 0.35 rad and the bank is damped to 30%, with a 0.6 s cooldown so one
+  dip cannot bounce twice. An `overLand()` check against the island
+  positions and `ISLAND_RADIUS` (now exported from `src/flightWorld.js`)
+  keeps the bounce out of island terrain, where landing and takeoff happen
+  at low altitude.
 - The aircraft no longer spawns 90° off in the middle of the runway
   (`src/aircraft.js`, `src/main.js`): it now starts at the beginning of the
   runway (west end, one unit inside the edge) with its nose pointing east

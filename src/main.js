@@ -1939,6 +1939,7 @@ window.__game = {
     };
   },
   setAircraftPos: (x, y, z) => { aircraft.group.position.set(x, y, z); },
+  setAircraftState: (patch) => Object.assign(aircraft.state, patch),
   get flightMode() {
     return { ...flightMode };
   },
