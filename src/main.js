@@ -221,8 +221,9 @@ function createAirports() {
       z: island.z,
       runwayY: 3.05, // runway surface is at plateau y + 0.05
       ticketDesk: airport.ticketDesk,
-      ticketDeskX: island.x + 8, // ticket desk world position
-      ticketDeskZ: island.z - 0.3, // offset inside terminal
+      assistant: airport.assistant,
+      ticketDeskX: island.x + 10.4, // counter inside the terminal (local x + 2.4)
+      ticketDeskZ: island.z,
     });
   }
 }
@@ -859,19 +860,23 @@ const CLAN_ASK = [
 function talkName(t) {
   if (t.kind === 'shop') return 'Shopkeeper';
   if (t.kind === 'fish') return 'Old fisherman';
+  if (t.kind === 'ticket') return 'Ticket agent';
   return t.cat.name;
 }
 
+const talkPos = new THREE.Vector3();
 function talkTarget() {
   if (!worldLoaded) return null;
   let best = null;
   const consider = (cat, kind, range = TALK_RANGE) => {
-    const d = Math.hypot(player.x - cat.group.position.x, player.z - cat.group.position.z);
+    cat.group.getWorldPosition(talkPos); // airport NPCs are nested under the airport group
+    const d = Math.hypot(player.x - talkPos.x, player.z - talkPos.z);
     if (cat.group.visible && d < range && (!best || d < best.dist)) best = { cat, kind, dist: d };
   };
   consider(stallCat, 'shop');
   consider(fisherman, 'fish', FISH_TALK_RANGE);
   for (const c of clanCats) consider(c, 'clan');
+  if (activeWorld === 'flight') for (const a of airports) consider({ group: a.assistant }, 'ticket', 2.2);
   return best;
 }
 
@@ -974,6 +979,28 @@ function dialogueOptions() {
         renderDialogue();
       },
     });
+  } else if (talkCat.kind === 'ticket') {
+    opts.push({
+      label: 'Where can I fly?',
+      run: () => {
+        dlgReply = 'Three islands today: Volcanic, Icy and Coastal. Press 1, 2 or 3 to pick one and follow the blue line.';
+        renderDialogue();
+      },
+    });
+    opts.push({
+      label: 'How do I board?',
+      run: () => {
+        dlgReply = 'Stand by the runway and press E to board, F to take off. W/S pitch, A/D roll, Q/E throttle, L to land.';
+        renderDialogue();
+      },
+    });
+    opts.push({
+      label: 'Chat',
+      run: () => {
+        dlgReply = 'The agent taps the timetable. "Head winds over the sea, kit. Fly the arc, not the straight line."';
+        renderDialogue();
+      },
+    });
   } else {
     const i = Math.max(0, clanCats.indexOf(talkCat.cat));
     opts.push({
@@ -1002,7 +1029,9 @@ function renderDialogue() {
     ? 'Fresh flowers, bundles too! What can I do for you?'
     : talkCat.kind === 'fish'
       ? 'The old fisherman does not look up from the water.'
-      : `${talkCat.cat.name} blinks at you, tail curled.`);
+      : talkCat.kind === 'ticket'
+        ? 'The ticket agent looks up from the timetable.'
+        : `${talkCat.cat.name} blinks at you, tail curled.`);
   dlgOptionsEl.innerHTML = '';
   for (const opt of dialogueOptions()) {
     const b = document.createElement('button');
@@ -1018,7 +1047,9 @@ function openDialogue(t) {
   dialogueOpen = true;
   dlgReply = null;
   keys.clear();
-  unlockLore(t.kind === 'shop' ? 'stall' : t.kind === 'fish' ? 'fisher' : 'clan');
+  if (t.kind === 'shop') unlockLore('stall');
+  else if (t.kind === 'fish') unlockLore('fisher');
+  else if (t.kind === 'clan') unlockLore('clan');
   controls.unlock(); // the unlock handler keeps the overlay hidden while talking
   renderDialogue();
   dialogueEl.classList.remove('hidden');
@@ -1988,9 +2019,11 @@ renderer.setAnimationLoop(() => {
   }
   updateHud(dt);
   if (dialogueOpen && talkCat) {
-    // keep the bubble hovering over the talking cat's head
-    const p = talkCat.cat.group.position;
-    dlgAnchor.set(p.x, p.y + 2.1, p.z).project(camera);
+    // keep the bubble hovering over the talking NPC's head (world position:
+    // airport NPCs are nested under the airport group)
+    talkCat.cat.group.getWorldPosition(dlgAnchor);
+    dlgAnchor.y += 2.1;
+    dlgAnchor.project(camera);
     const bx = (dlgAnchor.x * 0.5 + 0.5) * window.innerWidth;
     const by = (-dlgAnchor.y * 0.5 + 0.5) * window.innerHeight;
     const bh = dialogueEl.offsetHeight || 200;

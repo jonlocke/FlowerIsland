@@ -6,6 +6,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Changed
+- Airport terminals are hollow, walkable buildings (`src/aircraft.js`): a
+  7×6 footprint with 0.2-thick walls, a doorway on the west face where the
+  runway butts up, glass window bands on the north and south walls and a
+  roof with an overhang. The floor mesh is named `flight_terminal_floor` so
+  the flight-world ground test counts it, and the walls block movement via
+  the existing collision raycasts, so the character can walk in through the
+  door. The ticket counter and control tower were repositioned around the
+  new footprint.
 - Flight-world islands are bigger (`src/flightWorld.js`): `ISLAND_RADIUS`
   raised from 15 to 24 (plateau radius 14.4, terrain plane 54×54), so each
   volcanic / icy / coastal island reads as a real region from the air. The
@@ -25,6 +33,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   in both views, so no forced switch is needed.
 
 ### Added
+- Ticket-counter assistant NPC at each flight-world airport
+  (`src/aircraft.js`, `src/main.js`): a box-built agent (blue jacket, cap)
+  stands behind the ticket counter inside the terminal. Walk up and press E
+  to open a voice bubble with options for destinations, boarding
+  instructions, chat and bye. `talkTarget()` and the bubble anchor now use
+  world positions, so NPCs nested under an airport group work like the
+  scene-root NPCs.
 - Foxes in speed boats around Flower Island (`src/foxBoats.js`,
   `src/main.js`): three foxes (red, arctic, silver) ride little speed boats
   on the sea — cruising lazily, randomly bursting at full throttle toward

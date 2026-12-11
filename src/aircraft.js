@@ -329,46 +329,86 @@ export function createAircraft() {
 }
 
 /**
- * Create an airport terminal at an island. Returns { group, runwayEnd }.
- * The terminal is a simple box building with a control tower.
+ * Create an airport at an island. Returns
+ * { group, terminal, tower, runwayEnd, ticketDesk, assistant }.
+ *
+ * The terminal is a hollow, walkable building (List 4 item 4): walls with a
+ * doorway on the west face (the runway butts up against it), a floor mesh
+ * named flight_* so groundIn() counts it, glass window bands on the north
+ * and south walls, and a roof. A ticket-counter assistant NPC stands behind
+ * the counter inside. Local origin sits on the plateau surface.
  */
 export function createAirport(name) {
   const group = new THREE.Group();
   group.name = `airport-${name}`;
 
-  // Terminal building
+  const WALL = 0x8b7355;
+  const TRIM = 0x6b5a3a;
+
+  // Terminal building: hollow box, 7 x 6 footprint, walls y 0.2..2.6
   const terminal = new THREE.Group();
-  part(terminal, 0x8b7355, 3, 2, 2, 0, 1, 0); // main building
-  part(terminal, 0x6b5a3a, 3.2, 0.3, 2.2, 0, 2.15, 0); // roof
-  part(terminal, GLASS, 0.8, 0.6, 0.1, 0, 1.2, 1.05, { transparent: true, opacity: 0.6 }); // window
+  const floor = part(terminal, 0xd9cbb2, 7, 0.2, 6, 0, 0.1, 0);
+  floor.name = 'flight_terminal_floor'; // groundIn() counts flight_* as ground
+  // West wall with a 1.2 wide x 1.9 tall doorway (z -0.6..0.6, y 0.2..2.1)
+  part(terminal, WALL, 0.2, 2.4, 2.4, -3.4, 1.4, -1.8);
+  part(terminal, WALL, 0.2, 2.4, 2.4, -3.4, 1.4, 1.8);
+  part(terminal, WALL, 0.2, 0.5, 1.2, -3.4, 2.35, 0); // lintel over the door
+  part(terminal, TRIM, 0.26, 1.9, 0.12, -3.4, 1.15, -0.66); // door posts
+  part(terminal, TRIM, 0.26, 1.9, 0.12, -3.4, 1.15, 0.66);
+  // East wall, solid (the assistant stands against it)
+  part(terminal, WALL, 0.2, 2.4, 6, 3.4, 1.4, 0);
+  // North and south walls with a glass window band
+  for (const zc of [-2.9, 2.9]) {
+    part(terminal, WALL, 2, 2.4, 0.2, -2.5, 1.4, zc);
+    part(terminal, WALL, 2, 2.4, 0.2, 2.5, 1.4, zc);
+    part(terminal, WALL, 3, 0.9, 0.2, 0, 0.65, zc); // sill
+    part(terminal, WALL, 3, 0.5, 0.2, 0, 2.35, zc); // header
+    part(terminal, GLASS, 3, 1, 0.08, 0, 1.6, zc, { transparent: true, opacity: 0.5 });
+  }
+  part(terminal, TRIM, 7.8, 0.25, 6.8, 0, 2.72, 0); // roof with overhang
   group.add(terminal);
 
-  // Control tower
+  // Control tower, clear of the terminal footprint
   const tower = new THREE.Group();
-  tower.position.set(2, 0, 0);
+  tower.position.set(4.6, 0, -4.4);
   part(tower, 0x999999, 0.8, 3, 0.8, 0, 1.5, 0); // shaft
   part(tower, 0x666666, 1.2, 0.8, 1.2, 0, 3.4, 0); // cab
   part(tower, GLASS, 1.0, 0.5, 1.0, 0, 3.6, 0, { transparent: true, opacity: 0.5 }); // glass
   group.add(tower);
 
-  // Windsock
+  // Windsock, beside the runway
   const windsock = new THREE.Group();
-  windsock.position.set(-2, 0, 0);
+  windsock.position.set(-5.2, 0, 3.5);
   part(windsock, 0x888888, 0.1, 2, 0.1, 0, 1, 0); // pole
   part(windsock, 0xff6600, 0.3, 0.3, 0.6, 0.3, 1.8, 0); // sock
   group.add(windsock);
 
-  // Ticket desk inside the terminal (Phase 5: flight instructions)
+  // Ticket counter inside, rotated so it runs north-south and faces the door
   const ticketDesk = new THREE.Group();
-  ticketDesk.position.set(0, 0.5, -0.3); // inside the terminal, near the back wall
+  ticketDesk.position.set(2.4, 0.2, 0);
+  ticketDesk.rotation.y = Math.PI / 2;
   ticketDesk.name = 'ticket-desk';
-  part(ticketDesk, 0x6b4423, 1.2, 0.8, 0.4, 0, 0.4, 0); // counter top
-  part(ticketDesk, 0x4a2f1a, 1.2, 0.1, 0.4, 0, 0, 0); // base
-  part(ticketDesk, 0x888888, 0.6, 0.4, 0.05, 0, 0.9, 0.2); // sign board
+  part(ticketDesk, 0x6b4423, 1.6, 0.9, 0.5, 0, 0.45, 0); // counter body
+  part(ticketDesk, 0x4a2f1a, 1.6, 0.1, 0.5, 0, 0.05, 0); // base
+  part(ticketDesk, 0x888888, 0.7, 0.45, 0.05, 0, 1.15, 0); // sign board
   group.add(ticketDesk);
+
+  // Ticket-counter assistant: box-built NPC, faces the doorway (-X)
+  const assistant = new THREE.Group();
+  assistant.name = 'ticket-assistant';
+  assistant.position.set(3, 0.2, 0);
+  assistant.rotation.y = -Math.PI / 2;
+  part(assistant, 0x2f3540, 0.26, 0.5, 0.22, 0, 0.25, 0); // legs
+  part(assistant, 0x2255aa, 0.42, 0.55, 0.26, 0, 0.78, 0); // jacket
+  part(assistant, 0x2255aa, 0.1, 0.45, 0.12, -0.27, 0.78, 0); // arms
+  part(assistant, 0x2255aa, 0.1, 0.45, 0.12, 0.27, 0.78, 0);
+  part(assistant, 0xf5d0b0, 0.28, 0.28, 0.28, 0, 1.22, 0); // head
+  part(assistant, 0x223355, 0.3, 0.1, 0.3, 0, 1.4, 0); // cap
+  part(assistant, 0x223355, 0.26, 0.04, 0.14, 0, 1.36, 0.19); // cap brim
+  group.add(assistant);
 
   // Runway end marker (where the plane lands)
   const runwayEnd = new THREE.Vector3(0, 3.05, 8); // offset from runway center
 
-  return { group, terminal, tower, runwayEnd, ticketDesk };
+  return { group, terminal, tower, runwayEnd, ticketDesk, assistant };
 }

@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-4) The character must be able to go inside the airport, so it must be bigger, and talk to the ticket counter assistant.
 5) Reverse the look-down mouse motion when in third person on the cat.
 6) The main character is FireStar. Make sure that the name is consistent in the instructions and lore.
 7) The hut needs actual windows, not just holes.
@@ -54,6 +53,8 @@ Done:-
    [DONE — Chase camera in flight mode: lerps behind the aircraft heading at distance 9 (src/main.js). The route line is now a 33-point parabolic arc in world space, parented to the flight world (not the rotating airframe) and re-shaped every frame from the aircraft toward the destination; arc bow grows with leg length (src/aircraft.js). aircraft.reset() now zeroes the heading so each flight starts down the runway.]
 3) All the islands must increase in size.
    [DONE — Flight-world islands enlarged: ISLAND_RADIUS 15 → 24 in src/flightWorld.js (plateau radius now 14.4, terrain 54×54). Runway, airports, return monolith and theme props all still sit inside the plateau; ocean, island spacing and Flower Island unchanged.]
+4) The character must be able to go inside the airport, so it must be bigger, and talk to the ticket counter assistant.
+   [DONE — Airport terminal rebuilt as a hollow walkable building (src/aircraft.js): 7×6 footprint, 0.2-thick walls, west-face doorway where the runway butts up, glass window bands on the north/south walls, roof with overhang; floor named flight_terminal_floor so groundIn() counts it and the walls block via the existing collision raycasts. Ticket-counter assistant NPC (blue jacket, cap) stands inside behind the counter; E opens a voice bubble with destinations / how to board / chat / bye. talkTarget() and the bubble anchor now use getWorldPosition() so NPCs nested under the airport group work.]
 
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 

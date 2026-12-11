@@ -25,8 +25,18 @@ Implementing List 4 from Features-and-fixes.md, in list order:
    monolith (−7) and props (±5–6) all still inside the plateau; ocean 400² and
    island spacing 80 unchanged. Verified: terrain width 54 in browser, player
    on plateau y=3, screenshot shows big volcanic island, 0 errors. Committed.
-4) NEXT — Airport bigger so character can go inside; ticket counter assistant
-   NPC with voice-bubble dialogue (reuse openDialogue/talkTarget system).
+4) DONE — Airport terminal is now a hollow walkable building
+   (src/aircraft.js createAirport(): 7×6 footprint, walls + west doorway,
+   glass window bands, roof; floor named flight_terminal_floor so groundIn()
+   counts it; walls block via existing collision raycasts). Ticket-counter
+   assistant NPC inside (blue jacket, cap, faces the door); E opens voice
+   bubble (destinations / boarding / chat / bye). talkTarget() + bubble
+   anchor now use getWorldPosition() (airport NPCs are nested under the
+   airport group, local position != world position). Verified: walked in
+   through the door, stood on the floor at y=3.2, talk() shows "Ticket agent"
+   dialogue with correct options; bubble anchors over the NPC's head; 0
+   console errors; build clean. Committed.
+5) NEXT — Reverse the look-down mouse motion when in third person on the cat.
 
 Workflow: one item at a time — code, build, Playwright check, commit.
 
@@ -273,9 +283,7 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 4: bigger airport terminal so the character can walk inside;
-  ticket-counter assistant NPC with voice-bubble dialogue (reuse the
-  openDialogue/talkTarget bubble system from main.js). createAirport() lives
-  in src/aircraft.js; terminals placed at (island.x+8, 3, island.z).
-- Then items 5–21 in order. PR for List 3 still pending at end of list;
+- List 4 item 5: reverse the look-down mouse motion when in third person on
+  the cat (mouse Y is inverted in the third-person orbit).
+- Then items 6–21 in order. PR for List 3 still pending at end of list;
   confirm with user.
