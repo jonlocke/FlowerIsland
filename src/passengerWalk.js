@@ -1,7 +1,9 @@
-// Walking passengers (List 4 item 12): when the player boards at an airport,
-// three box-built figures walk out of the terminal doorway and across the
-// island to the parked aircraft; each arrival reveals one seated passenger
-// in the fuselage. World-space actors updated per frame from main.js.
+// Walking passengers (List 4 items 12 + 23): when the player boards at an
+// airport, three box-built figures walk out of the terminal doorway and
+// across the island to the parked aircraft; each arrival reveals one seated
+// passenger in the fuselage. After landing at a destination the same three
+// figures walk back from the plane into the terminal doorway. World-space
+// actors updated per frame from main.js.
 
 import * as THREE from 'three';
 
@@ -76,13 +78,26 @@ export function createPassengerWalkers(parent) {
     ];
   }
 
-  /** Send the walkers from the airport door to the plane; boardCallback(i)
-   *  fires when walker i arrives (used to reveal the seated figures). */
-  function start(airport, boardCallback) {
-    onBoard = boardCallback;
+  /** Waypoints from the parked aircraft into the terminal doorway (List 4
+   *  item 23): autoland always touches down at the runway centre, so the
+   *  route steps down south of the wing tip, back along the south side,
+   *  across the runway to the apron and into the door — the boarding
+   *  route reversed. The last point is inside the doorway: walkers
+   *  disappear there, as if they went back inside the terminal. */
+  function exitWaypoints(a) {
+    const y = a.runwayY;
+    return [
+      new THREE.Vector3(a.x, y, a.z - 3.1), // step down, south of the wing tip
+      new THREE.Vector3(a.x - 6.2, y, a.z - 2.8), // along the south side
+      new THREE.Vector3(a.x - 1.5, y, a.z + 4.2), // out onto the apron
+      new THREE.Vector3(a.x - 1.5, y + 0.15, a.z + 5.6), // into the doorway
+    ];
+  }
+
+  function launch(path) {
     active = true;
     for (const w of walkers) {
-      w.path = waypoints(airport);
+      w.path = path;
       w.wp = 0;
       w.delay = w.i * STAGGER;
       w.phase = 0;
@@ -95,6 +110,20 @@ export function createPassengerWalkers(parent) {
       w.yaw = Math.atan2(dx, dz);
       w.legL.rotation.x = w.legR.rotation.x = w.armL.rotation.x = w.armR.rotation.x = 0;
     }
+  }
+
+  /** Send the walkers from the airport door to the plane; boardCallback(i)
+   *  fires when walker i arrives (used to reveal the seated figures). */
+  function start(airport, boardCallback) {
+    onBoard = boardCallback;
+    launch(waypoints(airport));
+  }
+
+  /** Send the walkers from the landed plane into the terminal doorway
+   *  (List 4 item 23); each walker hides on arrival, as if it went inside. */
+  function startExit(airport) {
+    onBoard = null;
+    launch(exitWaypoints(airport));
   }
 
   function update(dt) {
@@ -120,7 +149,7 @@ export function createPassengerWalkers(parent) {
         if (w.wp >= w.path.length) {
           w.boarded = true;
           g.visible = false;
-          onBoard(w.i);
+          if (onBoard) onBoard(w.i);
           continue;
         }
       } else {
@@ -164,5 +193,5 @@ export function createPassengerWalkers(parent) {
     }));
   }
 
-  return { get active() { return active; }, start, update, cancel, debug };
+  return { get active() { return active; }, start, startExit, update, cancel, debug };
 }

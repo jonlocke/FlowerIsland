@@ -48,6 +48,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   the runway.
 
 ### Added
+- Passengers now exit the aircraft at the destination and walk back into the
+  terminal (`src/passengerWalk.js`, `src/main.js`): after a successful
+  landing the three delivered passengers leave the plane and walk along the
+  reversed boarding route — down past the wing tip, along the south side of
+  the fuselage, across the apron — and disappear into the terminal doorway
+  as if they went back inside.
 - Waiting passengers inside each airport terminal (`src/aircraft.js`,
   `src/main.js`): a wooden bench along the north wall of the terminal holds
   three seated box-figure passengers (same coat colours as the walking

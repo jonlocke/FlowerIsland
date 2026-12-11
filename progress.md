@@ -461,4 +461,15 @@ Build clean (263ms). All List 3 items complete.
   airports waiting=true at start; board hides current airport's crowd;
   unboard/cancel re-show; takeoff keeps hidden; interior screenshot shows 3
   seated figures on the bench; 0 console errors; build clean. Committed.
-- NEXT after 22: items 23–24, then PR at end of List 4 per QWEN.md.
+- Item 23 DONE (passengers exit at destination): src/passengerWalk.js adds
+  exitWaypoints(a) — the boarding route reversed (step down south of the wing
+  tip → along the south side → across the apron → into the terminal doorway,
+  last point inside the door) — and startExit(airport), which launches it with
+  onBoard = null so each walker just hides on arrival. Extracted launch(path)
+  from start() for reuse; the onBoard(w.i) call is guarded. src/main.js
+  finishLanding() calls walkers.startExit(dest) after disembarkPassengers().
+  Verified: board → takeoff → fly → autoland → all 3 walkers walk the exit
+  path and reach the doorway (−1.5, 3.2, 5.6) with visible=false,
+  boarded=true; 0 console errors; build clean.
+- NEXT after 23: item 24 (girl character, no moustache), then PR at end of
+  List 4 per QWEN.md.

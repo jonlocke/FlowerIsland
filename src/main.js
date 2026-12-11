@@ -396,7 +396,10 @@ function finishLanding() {
   flightMode.landing = false;
   flightMode.landingHintShown = false;
   aircraft.clearRoute();
+  // List 4 item 23: the delivered passengers leave the aircraft and walk
+  // into the destination terminal instead of staying seated in the fuselage.
   aircraft.disembarkPassengers();
+  walkers.startExit(dest);
   // Award passenger payment (3 passengers x PASSENGER_PAY)
   const payment = 3 * PASSENGER_PAY;
   flowers.inventory.coins += payment;
