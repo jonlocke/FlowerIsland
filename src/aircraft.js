@@ -373,7 +373,8 @@ export function createAircraft() {
  * { group, terminal, tower, runwayEnd, ticketDesk, assistant }.
  *
  * The terminal is a hollow, walkable building (List 4 item 4): walls with a
- * doorway on the west face (the runway butts up against it), a floor mesh
+ * doorway on the west face (main.js rotates the group -90 deg so the doorway
+ * faces the runway, which lies abeam to the south), a floor mesh
  * named flight_* so groundIn() counts it, glass window bands on the north
  * and south walls, and a roof. A ticket-counter assistant NPC stands behind
  * the counter inside. Local origin sits on the plateau surface.

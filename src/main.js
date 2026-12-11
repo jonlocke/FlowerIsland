@@ -216,8 +216,12 @@ function createAirports() {
   airports.length = 0;
   for (const island of FLIGHT_ISLANDS) {
     const airport = createAirport(island.name);
-    // Place terminal beside the runway (offset to the side)
-    airport.group.position.set(island.x + 8, 3, island.z);
+    // Place terminal abeam the runway (List 4 item 14): north side of the
+    // runway centre, rotated -90 deg so the doorway faces the runway. The
+    // spot stays on the plateau and clears the return stone (0,-7), the
+    // volcano (6,6) and the icy/coastal props on every island.
+    airport.group.position.set(island.x - 1.5, 3, island.z + 9);
+    airport.group.rotation.y = -Math.PI / 2;
     worlds.flight.add(airport.group);
     airports.push({
       name: island.name,
@@ -227,8 +231,8 @@ function createAirports() {
       runwayY: 3.05, // runway surface is at plateau y + 0.05
       ticketDesk: airport.ticketDesk,
       assistant: airport.assistant,
-      ticketDeskX: island.x + 10.4, // counter inside the terminal (local x + 2.4)
-      ticketDeskZ: island.z,
+      ticketDeskX: island.x - 1.5, // counter inside the terminal (local x + 2.4, rotated to world z + 2.4)
+      ticketDeskZ: island.z + 11.4,
     });
   }
 }
@@ -237,7 +241,7 @@ function createAirports() {
 const flightInput = { pitch: 0, roll: 0, throttleDelta: 0 };
 
 /** Runway spawn for a new flight (List 4 item 11): the runway runs along X
- *  across the island centre (x-8..x+8) with the terminal at the east end,
+ *  across the island centre (x-8..x+8) with the terminal abeam to the north,
  *  so the plane starts 1 unit inside the west end with its nose (+Z local)
  *  pointing down the runway toward +X. Spawning mid-runway facing +Z put it
  *  90 degrees off the runway. */

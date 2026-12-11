@@ -61,15 +61,16 @@ export function createPassengerWalkers(parent) {
   let onBoard = null;
 
   /** Waypoints from the terminal doorway to the parked aircraft (world space).
-   *  The terminal door is the west face of the building at airport.x + 4.6;
-   *  the plane parks at airport.x - 7 with its nose east. The route leaves the
-   *  door, swings south of the runway, passes the south wing tip and steps up
-   *  beside the cockpit, clear of the wing. */
+   *  The terminal sits abeam the runway (List 4 item 14): the doorway faces
+   *  south at airport.x - 1.5, airport.z + 5.6; the plane parks at
+   *  airport.x - 7 with its nose east. The route leaves the door, crosses the
+   *  runway, passes the south wing tip and steps up beside the cockpit, clear
+   *  of the wing. */
   function waypoints(a) {
     const y = a.runwayY;
     return [
-      new THREE.Vector3(a.x + 4.6, y + 0.15, a.z), // inside the doorway
-      new THREE.Vector3(a.x + 4.0, y, a.z - 1.0),
+      new THREE.Vector3(a.x - 1.5, y + 0.15, a.z + 5.6), // inside the doorway
+      new THREE.Vector3(a.x - 1.5, y, a.z + 4.2), // out onto the apron
       new THREE.Vector3(a.x - 6.2, y, a.z - 2.8), // south of the wing
       new THREE.Vector3(a.x - 6.2, y, a.z - 0.9), // beside the cockpit
     ];

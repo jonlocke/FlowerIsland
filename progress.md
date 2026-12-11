@@ -204,7 +204,9 @@ landing all functional. 0 console errors.
   (List 4 item 3; plateau covers inner 60% = 14.4). Runway 16 units long.
   Ocean plane 400² at y=0. Return monolith (0,3,-7) on volcanic island.
   Wider fog near:60 far:300.
-- Airports: terminal at (island.x + 8, 3, island.z) for each island.
+- Airports: terminal abeam the runway to the north (island.x − 1.5, 3,
+  island.z + 9), group rotated −π/2 so the doorway faces the runway
+  (List 4 item 14); runway spawn (island.x − 7, 3, island.z).
 - Aircraft: red/white PA-24-style, registration 11P, 3 passengers, prop
   spinner. Arcade controls: no stall, no flip, auto-level.
 - Hut x0=18 z0=12 w=5 d=6 floorY=7. Stall (16,3,25.5). Jetty end (16,3,31).
@@ -367,5 +369,18 @@ Build clean (263ms). All List 3 items complete.
   pilot cap (HAT 0x6b4423 crown, HAT_BAND 0x4a2f17, HAT_PEAK 0x26221e,
   HAT_BADGE 0xd9b64a) as head children. Verified: 4 hat + 7 hair parts,
   screenshot shows cap + long hair, 0 errors. Committed.
-- NEXT: item 14 — the airport building should be abeam the runway.
-- Then items 15–21 in order. PR at end of List 4 per QWEN.md.
+- Item 14 DONE (terminal abeam the runway): airport group moved from the east
+  end (island.x + 8, 3, island.z) to the north side (island.x − 1.5, 3,
+  island.z + 9) with group.rotation.y = −π/2 so the doorway and window band
+  face the runway (src/main.js); ticket desk world position re-anchored;
+  passengerWalk waypoints re-anchored to the new doorway (a.x − 1.5,
+  a.z + 5.6 → out onto the apron → south of the wing → cockpit a.x − 6.2,
+  a.z − 0.9). Gotchas: `__game.groundIn(name, x, z)` takes the WORLD name
+  ('flight'), not a mesh name; teleporting near (0, −7) triggers the return
+  monolith — take verification shots at (−1.5, 3, 2). Verified: terminal
+  abeam the runway with doorway facing it, all 3 walkers boarded from the
+  new doorway, screenshot confirms layout, 0 console errors; build clean.
+  Committed.
+- NEXT: item 15 — the plane can fly right through the ocean; it should bounce
+  and become airborne again.
+- Then items 16–22 in order. PR at end of List 4 per QWEN.md.

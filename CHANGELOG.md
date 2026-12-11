@@ -56,6 +56,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   automatically when FireStar walks up and closes behind her.
 
 ### Changed
+- The airport terminal now stands abeam the runway instead of at its east
+  end (`src/main.js`, `src/passengerWalk.js`, `src/aircraft.js`): the
+  terminal group sits on the north side of the runway and is rotated 90° so
+  the doorway and window band face the runway, with the ticket desk and the
+  walking passengers' path re-anchored to the new doorway. Boarding, takeoff
+  and landing are unchanged.
 - The girl pilot now has long brown hair and a pilot cap
   (`src/girlPilot.js`): a back panel and longer side locks of hair reach her
   shoulders, and a leather-brown cap with a dark band, black peak and gold

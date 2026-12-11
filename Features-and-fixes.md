@@ -13,7 +13,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 - Only stop and request a decision when the ambiguity could cause data loss, break existing gameplay, create a major architectural change, or materially change the intended user experience.
 
 [List 4 ]
-14) The airport building should be abeam the runway.
 15) The plane can fly right through the ocean. It should bounce and become airborne again.
 16) Landing lights should be used at night. Automatically activated.
 17) The paw attack seems to be active in the flight sim. This shouldn't be. Change it to the pilot saluting with a hand movement. Yes, sir!
@@ -21,6 +20,9 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 19) The Night and Day cycle needs to speed up x4.
 20) When in third-person mode, the mouse scroll wheel should zoom in and out.
 21) When the splash screen is up the camera should be rotating. The mouse shouldnt move the camera. The same should apply when the conversation bubbles appear. It should go back to normal when bye is pressed.
+22) The Airport buildings should have passengers in them sat on the seats, waiting to board.
+23) The passengers should also exit when they reach their destination.
+24) The charachter is a girl and shouldnt have a moustache.
 
 
 [List 3 WORK-125]
@@ -64,6 +66,8 @@ Done:-
    [DONE — New `src/passengerWalk.js`: three box-built passengers (blue / brown / green coats) leave the terminal's west doorway and walk to the parked aircraft along a 4-waypoint path (door → south of the runway → beside the cockpit), staggered 0.8 s apart at 2.6 u/s with swinging legs and arms. Each arrival reveals one more seated passenger in the fuselage via the `boardPassengers()` callback, so the cabin fills as they board. Taking off before everyone arrives cancels the walk and seats the rest instantly; unboarding, cancelling a flight or switching worlds hides any still-walking passengers. Verified: all 3 walkers reached the plane and boarded, seated-passenger group 3/3 visible, 0 console errors.]
 13) The pilot is a girl with long brown hair and a pilot's hat.
    [DONE — `src/girlPilot.js`: the girl now has long brown hair (a back panel down to the shoulders plus longer side locks) and a leather-brown pilot cap with a dark band, black peak and gold badge, built as head children so they move with her head glances. Verified in browser: cap peak/badge and long hair visible in screenshot, 4 hat + 7 hair parts on the rig, 0 console errors.]
+14) The airport building should be abeam the runway.
+   [DONE — The terminal moved from the east end of the runway to the north side, abeam it: airport group at (island.x−1.5, 3, island.z+9) with rotation.y = −π/2 so the doorway and window band face the runway (src/main.js). Ticket desk world position and the passenger-walker waypoints (src/passengerWalk.js) re-anchored to the new doorway; boarding flow unchanged. Verified in browser: terminal stands abeam the runway with doorway facing it, all 3 walkers navigate from the new doorway to the cockpit, screenshot confirms the layout; 0 console errors.]
 
 [List 3 WORK-125 — Phase 1: Flight world foundation]
 
