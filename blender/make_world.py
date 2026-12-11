@@ -240,6 +240,18 @@ win_z = z0 + d // 2
 for wx, wz in [(x0, win_z), (x0 + w - 1, win_z), (door_x, z0 + d - 1),
                (door_x - 1, z0), (door_x + 1, z0)]:
     voxels.pop((wx, win_y, wz), None)
+# List 4 item 8: front steps - a 2-wide plank landing at floor height, then
+# one step down, then the natural ground takes over. Each row never rises
+# more than one block over the row in front of it.
+top_surface = hut_floor + 2
+for i in range(5):
+    z = z0 - 1 - i
+    ground = (top[door_x][z] if top[door_x][z] is not None else SEA_TOP) + 1
+    surface = max(ground, top_surface - max(0, i - 1))
+    for x in (door_x - 1, door_x):
+        tg = top[x][z] if top[x][z] is not None else SEA_TOP
+        for y in range(tg + 1, surface):
+            voxels[(x, y, z)] = "planks"
 roof_base = y0 + wall_h + 1
 for step in range(3):
     for x in range(x0 - 1 + step, x0 + w - step + 1):

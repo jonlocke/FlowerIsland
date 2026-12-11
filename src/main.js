@@ -2003,6 +2003,7 @@ renderer.setAnimationLoop(() => {
   // To do 11: the hut lantern follows the night factor - on at dusk, off at
   // dawn. Gated to the blender world, where the hut (and lantern) exists.
   house.setLamp(activeWorld === 'blender' ? dayNight.getNight() : 0);
+  if (activeWorld === 'blender' && house.placed) house.updateDoor(dt, player.x, player.z);
   elapsed += dt;
   updateFishing(dt, elapsed);
   updateGateway(dt, elapsed);

@@ -23,6 +23,8 @@ const IRON = 0x3a3d42; // lantern cap + cord, dark iron
 const GLASS = 0x6e5a44; // lantern body, unlit amber glass
 const GLOW = 0xffc27a; // lantern flame, warm emissive
 const LAMP_MAX = 8; // lantern light intensity at full night (To do 11)
+const DOOR_OPEN = 1.85; // front door swing, radians (List 4 item 8)
+const DOOR_REACH = 2.2; // how close the player must be for the door to open
 
 export function createHouse() {
   const group = new THREE.Group();
@@ -33,6 +35,8 @@ export function createHouse() {
   const foodPos = new THREE.Vector3();
   const waterPos = new THREE.Vector3();
   let placed = false;
+  let doorHinge = null; // front door pivot, swings open near the player
+  const doorPos = new THREE.Vector3(); // door centre at floor level, for reach checks
 
   const bodyMat = new THREE.MeshLambertMaterial({ color: BODY });
   const faceMat = new THREE.MeshLambertMaterial({ color: FACE });
@@ -177,6 +181,31 @@ export function createHouse() {
     windowAt(doorX, hut.z0 + hut.d - 0.5, 'z'); // back +z wall
     windowAt(doorX - 1, hut.z0 + 0.5, 'z'); // front -z wall, left of door
     windowAt(doorX + 1, hut.z0 + 0.5, 'z'); // front -z wall, right of door
+
+    // Front door (List 4 item 8): a wood panel filling the 1x2 doorway hole,
+    // hinged on its left edge and swinging outward (-z). It opens by itself
+    // when FireStar walks up and closes behind her. Furniture lives outside
+    // worlds.blender, so like everything here it never blocks the physics.
+    doorPos.set(hut.x0 + Math.floor(hut.w / 2) + 0.5, fy, hut.z0 + 0.5);
+    doorHinge = new THREE.Group();
+    doorHinge.position.set(hut.x0 + Math.floor(hut.w / 2), fy, hut.z0 + 0.5);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.96, 0.1), frameMat);
+    panel.position.set(0.5, 1.0, 0);
+    panel.castShadow = true;
+    panel.receiveShadow = true;
+    doorHinge.add(panel);
+    const knob = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.18), trimMat);
+    knob.position.set(0.86, 1.0, 0);
+    doorHinge.add(knob);
+    group.add(doorHinge);
+  }
+
+  /** Swing the front door toward the player: open within DOOR_REACH, else shut. */
+  function updateDoor(dt, px, pz) {
+    if (!doorHinge) return;
+    const dx = px - doorPos.x, dz = pz - doorPos.z;
+    const target = dx * dx + dz * dz < DOOR_REACH * DOOR_REACH ? DOOR_OPEN : 0;
+    doorHinge.rotation.y += (target - doorHinge.rotation.y) * Math.min(1, dt * 6);
   }
 
   /** Fade the lantern with the night factor n (0 = day, 1 = night). */
@@ -187,6 +216,8 @@ export function createHouse() {
   }
 
   return { group, place, safePos, tablePos, bedPos, foodPos, waterPos, setLamp,
+    updateDoor,
     get lampLight() { return lampLight; },
+    get doorAngle() { return doorHinge ? doorHinge.rotation.y : null; },
     get placed() { return placed; } };
 }

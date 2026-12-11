@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+- The hut has front steps and a front door: a 2-wide plank landing and step
+  now lead up to the doorway from the lawn (world voxels in both
+  `scripts/make_world.mjs` and `blender/make_world.py`, so they are walkable
+  and each row rises at most one block), and a hinged wood door panel with a
+  brass knob fills the doorway hole (`src/house.js`). The door swings open
+  automatically when FireStar walks up and closes behind her.
+
 ### Changed
 - The hut has real windows (`src/house.js`): glazed panes with wood frames,
   sills and cross muntin bars now fill the five window holes in the hut walls

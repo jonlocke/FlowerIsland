@@ -52,7 +52,18 @@ Implementing List 4 from Features-and-fixes.md, in list order:
    wall), at wy = floorY + 1.5. Furniture group sits outside worlds.blender
    so physics raycasts never see the glass. Verified: front + side windows
    visible in browser, 0 errors. Committed.
-8) NEXT — The hut needs stairs to get in, and a front door.
+8) DONE — Hut stairs + front door: 2-wide plank steps are world voxels in
+   both generators (scripts/make_world.mjs + blender/make_world.py, world.glb
+   regenerated via npm run world): landing rows z=10..11 at floor height
+   (surface y=7), step row z=9 at y=6, then natural ground — each row rises at
+   most 1 block so STEP_HEIGHT=1.05 climbs them. Door is a visual hinged
+   panel in src/house.js (outside worlds.blender so physics raycasts never
+   hit it): hinge at (doorX, floorY, z0+0.5), 0.96×1.96 panel + brass knob,
+   swings to DOOR_OPEN=1.85 rad within DOOR_REACH=2.2, lerp dt*6;
+   updateDoor(dt, px, pz) wired into the main.js render loop (blender world,
+   house.placed). Verified: teleport settles y=6 on step row, y=7 on porch
+   and in doorway; doorAngle 0 → 1.85 near door, → 0 when away; screenshot
+   shows open door + steps; 0 console errors; build clean. Committed.
 
 Workflow: one item at a time — code, build, Playwright check, commit.
 
@@ -299,8 +310,5 @@ Build clean (263ms). All List 3 items complete.
 
 ## Next steps
 
-- List 4 item 8: stairs to get in + front door for the hut. The door hole is
-  on the -z wall at doorX=20 and floorY=7, so the entry is elevated — stairs
-  must reach the hut floor. Door + steps live in src/house.js (runtime
-  furniture) like the other hut props.
-- Then items 9–21 in order. PR at end of List 4 per QWEN.md.
+- List 4 item 9: flight pitch/roll reversed + autoland near the airport not
+  working. Then items 10–21 in order. PR at end of List 4 per QWEN.md.

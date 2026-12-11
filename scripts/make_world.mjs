@@ -190,6 +190,20 @@ for (const [x, z] of [[8, 9], [11, 22], [24, 22], [6, 17]]) tree(x, z);
     [x0, winZ], [x0 + w - 1, winZ], [doorX, z0 + d - 1],
     [doorX - 1, z0], [doorX + 1, z0],
   ]) voxels.delete(key(wx, winY, wz));
+  // List 4 item 8: front steps - a 2-wide plank landing at floor height,
+  // then one step down, then the natural ground takes over. Each row never
+  // rises more than one block over the row in front of it, so the step-up
+  // walk (STEP_HEIGHT) climbs it without jumping.
+  const topSurface = hutFloor + 2;
+  for (let i = 0; i <= 4; i++) {
+    const z = z0 - 1 - i;
+    const ground = (top[doorX][z] ?? SEA_TOP) + 1;
+    const surface = Math.max(ground, topSurface - Math.max(0, i - 1));
+    for (const x of [doorX - 1, doorX]) {
+      const tg = top[x][z] ?? SEA_TOP;
+      for (let y = tg + 1; y < surface; y++) set(x, y, z, 'planks');
+    }
+  }
   // stepped roof
   const roofBase = y0 + wallH + 1;
   for (let step = 0; step < 3; step++) {
