@@ -14,9 +14,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 
 [List 5 WORK-129]
 
-27) Give Vader a destination. If he disembarks at the wrong airport, he gets upset and summons the Death Star.
-   [Keep Vader available for another trip after a correct delivery. Allow a wrong-airport landing through ordinary flight controls. Start the encounter after he exits the plane. Save the story state separately from passenger payouts. Verify both destination outcomes and prevent duplicate story triggers.]
-
 28) Play a cutscene showing the Death Star appear in the sky. FireStar says, "Don't worry, Dad. I've got this," and jumps into the plane.
    [Suspend flight input during the cutscene and hand control back to the player at the start of the encounter. Verify the dialogue, boarding and control handoff.]
 
@@ -40,6 +37,9 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 
 Done:-
 [List 5]
+
+27) Give Vader a destination. If he disembarks at the wrong airport, he gets upset and summons the Death Star.
+   [DONE — Shipped as a one-time bonus quest on top of item 26 (user's choice): Vader's wanted destination is the North Pole (the icy island). The first landing there with all 4 aboard pays the normal 400 plus a one-time 500-credit bonus and sets a persisted story flag ('voxel-vader-delivered' in localStorage), stored separately from passenger payouts; later 4-aboard icy arrivals pay only the 400. Boarding and the 3-delivery unlock message say he wants the North Pole; landing there reports the bonus. The wrong-airport upset / Death Star summoning stays for items 28-29. __game gains vaderDelivered / setVaderDelivered test hooks. Verified: volcanic→coastal with 4 aboard pays 400, no bonus; coastal→icy pays 900 and sets the flag; icy→volcanic and a second volcanic→icy pay 400 only; flag survives reload; 0 console errors; build clean.]
 
 26) A & D should have only been reversed when flying so that roll right turns right. Unlock Darth Vader as an airport passenger after the player completes their third successful passenger flight.
    [DONE — A/D reversal was already flight-only from item 25(a). Vader unlock: delivery count persists in localStorage ('voxel-deliveries') and increments only in finishLanding(), so cancelled flights never count. After 3 deliveries Darth Vader joins the existing waiting/boarding/disembarking flow: a fourth 'waiting-vader' bench figure per airport (hidden while he walks to the plane, re-shown on unboard/cancel), a fourth walker in src/passengerWalk.js (black suit, helmet, faceplate, cape) gated by activeCount, and a fourth fuselage seat in src/aircraft.js. Delivered flights pay passengersAboard × 100 = 400 credits. Verified: pre-unlock no Vader anywhere and 3 aboard; cancel doesn't count; 3rd delivery unlocks and bench figures appear; post-unlock flight boards 4 walkers, pays 400 and Vader disembarks with the others; 0 console errors; build clean.]

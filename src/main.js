@@ -259,6 +259,18 @@ function refreshVaderWaiting() {
   for (const a of airports) a.waitingVader.visible = vaderUnlocked();
 }
 
+// List 5 item 27: Vader's wanted destination is the North Pole (the icy
+// island). Delivering him there once pays a bonus and sets a persisted
+// story flag that items 28-29 (dialogue at the pole, then flying him back)
+// build on.
+const VADER_DELIVERED_KEY = 'voxel-vader-delivered';
+const VADER_BONUS = 500;
+let vaderDelivered = false;
+try { vaderDelivered = localStorage.getItem(VADER_DELIVERED_KEY) === '1'; } catch { /* ignore */ }
+function saveVaderDelivered() {
+  try { localStorage.setItem(VADER_DELIVERED_KEY, '1'); } catch { /* ignore */ }
+}
+
 // Flight controls (Phase 3): arcade-style, keyboard-driven
 const flightInput = { pitch: 0, roll: 0, throttleDelta: 0 };
 
@@ -381,7 +393,7 @@ function boardAircraft() {
   // frames the cockpit; movement is frozen while boarding (render loop).
   player.set(airport.x + RUNWAY_SPAWN_OFFSET + 3.5, airport.runwayY, airport.z);
   showMessage(`Boarding at ${airport.name} airport - passengers walking to the plane`
-    + (flightMode.passengersAboard === 4 ? ' - Darth Vader is aboard too.' : ''));
+    + (flightMode.passengersAboard === 4 ? ' - Darth Vader is aboard too; he wants the North Pole.' : ''));
 }
 
 /** Take off from the current airport. */
@@ -435,6 +447,16 @@ function finishLanding() {
   const payment = flightMode.passengersAboard * PASSENGER_PAY;
   flowers.inventory.coins += payment;
   lifetimeEarned += payment;
+  // List 5 item 27: one-time bonus for delivering Vader to his wanted
+  // destination, the North Pole (the icy island).
+  let vaderBonus = 0;
+  if (dest.name === 'icy' && flightMode.passengersAboard === 4 && !vaderDelivered) {
+    vaderDelivered = true;
+    saveVaderDelivered();
+    vaderBonus = VADER_BONUS;
+    flowers.inventory.coins += vaderBonus;
+    lifetimeEarned += vaderBonus;
+  }
   checkGoal();
   // Position player at the airport
   player.set(dest.x, dest.runwayY, dest.z);
@@ -443,7 +465,8 @@ function finishLanding() {
   flightMode.currentAirport = dest;
   flightMode.destination = null;
   showMessage(`Landed at ${dest.name} airport - passengers paid ${payment} credits!`
-    + (deliveries === 3 ? ' Darth Vader is now waiting at the airports.' : ''));
+    + (deliveries === 3 ? ' Darth Vader is now waiting at the airports - he wants the North Pole.' : '')
+    + (vaderBonus ? ` Vader reached the North Pole! Bonus +${vaderBonus} credits, permanently unlocked.` : ''));
 }
 
 /** Cancel the flight and return to the ground. */
@@ -2042,6 +2065,15 @@ window.__game = {
   get deliveries() { return deliveries; },
   vaderUnlocked,
   setDeliveries: (n) => { deliveries = Math.max(0, Math.trunc(n) || 0); saveDeliveries(); refreshVaderWaiting(); },
+  // List 5 item 27 test hooks: the one-time North Pole delivery flag.
+  get vaderDelivered() { return vaderDelivered; },
+  setVaderDelivered: (v) => {
+    vaderDelivered = !!v;
+    try {
+      if (vaderDelivered) saveVaderDelivered();
+      else localStorage.removeItem(VADER_DELIVERED_KEY);
+    } catch { /* ignore */ }
+  },
   boardAircraft,
   unboardAircraft,
   walkers: () => walkers.debug(),

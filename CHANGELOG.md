@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Darth Vader's North Pole bonus quest (`src/main.js`): the first landing at
+  the icy (North Pole) island with all four aboard pays the normal
+  passengersAboard × 100 plus a one-time 500-credit bonus, sets a persisted
+  story flag (`voxel-vader-delivered` in localStorage, stored separately from
+  passenger payouts), and the boarding/unlock messages now say he wants the
+  North Pole. Later 4-aboard icy arrivals pay only the normal fare. Adds
+  `__game.vaderDelivered` / `__game.setVaderDelivered` debug hooks.
 - Darth Vader is unlocked as a fourth passenger after three successful
   passenger deliveries (`src/aircraft.js`, `src/passengerWalk.js`,
   `src/main.js`): the delivery count persists in localStorage and cancelled

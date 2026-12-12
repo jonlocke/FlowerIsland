@@ -2,6 +2,25 @@
 
 Working log so sessions don't redo work. Keep this detailed and up to date.
 
+## Item 27 — Vader North Pole bonus (branch tess/list5-20261211, 2026-12-12)
+
+DONE and browser-verified. Commit blob built from HEAD (logs/head-main.js) with
+only the 5 item-27 edits, because the working tree also holds another session's
+items 28-33 (headlamp, Death Star, forest outro, opening card, purple flowers,
+audio). Staged via `git hash-object` + `git update-index --cacheinfo`; working
+tree untouched.
+
+- `src/main.js`: VADER_DELIVERED_KEY='voxel-vader-delivered', VADER_BONUS=500,
+  vaderDelivered state + saveVaderDelivered(); finishLanding() awards the bonus
+  once when dest is icy and passengersAboard===4 and !vaderDelivered; boarding
+  and 3-delivery messages say he wants the North Pole; landing message reports
+  the bonus; debug hooks vaderDelivered / setVaderDelivered.
+- Verified in browser: volcanic→coastal 4 aboard = +400 no bonus; coastal→icy
+  = +900 and flag set; icy→volcanic and second volcanic→icy = +400 only;
+  flag persists across reload; 0 console errors; `npm run build` clean.
+- Features-and-fixes.md item 27 moved to Done with a DONE annotation noting
+  the wrong-airport/Death Star part stays for items 28-29.
+
 ## Current goal (session 2026-12-11, List 4)
 
 Branch `main`. List 3 DONE (5 phases, commits up to dad06bb; PR pending at end
