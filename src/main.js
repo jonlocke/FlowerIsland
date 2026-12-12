@@ -37,6 +37,7 @@ import { createPassengerWalkers } from './passengerWalk.js';
 import { createFoxBoats } from './foxBoats.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, musicInfo, munch, glug } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
+import { mountIntro } from './intro/mountIntro.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -948,7 +949,9 @@ let dlgReply = null;
 // steers it; normal control resumes once the splash is dismissed or "Bye"
 // closes the bubble. The overlay is the source of truth for "splash is up"
 // (it only carries the `hidden` class while the game has pointer lock).
-const cameraCinematic = () => !overlay.classList.contains('hidden') || dialogueOpen;
+// List 5 item 25: also true during the opening cutscene (the splash is
+// hidden then, so introActive is the only signal that the camera is not ours).
+const cameraCinematic = () => introActive || !overlay.classList.contains('hidden') || dialogueOpen;
 
 const SHOP_CHATTER = [
   'These blooms were cut at sunrise - smell them!',
@@ -1222,7 +1225,11 @@ function closeJournal() {
 
 const keys = new Set();
 let lastTap = 0; // timestamp of the previous T tap (dev "tt" combo)
+// List 5 item 25: true while the opening cutscene owns the screen — all game
+// input and the gameplay loop are suspended until the handoff runs.
+let introActive = false;
 window.addEventListener('keydown', (e) => {
+  if (introActive) return;
   if (e.code === 'Space') e.preventDefault();
   if (dialogueOpen) {
     if (e.code === 'KeyE' || e.code === 'Escape') closeDialogue();
@@ -2030,6 +2037,11 @@ window.__game = {
   deposit: () => { depositAll(); updateSafePanel(); },
   withdraw: () => { withdrawAll(); updateSafePanel(); },
   closeSafe: () => setSafeOpen(false),
+  // List 5 item 25: intro cutscene state for headless tests. introSeek()
+  // nears the end so the natural-end handoff can be tested in seconds.
+  get intro() { return { active: introActive, done: introDone }; },
+  introSeek: (t) => introPlayer?.seek(t),
+  introSkipClick: () => introSkip.click(),
 };
 
 // To do 1: the game opens in third person. Face the hut first (as first
@@ -2145,6 +2157,7 @@ function updateHud(dt) {
 
 const catDir = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
+  if (introActive) return; // List 5 item 25: gameplay suspended during the cutscene
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   // Boarding freezes the player at the nose (the crew are seated in the
   // cockpit); flying hands the player position to the aircraft below.
@@ -2226,3 +2239,54 @@ renderer.setAnimationLoop(() => {
     frames = 0; fpsTime = 0;
   }
 });
+
+// ------------------------------------------------------- intro cutscene
+// List 5 item 25: the opening cutscene plays once per page session, before
+// the splash. Natural end, Skip Intro and a load failure all route through
+// one handoff that disposes the intro renderer and restores the splash.
+const introHost = document.getElementById('intro-host');
+const introSkip = document.getElementById('intro-skip');
+let introDone = false;
+let introPlayer = null; // test hook: window.__game.introSeek() nears the end
+
+function introHandoff() {
+  introActive = false;
+  introDone = true;
+  introSkip.hidden = true;
+  introHost.hidden = true;
+  overlay.classList.remove('hidden'); // the splash is the normal entry point
+}
+
+async function playOpening() {
+  if (introDone) return;
+  introActive = true;
+  overlay.classList.add('hidden');
+  introHost.hidden = false;
+  introSkip.hidden = false;
+  introSkip.focus();
+  let player = null;
+  let skipRequested = false;
+  const skip = () => { if (player) player.skip(); else skipRequested = true; };
+  introSkip.addEventListener('click', skip);
+  const finish = () => {
+    introSkip.removeEventListener('click', skip);
+    player?.dispose();
+    introPlayer = null;
+    introHandoff();
+  };
+  try {
+    player = await mountIntro(introHost, {
+      islandUrl: import.meta.env.BASE_URL + 'models/world.glb',
+      reduceFlash: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      onFinish: finish,
+    });
+    introPlayer = player;
+  } catch (error) {
+    console.error('Intro unavailable', error);
+    finish();
+    return;
+  }
+  if (skipRequested) { skip(); return; }
+  player.play();
+}
+playOpening();

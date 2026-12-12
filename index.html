@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <div id="overlay">
+    <div id="overlay" class="hidden">
       <div class="panel">
         <svg id="splash-avatar" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-label="a cat sitting on a small island holding a bundle of flowers">
           <rect x="9" y="30" width="14" height="2" fill="#7d7d7d"/>
@@ -146,6 +146,8 @@
     </div>
     <div id="message"></div>
     <div id="hint"></div>
+    <div id="intro-host" hidden></div>
+    <button id="intro-skip" type="button" hidden>Skip Intro</button>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

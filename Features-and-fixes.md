@@ -14,15 +14,6 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 
 [List 5 WORK-129]
 
-25) priority 1: REVERSE a AND d KEYS!  priority 2: Address the PR review items. Play the Three.js intro when the game opens. When the intro finishes, show the existing Flower Island splash screen. The player should start the game from the splash screen as usual.
-
-   [Qwen implementation notes]
-   - Use the updated `flower-island-threejs-intro.zip` at `C:/Users/jonlo/AppData/Local/Temp/flower-island-threejs-intro.zip`. The ZIP contains the 2-minute 40-second cutscene, its shot list and a standalone preview. Copy `src/intro/` into the game and use the existing Three.js dependency, `src/cat.js`, `src/fisherman.js` and `public/models/world.glb`. The ZIP's copies of the cat and fisherman files are for reference. Load the island via `import.meta.env.BASE_URL + 'models/world.glb'` and adapt the README example so the intro runs before the splash.
-   - Keep the Delamere walk with Ava's long brown hair, Dad's grey beard and Baxter the white husky. The crystal flash leads to the beach arrival at 02:25, where Ava is the game?s player cat (FireStar) and Dad is the game's fisherman. Keep the timed subtitles: Ava, ?Dad, where are we?? Dad, ?I don?t know, Ava, but you?re a cat!? Then show the island aerial. Baxter's fate stays open.
-   - Add a viewport-sized intro layer and mount it with `mountIntro()` from `src/intro/mountIntro.js`. On launch, keep the existing `#overlay` splash in `index.html` hidden while the intro loads and plays. Gate gameplay input, camera input and pointer lock in `src/main.js` during the intro. Make Skip Intro keyboard-accessible, and pass the browser's reduced-motion preference to `reduceFlash`.
-   - Route natural completion, Skip Intro and a cutscene load failure through the same handoff. Dispose the cutscene renderer and remove the intro layer and its handlers. Reveal `#overlay` and restore its usual splash behavior, including the camera orbit when available. Leave pointer lock, game audio and the opening challenge to the player's normal splash-screen click. Keep saved progress intact and prevent an intro from replaying when pointer lock is released or the splash returns during the same page session.
-   - Verify in a browser that a fresh launch starts with the intro, that its ending and Skip Intro both reveal the splash, and that a missing intro asset also reaches the splash. Click the splash to confirm that the usual game controls and startup still work. Check the production Vite build and record any assumptions in `progress.md`.
-
 26) A & D should have only been reversed when flying so that roll right turns right. Unlock Darth Vader as an airport passenger after the player completes their third successful passenger flight.
    [Count successful passenger deliveries in the existing landing and payout flow. Save the count. Cancelled or failed flights do not count. Use the existing waiting, boarding and disembarking flow. Verify that Vader is absent before the third completed flight and available afterwards.]
 
@@ -51,6 +42,10 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 
 
 Done:-
+[List 5]
+
+25) priority 1: REVERSE a AND d KEYS!  priority 2: Address the PR review items. Play the Three.js intro when the game opens. When the intro finishes, show the existing Flower Island splash screen. The player should start the game from the splash screen as usual.
+   [DONE — (a) A/D reversal is flight-only per item 26's note: ground turning unchanged, flight roll KeyA → +1 / KeyD → −1 (D turns right); verified in browser. (b) PR review: cancelFlight() clears flightMode.destination; E while flightMode.active skips tryInteract() so throttle-up no longer opens the co-pilot dialogue. (c) Intro: src/intro/{createIntro,mountIntro,timeline}.js from the ZIP; main.js playOpening() mounts mountIntro() with #overlay hidden (index.html starts it class="hidden" so the splash never flashes), Skip Intro button auto-focused and keyboard-accessible (Enter skips), reduceFlash from prefers-reduced-motion; natural end, Skip and load failure all route through finish() → player.dispose() + introHandoff() → splash restored; introDone flag prevents any replay in the page session; introActive gates the keydown handler, the render loop and cameraCinematic() (mouse/wheel); __game test hooks intro/introSeek/introSkipClick. Verified: fresh launch mounts the intro (canvas, captions, focused Skip); synthetic mousemove + KeyW during the intro leave player x/z and orbit yaw byte-identical; Enter on Skip → splash with intro host fully disposed (0 children, 0 canvases); splash click → pointer lock and normal game, no replay; introSeek(158) → natural end → splash; world.glb renamed → "Intro unavailable" catch → splash, asset restored; build clean.]
 [List 4]
 
 24) The charachter is a girl and shouldnt have a moustache.

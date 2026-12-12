@@ -501,3 +501,34 @@ Build clean (263ms). All List 3 items complete.
   #dialogue hidden. Build clean, 0 console errors. CHANGELOG updated.
 - NEXT: item 25(c) intro integration (ZIP in .qwen/tmp/intro-zip), then items
   26-30 (Vader story arc), each verified + committed; PR at end of list.
+- Session 2026-12-12: resuming item 25(c). Uncommitted work found:
+  src/intro/{createIntro,mountIntro,timeline}.js copied from ZIP; +66 lines in
+  index.html / src/main.js / src/style.css. Verify what's done, finish the
+  handoff (end / skip / load failure → splash, no replay per session), gate
+  input during intro, then browser-verify + build + commit.
+- Item 25(c) code complete (this session): prior wiring verified (intro files
+  byte-identical to ZIP; cat.js/fisherman.js userData.parts match createIntro
+  usage; required dialogue lines in timeline.js). Added: #overlay starts
+  class="hidden" (no splash flash before module runs; introHandoff removes
+  it); cameraCinematic() now includes introActive (mousemove/wheel no longer
+  mutate orbit cam during intro); module-level introPlayer + __game hooks
+  `intro` getter {active,done}, introSeek(t), introSkipClick(). Handoff paths:
+  natural end (tick ≥160s) / skip (button or skipRequested pre-mount) /
+  load failure (mountIntro catch) all → finish() → dispose + introHandoff →
+  splash; introDone flag = no replay per session.
+- Item 25(c) browser-verified (2026-12-12): fresh launch mounts intro
+  (canvas + captions + focused Skip Intro, overlay hidden, intro.active).
+  Input gating: synthetic mousemove(400,200)+KeyW during intro left player
+  x/z and camOrbitYaw byte-identical — guards work. (Earlier "gating failed"
+  reading was a test artifact: the intro had already ended naturally before
+  that test ran; the movement was the stuck synthetic KeyW walking behind the
+  splash + normal cinematic idle-orbit drift.) Enter on the focused Skip
+  button skips → done, overlay visible, #intro-host 0 children/0 canvases.
+  Splash click → pointer lock, overlay hidden, game runs, no replay
+  (done stays true). Natural end via introSeek(158) → tick ≥160 → splash +
+  disposal. Load failure: world.glb renamed → console "Intro unavailable" at
+  main.js:2285 catch → splash + disposal; asset restored (468,684 bytes).
+  prefers-reduced-motion wired (matchMedia → reduceFlash caps flash opacity
+  at 0.38 in mountIntro) but not emulated headless — code review only.
+  Build clean (803ms). NEXT: commit, CHANGELOG + Features-and-fixes tick,
+  then items 26-30 (Vader story arc); PR at end of list.

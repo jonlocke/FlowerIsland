@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+- The opening Three.js cutscene now plays before the splash on game launch
+  (`src/intro/`, `src/main.js`, `index.html`): the 160 s Delamere Forest
+  sequence (createIntro + mountIntro + timeline from the integration ZIP)
+  plays in a full-viewport layer while `#overlay` stays hidden, with a
+  keyboard-accessible, auto-focused Skip Intro button and flash intensity
+  capped under `prefers-reduced-motion`. Natural end, Skip Intro and a cut
+  scene load failure all share one handoff that disposes the intro renderer
+  and restores the splash; the intro never replays within a page session, and
+  gameplay, camera and pointer-lock input are gated while it plays.
+
 ### Changed
 - A/D are reversed while flying (`src/main.js`): D now rolls right and the
   coordinated yaw turns right (previously D banked left). Ground controls are

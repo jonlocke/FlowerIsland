@@ -119,3 +119,13 @@ canvas { display: block; }
   background: #fff6e6; color: #5b3a1e; font: inherit; text-align: left; cursor: pointer;
 }
 .dlg-opt:hover { background: #ffe9c2; }
+
+/* List 5 item 25: opening cutscene layer, above the splash overlay (z 10) */
+#intro-host { position: fixed; inset: 0; z-index: 30; background: #10130f; }
+#intro-host[hidden] { display: none; }
+#intro-skip {
+  position: fixed; right: 16px; bottom: 16px; z-index: 31; cursor: pointer;
+  font: 600 14px system-ui, sans-serif; color: #fff; background: #131910cc;
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; padding: 8px 16px;
+}
+#intro-skip[hidden] { display: none; }
