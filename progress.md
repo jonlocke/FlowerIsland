@@ -530,5 +530,7 @@ Build clean (263ms). All List 3 items complete.
   main.js:2285 catch → splash + disposal; asset restored (468,684 bytes).
   prefers-reduced-motion wired (matchMedia → reduceFlash caps flash opacity
   at 0.38 in mountIntro) but not emulated headless — code review only.
-  Build clean (803ms). NEXT: commit, CHANGELOG + Features-and-fixes tick,
-  then items 26-30 (Vader story arc); PR at end of list.
+  Build clean (803ms). DONE + committed 0ace746, branch pushed. Item 25
+  ticked to Done in Features-and-fixes.md, CHANGELOG + progress updated.
+  NEXT: items 26-30 (Vader story arc), each verified + committed;
+  PR at end of list.
