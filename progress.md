@@ -532,5 +532,30 @@ Build clean (263ms). All List 3 items complete.
   at 0.38 in mountIntro) but not emulated headless — code review only.
   Build clean (803ms). DONE + committed 0ace746, branch pushed. Item 25
   ticked to Done in Features-and-fixes.md, CHANGELOG + progress updated.
-  NEXT: items 26-30 (Vader story arc), each verified + committed;
-  PR at end of list.
+- Item 26 code complete (this session): Vader unlock at 3 deliveries.
+  src/aircraft.js: 4th fuselage seat (Vader figure z −1.3, window loop i<4)
+  + `waitingVader` bench-end figure (named 'waiting-vader', visible=false)
+  returned from createAirport. src/passengerWalk.js: walker i=3 is Vader
+  (black suit/helmet/faceplate/cape); `activeCount` gates walkers —
+  start(airport, cb, count) sets it; launch/update iterate
+  walkers.slice(0, activeCount); default 3. src/main.js: DELIVERIES_KEY
+  'voxel-deliveries' in localStorage (lore.js pattern) + deliveries/
+  vaderUnlocked/saveDeliveries/refreshVaderWaiting; boardAircraft passes
+  count + sets flightMode.passengersAboard; takeoff uses
+  flightMode.passengersAboard; finishLanding increments deliveries, saves,
+  refreshes bench, pays passengersAboard × PASSENGER_PAY, unlock message at
+  3; cancelFlight untouched (never counts). Debug hooks: deliveries getter,
+  vaderUnlocked, setDeliveries(n), airports.waitingVader. Bench-Vader hidden
+  in boardAircraft and re-shown in unboardAircraft/cancelFlight (same
+  treatment as the item 22 crowd). Browser-verified 2026-12-12: deliveries=0
+  → walker 3 hidden, 3 aboard, no bench figure anywhere; takeoff+cancel keeps
+  deliveries 0; setDeliveries(2) → fly → land → deliveries 3, unlocked, bench
+  figures on; post-unlock flight: 4 aboard, 4 walkers incl. Vader, bench-Vader
+  hidden at the boarding airport, coins +400, all 4 walkers disembark at the
+  destination. 0 console errors, build clean. Committed.
+  NEXT: items 27-30 (Vader story arc); PR at end of list.
+  Test note: landing is NOT automatic — entering the gate only shows the
+  "Press L" hint; headless tests must call __game.landAircraft() after
+  setAircraftPos(dest+5, runwayY+3, dest+5) (gate = dist<20 from
+  state.destination, y<40). Also: the game boots in the village world —
+  __game.travelGateway('flight') first, airports is empty otherwise.

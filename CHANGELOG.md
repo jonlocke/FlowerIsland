@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Darth Vader is unlocked as a fourth passenger after three successful
+  passenger deliveries (`src/aircraft.js`, `src/passengerWalk.js`,
+  `src/main.js`): the delivery count persists in localStorage and cancelled
+  flights never count. Once unlocked he joins the existing waiting, boarding
+  and disembarking flow — a fourth figure on each airport bench, a fourth
+  walker to the plane and a fourth seat in the fuselage — and each delivered
+  flight pays 400 credits instead of 300.
 - The opening Three.js cutscene now plays before the splash on game launch
   (`src/intro/`, `src/main.js`, `index.html`): the 160 s Delamere Forest
   sequence (createIntro + mountIntro + timeline from the integration ZIP)

@@ -3,7 +3,8 @@
 // across the island to the parked aircraft; each arrival reveals one seated
 // passenger in the fuselage. After landing at a destination the same three
 // figures walk back from the plane into the terminal doorway. World-space
-// actors updated per frame from main.js.
+// actors updated per frame from main.js. After three successful deliveries
+// (List 5 item 26) Darth Vader joins as the fourth walker.
 
 import * as THREE from 'three';
 
@@ -36,10 +37,19 @@ function makeWalker(i, parent) {
   const group = new THREE.Group();
   group.name = `walking-passenger-${i}`;
   group.visible = false;
-  const coat = COATS[i];
+  // List 5 item 26: walker 3 is Darth Vader - black suit, helmet with a grey
+  // faceplate and a cape; he walks last and only joins when unlocked.
+  const vader = i === 3;
+  const coat = vader ? 0x111111 : COATS[i];
   part(group, coat, 0.3, 0.45, 0.24, 0, 0.68, 0); // torso
-  part(group, SKIN, 0.24, 0.24, 0.24, 0, 1.05, 0); // head
-  part(group, HAIR[i], 0.26, 0.08, 0.26, 0, 1.19, 0); // hair
+  part(group, vader ? 0x0a0a0a : SKIN, 0.24, 0.24, 0.24, 0, 1.05, 0); // head / helmet
+  if (vader) {
+    part(group, 0x0a0a0a, 0.26, 0.1, 0.26, 0, 1.19, 0); // helmet crown
+    part(group, 0x666666, 0.14, 0.14, 0.05, 0, 1.03, 0.14); // faceplate
+    part(group, 0x1a1a1a, 0.32, 0.5, 0.04, 0, 0.62, -0.15); // cape
+  } else {
+    part(group, HAIR[i], 0.26, 0.08, 0.26, 0, 1.19, 0); // hair
+  }
   const legL = new THREE.Group();
   legL.position.set(-0.09, 0.45, 0);
   part(legL, PANTS, 0.1, 0.42, 0.12, 0, -0.21, 0);
@@ -58,9 +68,13 @@ function makeWalker(i, parent) {
 }
 
 export function createPassengerWalkers(parent) {
-  const walkers = [0, 1, 2].map((i) => makeWalker(i, parent));
+  const walkers = [0, 1, 2, 3].map((i) => makeWalker(i, parent));
   let active = false;
   let onBoard = null;
+  // List 5 item 26: how many walkers take part in the current walk. The
+  // fourth (Darth Vader) only joins once he is unlocked; start() sets it per
+  // flight so the exit walk matches the boarding walk.
+  let activeCount = 3;
 
   /** Waypoints from the terminal doorway to the parked aircraft (world space).
    *  The terminal sits abeam the runway (List 4 item 14): the doorway faces
@@ -96,7 +110,7 @@ export function createPassengerWalkers(parent) {
 
   function launch(path) {
     active = true;
-    for (const w of walkers) {
+    for (const w of walkers.slice(0, activeCount)) {
       w.path = path;
       w.wp = 0;
       w.delay = w.i * STAGGER;
@@ -113,9 +127,11 @@ export function createPassengerWalkers(parent) {
   }
 
   /** Send the walkers from the airport door to the plane; boardCallback(i)
-   *  fires when walker i arrives (used to reveal the seated figures). */
-  function start(airport, boardCallback) {
+   *  fires when walker i arrives (used to reveal the seated figures).
+   *  `count` is how many take part (4 once Darth Vader is unlocked). */
+  function start(airport, boardCallback, count = 3) {
     onBoard = boardCallback;
+    activeCount = count;
     launch(waypoints(airport));
   }
 
@@ -129,7 +145,7 @@ export function createPassengerWalkers(parent) {
   function update(dt) {
     if (!active) return;
     let allDone = true;
-    for (const w of walkers) {
+    for (const w of walkers.slice(0, activeCount)) {
       if (w.boarded) continue;
       allDone = false;
       if (w.delay > 0) {

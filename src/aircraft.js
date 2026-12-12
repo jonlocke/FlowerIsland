@@ -113,12 +113,22 @@ function buildAircraft() {
     part(pax, 0xf5d0b0, 0.15, 0.15, 0.15, 0, 0.2, 0); // head
     passengers.add(pax);
   }
+  // List 5 item 26: fourth seat - Darth Vader, revealed only when
+  // boardPassengers(4) is called (i.e. once he is unlocked).
+  const vader = new THREE.Group();
+  vader.name = 'passenger-vader';
+  vader.position.set(0, 0.15, 0.2 - 3 * 0.5);
+  part(vader, 0x111111, 0.2, 0.25, 0.15, 0, 0, 0); // suit
+  part(vader, 0x0a0a0a, 0.17, 0.17, 0.17, 0, 0.21, 0); // helmet
+  part(vader, 0x666666, 0.1, 0.1, 0.04, 0, 0.19, 0.1); // faceplate
+  part(vader, 0x1a1a1a, 0.22, 0.28, 0.03, 0, -0.02, -0.09); // cape
+  passengers.add(vader);
   passengers.visible = false; // hidden until passengers board
   group.add(passengers);
 
   // Windows: small glass rectangles along the fuselage
   const windows = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     part(windows, GLASS, 0.02, 0.15, 0.2, 0.41, 0.1, 0.2 - i * 0.5, { transparent: true, opacity: 0.5 });
     part(windows, GLASS, 0.02, 0.15, 0.2, -0.41, 0.1, 0.2 - i * 0.5, { transparent: true, opacity: 0.5 });
   }
@@ -449,6 +459,8 @@ export function createAircraft() {
  * { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting }.
  * `waiting` is the group of three seated passengers on the bench (List 4
  * item 22); toggle its visibility when boarding starts / is cancelled.
+ * `waitingVader` is Darth Vader standing at the bench end (List 5 item 26),
+ * hidden until the third successful delivery unlocks him.
  *
  * The terminal is a hollow, walkable building (List 4 item 4): walls with a
  * doorway on the west face (main.js rotates the group -90 deg so the doorway
@@ -556,8 +568,27 @@ export function createAirport(name) {
   }
   group.add(waiting);
 
+  // List 5 item 26: Darth Vader stands at the end of the bench once unlocked
+  // (three successful deliveries). main.js toggles `waitingVader`; it stays
+  // hidden until then so he is absent before the third completed flight.
+  const waitingVader = new THREE.Group();
+  waitingVader.name = 'waiting-vader';
+  waitingVader.visible = false;
+  {
+    const x = 1.9;
+    part(waitingVader, 0x111111, 0.3, 0.5, 0.24, x, 1.05, -2.42); // torso
+    part(waitingVader, 0x0a0a0a, 0.28, 0.28, 0.28, x, 1.46, -2.42); // helmet
+    part(waitingVader, 0x666666, 0.14, 0.14, 0.05, x, 1.44, -2.3); // faceplate, facing the room
+    part(waitingVader, 0x111111, 0.1, 0.45, 0.12, x - 0.08, 0.45, -2.42); // legs
+    part(waitingVader, 0x111111, 0.1, 0.45, 0.12, x + 0.08, 0.45, -2.42);
+    part(waitingVader, 0x111111, 0.08, 0.4, 0.1, x - 0.21, 1.0, -2.42); // arms
+    part(waitingVader, 0x111111, 0.08, 0.4, 0.1, x + 0.21, 1.0, -2.42);
+    part(waitingVader, 0x1a1a1a, 0.34, 0.62, 0.04, x, 1.0, -2.58); // cape
+  }
+  group.add(waitingVader);
+
   // Runway end marker (where the plane lands)
   const runwayEnd = new THREE.Vector3(0, 3.05, 8); // offset from runway center
 
-  return { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting };
+  return { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting, waitingVader };
 }

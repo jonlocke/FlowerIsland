@@ -209,6 +209,7 @@ const flightMode = {
   landing: false, // true while the auto-landing glide runs
   currentAirport: null, // { name, x, z, runwayY }
   destination: null, // { name, x, z, runwayY }
+  passengersAboard: 3, // List 5 item 26: 4 once Darth Vader is unlocked
 };
 
 // Airports: one per island, created when flight world loads
@@ -233,10 +234,29 @@ function createAirports() {
       ticketDesk: airport.ticketDesk,
       assistant: airport.assistant,
       waiting: airport.waiting, // seated waiting passengers (List 4 item 22)
+      waitingVader: airport.waitingVader, // Darth Vader at the bench end (List 5 item 26)
       ticketDeskX: island.x - 1.5, // counter inside the terminal (local x + 2.4, rotated to world z + 2.4)
       ticketDeskZ: island.z + 11.4,
     });
   }
+  refreshVaderWaiting();
+}
+
+// List 5 item 26: successful passenger deliveries, persisted in localStorage
+// (same pattern as the lore journal) so the Darth Vader unlock survives
+// reloads. He joins the waiting crowd, the boarding walk and the payment
+// once the count reaches 3; cancelled and failed flights never count.
+const DELIVERIES_KEY = 'voxel-deliveries';
+let deliveries = 0;
+try {
+  deliveries = parseInt(localStorage.getItem(DELIVERIES_KEY), 10) || 0;
+} catch { /* storage unavailable: unlock resets each session */ }
+const vaderUnlocked = () => deliveries >= 3;
+function saveDeliveries() {
+  try { localStorage.setItem(DELIVERIES_KEY, String(deliveries)); } catch { /* ignore */ }
+}
+function refreshVaderWaiting() {
+  for (const a of airports) a.waitingVader.visible = vaderUnlocked();
 }
 
 // Flight controls (Phase 3): arcade-style, keyboard-driven
@@ -334,6 +354,7 @@ function unboardAircraft() {
   aircraft.disembarkPassengers();
   walkers.cancel();
   flightMode.currentAirport.waiting.visible = true; // bench crowd back on the bench
+  if (vaderUnlocked()) flightMode.currentAirport.waitingVader.visible = true;
   fisherman.group.position.set(player.x + 1.6, player.y, player.z + 1.6);
   showMessage('Left the aircraft');
 }
@@ -350,13 +371,17 @@ function boardAircraft() {
   aircraft.group.visible = true;
   seatCrew();
   // List 4 item 12: the passengers walk out of the terminal to the plane;
-  // each arrival reveals one seated figure in the fuselage.
-  walkers.start(airport, (i) => aircraft.boardPassengers(i + 1));
+  // each arrival reveals one seated figure in the fuselage. List 5 item 26:
+  // once unlocked, Darth Vader walks fourth and takes the fourth seat.
+  flightMode.passengersAboard = vaderUnlocked() ? 4 : 3;
+  walkers.start(airport, (i) => aircraft.boardPassengers(i + 1), flightMode.passengersAboard);
   airport.waiting.visible = false; // the bench crowd is walking to the plane
+  airport.waitingVader.visible = false; // Vader walks too, once unlocked
   // Park the logical player just ahead of the nose so the boarding camera
   // frames the cockpit; movement is frozen while boarding (render loop).
   player.set(airport.x + RUNWAY_SPAWN_OFFSET + 3.5, airport.runwayY, airport.z);
-  showMessage(`Boarding at ${airport.name} airport - passengers walking to the plane`);
+  showMessage(`Boarding at ${airport.name} airport - passengers walking to the plane`
+    + (flightMode.passengersAboard === 4 ? ' - Darth Vader is aboard too.' : ''));
 }
 
 /** Take off from the current airport. */
@@ -365,7 +390,7 @@ function takeoff() {
   flightMode.active = true;
   flightMode.boarding = false;
   walkers.cancel();
-  aircraft.boardPassengers(3); // anyone still walking boards instantly
+  aircraft.boardPassengers(flightMode.passengersAboard); // anyone still walking boards instantly
   aircraft.takeoff();
   showMessage('Takeoff! Use W/S for pitch, A/D for roll, Q/E for throttle');
 }
@@ -401,8 +426,13 @@ function finishLanding() {
   // into the destination terminal instead of staying seated in the fuselage.
   aircraft.disembarkPassengers();
   walkers.startExit(dest);
-  // Award passenger payment (3 passengers x PASSENGER_PAY)
-  const payment = 3 * PASSENGER_PAY;
+  // List 5 item 26: a delivered flight counts towards the Darth Vader
+  // unlock (cancelled flights return via cancelFlight and never get here).
+  deliveries += 1;
+  saveDeliveries();
+  refreshVaderWaiting();
+  // Award passenger payment (each aboard passenger pays PASSENGER_PAY)
+  const payment = flightMode.passengersAboard * PASSENGER_PAY;
   flowers.inventory.coins += payment;
   lifetimeEarned += payment;
   checkGoal();
@@ -412,7 +442,8 @@ function finishLanding() {
   fisherman.group.position.set(dest.x + 1.6, dest.runwayY, dest.z + 1.6);
   flightMode.currentAirport = dest;
   flightMode.destination = null;
-  showMessage(`Landed at ${dest.name} airport - passengers paid ${payment} credits!`);
+  showMessage(`Landed at ${dest.name} airport - passengers paid ${payment} credits!`
+    + (deliveries === 3 ? ' Darth Vader is now waiting at the airports.' : ''));
 }
 
 /** Cancel the flight and return to the ground. */
@@ -426,6 +457,7 @@ function cancelFlight() {
   aircraft.disembarkPassengers();
   walkers.cancel();
   flightMode.currentAirport.waiting.visible = true; // bench crowd back on the bench
+  if (vaderUnlocked()) flightMode.currentAirport.waitingVader.visible = true;
   aircraft.reset(runwaySpawn(flightMode.currentAirport), RUNWAY_SPAWN_YAW);
   aircraft.group.visible = true;
   player.set(flightMode.currentAirport.x + RUNWAY_SPAWN_OFFSET + 3.5, flightMode.currentAirport.runwayY, flightMode.currentAirport.z);
@@ -2004,8 +2036,12 @@ window.__game = {
     return { ...flightMode };
   },
   get airports() {
-    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY, waiting: a.waiting.visible }));
+    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY, waiting: a.waiting.visible, waitingVader: a.waitingVader.visible }));
   },
+  // List 5 item 26 test hooks: read/set the delivery count that unlocks Vader.
+  get deliveries() { return deliveries; },
+  vaderUnlocked,
+  setDeliveries: (n) => { deliveries = Math.max(0, Math.trunc(n) || 0); saveDeliveries(); refreshVaderWaiting(); },
   boardAircraft,
   unboardAircraft,
   walkers: () => walkers.debug(),
