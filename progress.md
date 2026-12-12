@@ -5,8 +5,9 @@ Working log so sessions don't redo work. Keep this detailed and up to date.
 ## List 5 items 28-34 + island defence (Codex batch, closeout 2026-12-12)
 
 Codex implemented items 28-34 plus an unnumbered island defence mini-game in
-the working tree; this session verified, documented and committed them, then
-opened the List 5 PR. All items are DONE in Features-and-fixes.md.
+the working tree; this session verified, documented and committed them
+(ece2949) and opened PR #5 for List 5. All items are DONE in
+Features-and-fixes.md.
 
 - 28 Death Star encounter cutscene (`src/main.js`): wrong-airport delivery
   with Vader aboard queues a 15 s confrontation outside the terminal after
