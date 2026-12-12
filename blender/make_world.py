@@ -43,6 +43,7 @@ import bmesh
 import bpy
 
 SIZE = 32
+SEA_MARGIN = 10
 SEA_TOP = 2
 
 # sRGB hex colours per block type (converted to linear for Blender below)
@@ -178,9 +179,9 @@ def near_sea(x, z):
 shore = find_shore()
 
 
-for x in range(SIZE):
-    for z in range(SIZE):
-        t = top[x][z]
+for x in range(-SEA_MARGIN, SIZE + SEA_MARGIN):
+    for z in range(-SEA_MARGIN, SIZE + SEA_MARGIN):
+        t = top[x][z] if 0 <= x < SIZE and 0 <= z < SIZE else None
         if t is None:
             for y in range(0, SEA_TOP):
                 voxels[(x, y, z)] = "water"

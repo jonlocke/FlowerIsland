@@ -7,13 +7,14 @@
 // Run:  npm run world
 //
 // Output is Y-up (glTF convention), 1 voxel = 1 unit. The island spans
-// x = 0..32, z = 0..32; the sea surface is at y = 2.
+// x = 0..32, z = 0..32; the sea extends 10 blocks beyond it at y = 2.
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SIZE = 32;
+const SEA_MARGIN = 10;
 const SEA_TOP = 2; // water fills y = 0..2, its surface is y = 2
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../public/models/world.glb');
 
@@ -125,9 +126,9 @@ function findShore() {
 const shore = findShore();
 
 // Fill terrain columns + sea.
-for (let x = 0; x < SIZE; x++) {
-  for (let z = 0; z < SIZE; z++) {
-    const t = top[x][z];
+for (let x = -SEA_MARGIN; x < SIZE + SEA_MARGIN; x++) {
+  for (let z = -SEA_MARGIN; z < SIZE + SEA_MARGIN; z++) {
+    const t = top[x]?.[z] ?? null;
     if (t === null) {
       for (let y = 0; y < SEA_TOP; y++) set(x, y, z, 'water');
       set(x, -1, z, 'sand'); // sea bed

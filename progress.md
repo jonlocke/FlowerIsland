@@ -2,13 +2,54 @@
 
 Working log so sessions don't redo work. Keep this detailed and up to date.
 
+## List 5 items 28-34 + island defence (Codex batch, closeout 2026-12-12)
+
+Codex implemented items 28-34 plus an unnumbered island defence mini-game in
+the working tree; this session verified, documented and committed them, then
+opened the List 5 PR. All items are DONE in Features-and-fixes.md.
+
+- 28 Death Star encounter cutscene (`src/main.js`): wrong-airport delivery
+  with Vader aboard queues a 15 s confrontation outside the terminal after
+  passengers disembark; overhead bubbles, Vader voiced via system speech when
+  available; input suspended; flight resumes with Ava and Dad seated.
+  `setDeathStarEncounterActive()` gates the encounter; debug hook exposed.
+- 29 Death Star combat (`src/deathStar.js`, new, 94 lines): voxel sphere +
+  seam + dish + glowing core + burst mesh; 5 hits, 80-unit range, aim dot
+  > 0.94; click/G fires (double pew, combat score); sea hit / timeout / Esc →
+  R retries at the same airport without re-paying the delivery.
+- 30 Forest outro (`playForestOutro()` in `src/main.js`): 19 s scored
+  cutscene, Ava + Dad human with Baxter on the Delamere trail; victory saved
+  on the last shot hit, so skipping still preserves completion.
+- 31 Soundtracks (`src/intro/soundtrack.js`, new): intro + outro share a
+  theme; audio stops on skip / completion / disposal.
+- 32 Purple flower (`src/flowers.js`): sells 8 (double), glows at night,
+  regrows at dawn, counts toward backpack and earnings.
+- 33 Headlamp (`src/main.js`): 80 cr at the stall, H toggles after dark,
+  SpotLight 0xfff2d0 / 33 / 16; ownership in `voxel-headlamp-owned`.
+- 34 Barrel rolls (`src/main.js`): X while airborne in the encounter, one
+  full roll per press.
+- Island defence (`src/islandDefense.js`, new, 281 lines — extra Codex work,
+  not a list item): talk to Bramble; 3 waves vs Briar clan cats (West
+  Meadow / North Trail / Market Path); ally cats Bramble / Storm / Ember;
+  swipe / F pounce, E banner rally; 180 cr reward. HUD element
+  `#island-defense-hud` in index.html.
+- World: sea extended 10 blocks past the island (`SEA_MARGIN` in both
+  generators; world.glb regenerated, 468 KB → 1.04 MB).
+- Verification: `npm run build` clean; browser smoke test at
+  localhost:5173/?debug=1 — title card → Enter → intro → Skip → splash →
+  game, 0 console errors; HUD and "talk to Bramble" prompt visible;
+  `setDeathStarEncounterActive` / `islandDefense` hooks respond.
+- Gotcha: the intro skip only works after the title card starts
+  `playOpening()` — `introActive` is true from module load but the Skip
+  listener attaches inside `playOpening()`.
+
 ## Item 27 — Vader North Pole bonus (branch tess/list5-20261211, 2026-12-12)
 
-DONE and browser-verified. Commit blob built from HEAD (logs/head-main.js) with
-only the 5 item-27 edits, because the working tree also holds another session's
-items 28-33 (headlamp, Death Star, forest outro, opening card, purple flowers,
-audio). Staged via `git hash-object` + `git update-index --cacheinfo`; working
-tree untouched.
+DONE and browser-verified. Committed as c8a688f from a HEAD-based blob built
+with only the 5 item-27 edits (`git hash-object` + `git update-index
+--cacheinfo`), because the working tree also holds another session's items
+28-33 (headlamp, Death Star, forest outro, opening card, purple flowers,
+audio). Working tree untouched by the commit.
 
 - `src/main.js`: VADER_DELIVERED_KEY='voxel-vader-delivered', VADER_BONUS=500,
   vaderDelivered state + saveVaderDelivered(); finishLanding() awards the bonus
@@ -578,3 +619,12 @@ Build clean (263ms). All List 3 items complete.
   setAircraftPos(dest+5, runwayY+3, dest+5) (gate = dist<20 from
   state.destination, y<40). Also: the game boots in the village world —
   __game.travelGateway('flight') first, airports is empty otherwise.
+- WORK-129 items 28-30 and 34: the first wrong-airport delivery with Vader
+  aboard leads to a scripted reveal and boarding shot using the flight-world
+  camera, followed by a playable encounter. The five-hit target is an arcade
+  mechanic with an aim cone and a 90-second retry window. We used the existing
+  plane, crew, passenger walkers and scored forest outro. The normal landing
+  pays first. Retrying never runs the landing or payout again. Completion is
+  stored in localStorage when the target is destroyed. After the outro, the
+  player can continue exploring Flower Island. The scripted arrival leaves
+  no enemy or flight-scene state in the village.

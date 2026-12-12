@@ -1,6 +1,48 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #87b5e0; }
 canvas { display: block; }
 
+#opening-loading {
+  position: fixed; inset: 0; z-index: 32; overflow: hidden;
+  background: linear-gradient(180deg, #70bde5 0%, #d4edf5 46%, #72bed2 47%, #317f9e 100%);
+  text-align: center;
+}
+#opening-loading[hidden] { display: none; }
+.opening-loading canvas.opening-island {
+  position: fixed; inset: 0; z-index: 29;
+}
+#opening-loading.island-ready {
+  background: linear-gradient(180deg, #d6f7ff55, transparent 44%, #11293266);
+}
+.opening-title {
+  position: absolute; top: clamp(18px, 6vh, 72px); inset-inline: 8px;
+  font: 1000 clamp(3rem, min(12vw, 18vh), 9rem)/0.75 Georgia, serif;
+  letter-spacing: -0.065em;
+  color: #e8bf73;
+  -webkit-text-stroke: 1.5px #60421e;
+  text-shadow: 0 -3px #8ca94b, 0 4px #a57439, 0 8px #503616, 0 12px 20px #132f4266;
+}
+.opening-progress {
+  position: absolute; bottom: max(24px, 6vh); inset-inline: 0; margin-inline: auto;
+  width: min(185px, 42vw); padding: 8px 14px; border-radius: 9px;
+  background: #142c2bd9; color: #fff6d9; font: 650 14px system-ui, sans-serif;
+}
+.opening-progress[hidden] { display: none; }
+#opening-continue {
+  cursor: pointer;
+  border: 1px solid #eff0bf;
+  box-shadow: 0 2px 10px #122b39aa;
+}
+#opening-continue:focus-visible { outline: 2px solid #f2d489; outline-offset: 4px; }
+.opening-progress span {
+  display: block; height: 4px; margin-top: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, #bfda77, #f5d382) left / 0% 100% no-repeat #ffffff30;
+}
+.opening-loading .opening-progress span { animation: opening-progress 4s linear forwards; }
+@keyframes opening-progress { to { background-size: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .opening-loading .opening-progress span { animation: none; }
+}
+
 #overlay {
   position: fixed; inset: 0; display: flex; overflow: auto;
   background: rgba(0, 0, 0, 0.45); color: #fff; cursor: pointer;
@@ -99,15 +141,30 @@ canvas { display: block; }
 #safe-panel div { margin: 4px 0; }
 #safe-panel .sp-close { opacity: 0.7; font-size: 13px; margin-top: 8px; }
 
-#dialogue {
+#dialogue, #finale-dialogue {
   position: fixed; z-index: 7; transform: translate(-50%, calc(-100% - 14px));
   min-width: 230px; max-width: 310px; padding: 10px 14px 12px; border-radius: 12px;
   background: rgba(255, 251, 240, 0.96); color: #33261a; border: 2px solid #caa66a;
   font: 14px system-ui, sans-serif;
 }
-#dialogue.hidden { display: none; }
+#dialogue.hidden, #finale-dialogue[hidden] { display: none; }
+#finale-dialogue {
+  box-sizing: border-box;
+  min-width: 0;
+  width: min(300px, calc(100vw - 16px));
+  pointer-events: none;
+}
+#finale-dialogue strong { display: block; margin-bottom: 3px; color: #7a4a1f; }
+#island-defense-hud {
+  position: fixed; z-index: 6; top: 76px; right: 12px;
+  max-width: min(340px, calc(100vw - 48px));
+  padding: 8px 12px; border-radius: 8px; border: 1px solid #d9bf81;
+  background: #202a25e8; color: #fff2cd; font: 600 14px/1.5 system-ui, sans-serif;
+  pointer-events: none;
+}
+#island-defense-hud[hidden] { display: none; }
 /* tail pointing down at the talking cat */
-#dialogue::after {
+#dialogue::after, #finale-dialogue::after {
   content: ''; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%);
   border: 6px solid transparent; border-top: 8px solid #caa66a; border-bottom: 0;
 }

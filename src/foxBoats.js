@@ -40,7 +40,8 @@ function part(parent, material, w, h, d, x, y, z) {
 const CENTER_X = 16, CENTER_Z = 16;
 const WATER_Y = 2;
 const R_SAFE = 16; // keep-out ring around the island
-const R_FAR = 34;  // outer boundary, steer back inside
+const R_FAR = 21.5; // begin turning before the edge
+const R_EDGE = 21.7; // ocean extends 26 blocks from centre; reserve room for the wake
 const PIER_X = 16, PIER_Z = 34; // rush target: the water just past the pier end
 const JETTY = { x0: 14.8, x1: 17.2, z0: 25.5, z1: 32.3 }; // jetty + hull margin
 
@@ -66,7 +67,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 function wanderTarget() {
   const a = Math.random() * Math.PI * 2;
-  const r = rand(17.5, 27);
+  const r = rand(17.5, R_FAR);
   return { x: CENTER_X + Math.cos(a) * r, z: CENTER_Z + Math.sin(a) * r };
 }
 
@@ -149,7 +150,7 @@ export function createFoxBoats(count = 3) {
   for (let i = 0; i < count; i++) {
     const { group: boatGroup, fox, foam, foamMat } = buildBoat(i, COATS[i % COATS.length]);
     const a = rand(0, Math.PI * 2);
-    const r = rand(18, 26);
+    const r = rand(18, R_FAR);
     boatGroup.position.set(CENTER_X + Math.cos(a) * r, WATER_Y, CENTER_Z + Math.sin(a) * r);
     group.add(boatGroup);
     boats.push({
@@ -188,7 +189,7 @@ export function createFoxBoats(count = 3) {
           b.state = 'circle';
           b.circleTimer = rand(10, 18);
           const dC = Math.hypot(p.x - CENTER_X, p.z - CENTER_Z);
-          b.circleR = Math.min(Math.max(dC, 17.5), 26);
+          b.circleR = Math.min(Math.max(dC, 17.5), R_FAR);
           b.circleDir = Math.random() < 0.5 ? 1 : -1;
         }
       } else {
@@ -239,6 +240,12 @@ export function createFoxBoats(count = 3) {
       b.heading += turn;
       p.x += Math.sin(b.heading) * b.speed * dt;
       p.z += Math.cos(b.heading) * b.speed * dt;
+      // A fast boat can overshoot while banking. Keep its wake on the sea.
+      const radius = Math.hypot(p.x - CENTER_X, p.z - CENTER_Z);
+      if (radius > R_EDGE) {
+        p.x = CENTER_X + (p.x - CENTER_X) * R_EDGE / radius;
+        p.z = CENTER_Z + (p.z - CENTER_Z) * R_EDGE / radius;
+      }
 
       // --- animation: bob, bank into the turn, foam wake, fox reactions
       const t = elapsed + b.phase;

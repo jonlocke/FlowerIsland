@@ -122,7 +122,9 @@ export function createPassengerWalkers(parent) {
       const dx = w.path[1].x - w.path[0].x;
       const dz = w.path[1].z - w.path[0].z;
       w.yaw = Math.atan2(dx, dz);
-      w.legL.rotation.x = w.legR.rotation.x = w.armL.rotation.x = w.armR.rotation.x = 0;
+      w.legL.rotation.x = w.legR.rotation.x = 0;
+      w.armL.rotation.set(0, 0, 0);
+      w.armR.rotation.set(0, 0, 0);
     }
   }
 
@@ -209,5 +211,15 @@ export function createPassengerWalkers(parent) {
     }));
   }
 
-  return { get active() { return active; }, start, startExit, update, cancel, debug };
+  function poseVader(x, y, z, yaw, raised, gesture, shake = 0) {
+    const vader = walkers[3];
+    vader.group.visible = true;
+    vader.group.position.set(x, y, z);
+    vader.group.rotation.y = yaw;
+    vader.legL.rotation.x = vader.legR.rotation.x = 0;
+    vader.armL.rotation.set(-0.2 * gesture + 0.14 * shake, 0, -0.18 - 2.25 * raised + 0.16 * shake);
+    vader.armR.rotation.set(-0.65 * gesture - 0.18 * shake, 0, 0.18 + 2.25 * raised + 0.11 * shake);
+  }
+
+  return { get active() { return active; }, start, startExit, update, cancel, debug, poseVader };
 }

@@ -1,16 +1,17 @@
 ﻿import * as T from 'three';
 import { createIntro, createOutro } from './createIntro.js';
+import { createSoundtrack } from './soundtrack.js';
 import { INTRO_DURATION, OUTRO_DURATION } from './timeline.js';
 
 export function mountIntro(host, options = {}) {
-  return mountCinematic(host, options, INTRO_DURATION, createIntro);
+  return mountCinematic(host, options, INTRO_DURATION, createIntro, 'intro');
 }
 
 export function mountOutro(host, options = {}) {
-  return mountCinematic(host, options, OUTRO_DURATION, createOutro);
+  return mountCinematic(host, options, OUTRO_DURATION, createOutro, 'outro');
 }
 
-async function mountCinematic(host, options, duration, createSequence) {
+async function mountCinematic(host, options, duration, createSequence, sequence) {
   const renderer = new T.WebGLRenderer({ antialias: true });
   let intro;
   try {
@@ -37,7 +38,16 @@ async function mountCinematic(host, options, duration, createSequence) {
     font: '600 clamp(14px, 2vw, 23px) system-ui', background: '#131910df',
     padding: '0.45em 0.8em', borderRadius: '0.35em', pointerEvents: 'none',
   });
-  layer.append(renderer.domElement, flash, caption);
+  const soundtrack = createSoundtrack(sequence, duration);
+  const sound = document.createElement('button');
+  sound.type = 'button';
+  sound.textContent = 'Enable sound';
+  Object.assign(sound.style, {
+    position: 'absolute', left: '16px', bottom: '16px', padding: '8px 16px',
+    color: 'white', background: '#131910df', border: '1px solid #ffffff59',
+    borderRadius: '8px', cursor: 'pointer', font: '600 14px system-ui',
+  });
+  layer.append(renderer.domElement, flash, caption, sound);
   host.append(layer);
 
   let time = 0;
@@ -47,6 +57,31 @@ async function mountCinematic(host, options, duration, createSequence) {
   let finished = false;
   let width = 0;
   let height = 0;
+  let muted = false;
+  let audible = false;
+  let soundAttempt = 0;
+
+  function stopSound() {
+    soundAttempt++;
+    soundtrack.stop();
+    audible = false;
+    sound.textContent = 'Enable sound';
+  }
+
+  async function startSound() {
+    if (muted) return;
+    const attempt = ++soundAttempt;
+    const started = await soundtrack.play(() => time);
+    if (attempt !== soundAttempt) return;
+    audible = started;
+    sound.textContent = audible ? 'Mute sound' : 'Enable sound';
+  }
+
+  sound.addEventListener('click', () => {
+    muted = audible;
+    if (muted) stopSound();
+    else if (frameId !== null) void startSound();
+  });
 
   function draw() {
     const state = intro.sample(time);
@@ -70,6 +105,7 @@ async function mountCinematic(host, options, duration, createSequence) {
   function pause() {
     if (frameId !== null) cancelAnimationFrame(frameId);
     frameId = null;
+    stopSound();
   }
 
   function finish(reason) {
@@ -96,6 +132,7 @@ async function mountCinematic(host, options, duration, createSequence) {
       finished = false;
       anchor = performance.now() - time * 1000;
       frameId = requestAnimationFrame(tick);
+      void startSound();
     },
     pause,
     seek(seconds) {
@@ -104,6 +141,7 @@ async function mountCinematic(host, options, duration, createSequence) {
       anchor = performance.now() - time * 1000;
       finished = false;
       draw();
+      if (frameId !== null) void startSound();
     },
     skip() { finish('skipped'); },
     dispose() {
@@ -113,6 +151,7 @@ async function mountCinematic(host, options, duration, createSequence) {
       resize.disconnect();
       layer.remove();
       intro.dispose();
+      soundtrack.dispose();
       renderer.dispose();
     },
   };

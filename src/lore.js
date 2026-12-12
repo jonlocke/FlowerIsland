@@ -31,6 +31,11 @@ export const LORE_ENTRIES = [
       'walks with them too. Say hello beside any of them.',
   },
   {
+    id: 'stand-together',
+    title: 'Stand Together',
+    text: 'Briar Clan came for the island. Bramble held the West Meadow, Storm stood on the North Trail, and Ember guarded the market path. FireStar helped defend all three banners. The clan will remember the day they stood together.',
+  },
+  {
     id: 'stall',
     title: 'The market stall',
     text: 'The striped-roof stall by the shore is the heart of the island ' +

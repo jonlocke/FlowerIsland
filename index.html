@@ -6,7 +6,12 @@
     <title>Flower Island</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
+  <body class="opening-loading">
+    <section id="opening-loading" aria-label="Flower Island">
+      <div class="opening-title" aria-hidden="true">Flower<br />Island</div>
+      <div class="opening-progress" role="status">Loading<span aria-hidden="true"></span></div>
+      <button id="opening-continue" class="opening-progress" type="button" hidden>Press any key</button>
+    </section>
     <div id="overlay" class="hidden">
       <div class="panel">
         <svg id="splash-avatar" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-label="a cat sitting on a small island holding a bundle of flowers">
@@ -139,12 +144,17 @@
       <div id="dlg-line"></div>
       <div id="dlg-options"></div>
     </div>
+    <div id="finale-dialogue" role="status" hidden>
+      <strong></strong>
+      <span></span>
+    </div>
     <div id="journal" class="hidden">
       <div id="jr-title">Journal</div>
       <div id="jr-entries"></div>
       <div class="jr-close">J or E - close</div>
     </div>
     <div id="message"></div>
+    <div id="island-defense-hud" hidden></div>
     <div id="hint"></div>
     <div id="intro-host" hidden></div>
     <button id="intro-skip" type="button" hidden>Skip Intro</button>

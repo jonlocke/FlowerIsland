@@ -202,6 +202,7 @@ export function createAircraft() {
     throttle: 0.5, // 0..1
     pitch: 0, // rad, positive = nose up
     roll: 0, // rad, positive = right bank
+    barrelRollTime: 0,
     yaw: 0, // rad, heading
     speed: MIN_SPEED,
     position: new THREE.Vector3(),
@@ -310,6 +311,13 @@ export function createAircraft() {
      *  once state.landed flips in update(). */
     beginAutoland(runwayY) {
       state.autoland = { runwayY };
+      state.barrelRollTime = 0;
+    },
+
+    barrelRoll() {
+      if (!state.airborne || state.autoland || state.barrelRollTime > 0) return false;
+      state.barrelRollTime = 0.9;
+      return true;
     },
 
     /**
@@ -391,7 +399,11 @@ export function createAircraft() {
       // positive X and raise the right wing for positive Z - the opposite of
       // the physics signs above (positive pitch = nose up, positive roll =
       // right bank), so negate both here (List 4 item 9).
-      group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+      state.barrelRollTime = Math.max(0, state.barrelRollTime - dt);
+      const spin = state.barrelRollTime > 0
+        ? THREE.MathUtils.smoothstep(1 - state.barrelRollTime / 0.9, 0, 1) * Math.PI * 2
+        : 0;
+      group.rotation.set(-state.pitch, state.yaw, -state.roll - spin, 'YXZ');
 
       // List 4 item 18: the world has a boundary. When the aircraft flies
       // beyond WORLD_BOUNDARY from the origin, turn it back toward the
@@ -440,6 +452,7 @@ export function createAircraft() {
       state.throttle = 0.5;
       state.pitch = 0;
       state.roll = 0;
+      state.barrelRollTime = 0;
       state.yaw = yaw; // reset() applies group.rotation; keep the heading in sync
       state.speed = MIN_SPEED;
       state.destination = null;
@@ -480,12 +493,19 @@ export function createAirport(name) {
   const terminal = new THREE.Group();
   const floor = part(terminal, 0xd9cbb2, 7, 0.2, 6, 0, 0.1, 0);
   floor.name = 'flight_terminal_floor'; // groundIn() counts flight_* as ground
-  // West wall with a 1.2 wide x 1.9 tall doorway (z -0.6..0.6, y 0.2..2.1)
-  part(terminal, WALL, 0.2, 2.4, 2.4, -3.4, 1.4, -1.8);
-  part(terminal, WALL, 0.2, 2.4, 2.4, -3.4, 1.4, 1.8);
-  part(terminal, WALL, 0.2, 0.5, 1.2, -3.4, 2.35, 0); // lintel over the door
-  part(terminal, TRIM, 0.26, 1.9, 0.12, -3.4, 1.15, -0.66); // door posts
-  part(terminal, TRIM, 0.26, 1.9, 0.12, -3.4, 1.15, 0.66);
+  // A wider opening leaves room for the body probes on diagonal approaches.
+  const doorHalfWidth = 1.1;
+  const doorTop = 2.4;
+  const wallWidth = 3 - doorHalfWidth;
+  for (const side of [-1, 1]) {
+    part(terminal, WALL, 0.2, 2.4, wallWidth, -3.4, 1.4, side * (3 + doorHalfWidth) / 2);
+    part(terminal, TRIM, 0.26, doorTop - 0.2, 0.12, -3.4, (doorTop + 0.2) / 2,
+      side * (doorHalfWidth + 0.06));
+  }
+  part(terminal, WALL, 0.2, 2.6 - doorTop, 2 * doorHalfWidth, -3.4, (2.6 + doorTop) / 2, 0);
+  const threshold = part(terminal, 0xd9cbb2, Math.hypot(1, 0.2), 0.1, 2 * doorHalfWidth, -4, 0.05, 0);
+  threshold.rotation.z = Math.atan2(0.2, 1);
+  threshold.name = 'flight_terminal_threshold';
   // East wall, solid (the assistant stands against it)
   part(terminal, WALL, 0.2, 2.4, 6, 3.4, 1.4, 0);
   // North and south walls with a glass window band
