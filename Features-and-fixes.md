@@ -27,6 +27,9 @@ For **WORK-129** and related tasks, Qwen Coder should make reasonable assumption
 Done:-
 [List 5]
 
+35) Stand Together: FireStar and her clan defend Flower Island against Briar Clan.
+   [DONE - Talk to Bramble near the Flower Island spawn and choose "Defend Flower Island". An opening cutscene introduces the rival clan. Wave 1 defends West Meadow with Bramble, wave 2 defends North Trail with Storm, and wave 3 defends Market Path with Ember. Press E near each banner to rally that site's ally, then click to swipe or press F to pounce. Keep the shared banner strength above zero through all three waves. If the banners fall, talk to Bramble to retry. Victory plays a clan cutscene and fanfare, awards 180 credits once, and unlocks the Stand Together journal entry.]
+
 34) Enable barrel rolls while FireStar attacks the Death Star. Press X for one full roll.
    [DONE - The combat phase enables X only while airborne. The hint lists the control, and retry, victory and world changes clear the encounter gate.]
 33) Sell a headlamp at the Flower Island stall and use H to toggle it after dark.

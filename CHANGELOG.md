@@ -6,12 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
-- Island defence mini-game (`src/islandDefense.js`, new): talk to Bramble to
-  start a wave-based defence of Flower Island — three attacks (West Meadow,
-  North Trail, Market Path) by the Briar clan (five dark cats with pink
-  badges) while ally cats Bramble, Storm and Ember fight back. Swipe with
-  Mouse 1 / F to pounce rivals, gather at the banner and press E to rally the
-  allies; clearing all waves pays a 180-credit reward.
+- "Stand Together" island defence, item 35 (`src/islandDefense.js`, new):
+  talk to Bramble near the spawn and choose "Defend Flower Island" — an
+  opening cutscene introduces the Briar clan, then three waves (West Meadow
+  with Bramble, North Trail with Storm, Market Path with Ember) attack while
+  the ally cats fight back. Press E near each banner to rally that site's
+  ally, swipe with Mouse 1 / F to pounce rivals, and keep the shared banner
+  strength above zero; if the banners fall, talk to Bramble to retry. Victory
+  plays a clan cutscene and fanfare, unlocks the "Stand Together" journal
+  entry (`src/lore.js`) and awards a one-time 180-credit reward.
 - Barrel rolls in the Death Star fight (`src/main.js`): X performs one full
   aerobatic roll while airborne during the encounter; the hint lists the
   control, and retry, victory and world changes clear the gate.

@@ -4,10 +4,10 @@ Working log so sessions don't redo work. Keep this detailed and up to date.
 
 ## List 5 items 28-34 + island defence (Codex batch, closeout 2026-12-12)
 
-Codex implemented items 28-34 plus an unnumbered island defence mini-game in
-the working tree; this session verified, documented and committed them
-(ece2949) and opened PR #5 for List 5. All items are DONE in
-Features-and-fixes.md.
+Codex implemented items 28-34 plus the island defence mini-game (later
+formalised as item 35 "Stand Together") in the working tree; this session
+verified, documented and committed them (ece2949) and opened PR #5 for
+List 5. All items are DONE in Features-and-fixes.md.
 
 - 28 Death Star encounter cutscene (`src/main.js`): wrong-airport delivery
   with Vader aboard queues a 15 s confrontation outside the terminal after
@@ -29,8 +29,8 @@ Features-and-fixes.md.
   SpotLight 0xfff2d0 / 33 / 16; ownership in `voxel-headlamp-owned`.
 - 34 Barrel rolls (`src/main.js`): X while airborne in the encounter, one
   full roll per press.
-- Island defence (`src/islandDefense.js`, new, 281 lines — extra Codex work,
-  not a list item): talk to Bramble; 3 waves vs Briar clan cats (West
+- Island defence (`src/islandDefense.js`, new, 281 lines — later formalised
+  as item 35 "Stand Together"): talk to Bramble; 3 waves vs Briar clan cats (West
   Meadow / North Trail / Market Path); ally cats Bramble / Storm / Ember;
   swipe / F pounce, E banner rally; 180 cr reward. HUD element
   `#island-defense-hud` in index.html.
