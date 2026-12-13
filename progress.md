@@ -34,7 +34,7 @@ and both boat + fox models get less blocky / more speed-boat-like.
   curled tail (0.20/0.22/0.17 segments, tighter curl chain), taller raked
   windscreen (0.3 high, -0.55 rad, y 0.74), vest recoloured 0xe67e22 ->
   0xffa726 (safety orange reads against all three coats). Committed 77b3d8e.
-- Bow spray round (committed 05799c7): two foam-plane fins at the bow in
+- Bow spray round (committed 97266eb): two foam-plane fins at the bow in
   `buildBoat()` (spray group + shared sprayMat), animated in animateBoat() —
   opacity 0 below 4.5 u/s, ramps to 0.55 at rush/passage speed, scale grows
   with speed. Build clean; visual check inconclusive (rush is short-lived;
