@@ -307,11 +307,11 @@ export function createStallCat() {
 // The player cat's clan friends, each with its own coat (names are
 // placeholders until the novel is at hand).
 export const CLAN_CATS = [
-  { name: 'Bramble', fur: 0x6b4a2f, belly: 0xd9c6a8, eye: 0xc9a227 },
-  { name: 'Snowpaw', fur: 0xf2efe6, belly: 0xffffff, eye: 0x4f8fd0 },
-  { name: 'Storm', fur: 0x8a8f98, belly: 0xd8dce2, eye: 0x2f7d32 },
-  { name: 'Thistle', fur: 0xb0693a, belly: 0xf0e2cc, eye: 0x7a4f9e },
-  { name: 'Ember', fur: 0xc96a2e, belly: 0xf6ead8, eye: 0x3f9e4f },
+  { name: 'Brambleclaw', fur: 0x6b4a2f, belly: 0xd9c6a8, eye: 0xc9a227 },
+  { name: 'Cloudtail', fur: 0xf2efe6, belly: 0xffffff, eye: 0x4f8fd0 },
+  { name: 'Greystripe', fur: 0x8a8f98, belly: 0xd8dce2, eye: 0x2f7d32 },
+  { name: 'Thistlepaw', fur: 0xb0693a, belly: 0xf0e2cc, eye: 0x7a4f9e },
+  { name: 'Squirrelpaw', fur: 0xc96a2e, belly: 0xf6ead8, eye: 0x3f9e4f },
 ];
 
 /**

@@ -49,18 +49,18 @@ function basket(prop) {
 export function createMailRun({ group, quests, reward }) {
   const id = 'midnight-mail';
   const stops = [
-    storyStop(group, 7, -30, "Snowpaw's meadow", mailBox),
-    storyStop(group, 34, -42, "Storm's wood", mailBox),
-    storyStop(group, 15, -85, "Thistle's town", mailBox),
+    storyStop(group, 7, -30, "Cloudtail's meadow", mailBox),
+    storyStop(group, 34, -42, "Greystripe's wood", mailBox),
+    storyStop(group, 15, -85, "Thistlepaw's town", mailBox),
   ];
   let night = false;
   return {
     options(name) {
-      if (!['Grandma', 'Snowpaw'].includes(name) || quests.status(id) === 'complete') return [];
+      if (!['Grandma', 'Cloudtail'].includes(name) || quests.status(id) === 'complete') return [];
       return [{ label: 'Midnight mail run', reply() {
         quests.discover(id);
         return night
-          ? 'Drop letters at Snowpaw’s meadow, Storm’s wood and Thistle’s town before dawn.'
+          ? 'Drop letters at Cloudtail’s meadow, Greystripe’s wood and Thistlepaw’s town before dawn.'
           : 'The cats have three letters to deliver. Come out after sunset to help with the post!';
       } }];
     },
@@ -114,7 +114,7 @@ export function createFlowerThief({ group, quests, reward }) {
   ];
   return {
     options(name) {
-      if (name !== 'Storm' || quests.status(id) === 'complete') return [];
+      if (name !== 'Greystripe' || quests.status(id) === 'complete') return [];
       return [{ label: 'Find the missing flowers', reply() {
         quests.discover(id);
         return 'Blooms vanished overnight! Start in Poppy Meadow and follow the petals and prints.';
@@ -138,28 +138,32 @@ export function createFlowerThief({ group, quests, reward }) {
   };
 }
 
-export function createLostKitten({ group, quests, reward }) {
+export function createLostKitten({ group, quests, reward, nursery }) {
   const id = 'lost-kitten';
   const stops = [
     storyStop(group, 10, 21, 'Dropped ribbon', shopBoard(0xd59964)),
     storyStop(group, 24, 23, 'Little paw prints', shopBoard(0x83a7bb)),
     storyStop(group, 13, 9, 'Look in the basket', basket),
   ];
-  const kitten = createClanCat({ name: 'Button', fur: 0xd7985f, belly: 0xf6d9af });
+  const kitten = createClanCat({ name: 'Leafkit', fur: 0xd7985f, belly: 0xf6d9af });
   kitten.group.scale.setScalar(0.46);
   kitten.group.position.copy(stops[2].prop.position).add(new THREE.Vector3(0, 0.29, -0.08));
   group.add(kitten.group);
   let lastTime;
+  let exploring = false;
   return {
+    invite() { exploring = true; },
+    stay() { exploring = false; },
+    get exploring() { return exploring; },
     place(ground) {
       for (const { prop } of stops) prop.position.y = ground(prop.position.x, prop.position.z) ?? 3;
       kitten.group.position.copy(stops[2].prop.position).add(new THREE.Vector3(0, 0.29, -0.08));
     },
     options(name) {
-      if (name !== 'Thistle' || quests.status(id) === 'complete') return [];
-      return [{ label: 'Look for Button', reply() {
+      if (name !== 'Thistlepaw' || quests.status(id) === 'complete') return [];
+      return [{ label: 'Look for Leafkit', reply() {
         quests.discover(id);
-        return 'Button is missing! Look for her ribbon west of the jetty.';
+        return 'Leafkit is missing! Look for her ribbon west of the jetty.';
       } }];
     },
     update(player, time, boatSeat) {
@@ -170,6 +174,13 @@ export function createLostKitten({ group, quests, reward }) {
       kitten.group.visible = done || stops[2].prop.visible;
       if (!done) return;
       const pos = kitten.group.position;
+      if (!exploring) {
+        if (kitten.group.parent !== group) group.add(kitten.group);
+        pos.copy(nursery.kitBed);
+        kitten.group.rotation.y = 0;
+        kitten.update(dt, player);
+        return;
+      }
       if (boatSeat) {
         if (kitten.group.parent !== boatSeat) boatSeat.add(kitten.group);
         pos.set(0.1, 0.38, 0.66);
@@ -198,8 +209,8 @@ export function createLostKitten({ group, quests, reward }) {
       if (index < 0 || !quests.step(id, index)) return null;
       if (index === 2) {
         quests.complete(id);
-        reward(110, id, 'You found Button! A bridge to Flower Town has appeared.');
-        return 'Button was fast asleep. Now she wants to follow you!';
+        reward(110, id, 'You found Leafkit! A bridge to Flower Town has appeared.');
+        return 'Leafkit is safe with Sandstorm in the nursery.';
       }
       return index === 0 ? 'The ribbon is hers! Look for prints east of the jetty.'
         : 'The prints lead to a basket on the north side of the island.';
@@ -220,7 +231,7 @@ export function createFlowerShow({ group, quests, reward }) {
   });
   return {
     options(name) {
-      if (name === 'Ember' && quests.status(id) !== 'complete') return [{ label: 'Enter the flower show', reply() {
+      if (name === 'Squirrelpaw' && quests.status(id) !== 'complete') return [{ label: 'Enter the flower show', reply() {
         quests.discover(id);
         return 'Grandma is judging! Pick a poppy, bluebell, sunflower, daisy and golden rose from the meadows.';
       } }];

@@ -248,7 +248,7 @@ export function createHouse() {
 
     // Front door (List 4 item 8): a wood panel filling the 1x2 doorway hole,
     // hinged on its left edge and swinging outward (-z). It opens by itself
-    // when FireStar walks up and closes behind her. Furniture lives outside
+    // when Firestar walks up and closes behind her. Furniture lives outside
     // worlds.blender, so like everything here it never blocks the physics.
     doorPos.set(hut.x0 + Math.floor(hut.w / 2) + 0.5, fy, hut.z0 + 0.5);
     doorHinge = new THREE.Group();
