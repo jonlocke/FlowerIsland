@@ -30,7 +30,13 @@ and both boat + fox models get less blocky / more speed-boat-like.
   `flightFoxBoats.group.visible = name === 'flight'`; render loop updates
   it when visible; new `__game.flightFoxBoats()` debug hook (state, island
   index, onWater via flightSurfaceAt).
-- `npm run build` clean (793 ms). Browser verification + commit pending.
+- Model refinement round (same file, after first verification): fatter
+  curled tail (0.20/0.22/0.17 segments, tighter curl chain), taller raked
+  windscreen (0.3 high, -0.55 rad, y 0.74), vest recoloured 0xe67e22 ->
+  0xffa726 (safety orange reads against all three coats).
+- `npm run build` clean; browser-verified via Playwright (?debug=1,
+  travelGateway('flight'), __game hooks): boats dock/circle/pass without
+  aground, tail + windscreen + vest confirmed in zoomed screenshots.
 - Note: working tree also carries uncommitted Codex changes (intro/,
   src/intro/, index.html, style.css, check-windows.mjs) — user said
   commit main.js too; commit only the files this task touched

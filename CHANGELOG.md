@@ -76,6 +76,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   gameplay, camera and pointer-lock input are gated while it plays.
 
 ### Changed
+- Fox speed-boat models refined (`src/foxBoats.js`): the curled tail is
+  fatter and reads from a distance, the windscreen sits taller on the
+  gunwale at a steeper rake, and the life vest is a brighter safety orange
+  that stands out against all three fox coats (red, arctic, silver).
 - The sea now extends 10 blocks beyond the island in every direction
   (`SEA_MARGIN` in `blender/make_world.py` and `scripts/make_world.mjs`,
   `public/models/world.glb` regenerated): boats and the shoreline read

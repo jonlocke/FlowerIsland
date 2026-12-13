@@ -50,7 +50,7 @@ const HULL_WHITE = 0xf2f0e6;
 const GLASS = 0xaad4e8;
 const MOTOR = 0x555a60;
 const FOAM = 0xeef6f8;
-const VEST = 0xe67e22;
+const VEST = 0xffa726; // safety orange, clearly lighter than any coat
 
 // One coat per boat: red fox, arctic fox, silver fox.
 const COATS = [
@@ -151,15 +151,15 @@ function buildFox(coat) {
   const tail = new THREE.Group();
   tail.position.set(0, 0.26, -0.34);
   tail.rotation.x = 0.5;
-  part(tail, bodyMat, 0.15, 0.15, 0.3, 0, 0, -0.14);
+  part(tail, bodyMat, 0.2, 0.2, 0.26, 0, 0, -0.12);
   const mid = new THREE.Group();
-  mid.position.set(0, 0.05, -0.28);
+  mid.position.set(0, 0.04, -0.24);
   mid.rotation.x = 0.5;
-  part(mid, bodyMat, 0.16, 0.16, 0.26, 0, 0, -0.11);
+  part(mid, bodyMat, 0.22, 0.22, 0.22, 0, 0, -0.09);
   const tip = new THREE.Group();
-  tip.position.set(0, 0.09, -0.24);
+  tip.position.set(0, 0.08, -0.2);
   tip.rotation.x = 0.6;
-  part(tip, bellyMat, 0.13, 0.13, 0.18, 0, 0, -0.07);
+  part(tip, bellyMat, 0.17, 0.17, 0.15, 0, 0, -0.06);
   tail.add(mid, tip);
   g.add(tail);
 
@@ -183,7 +183,7 @@ function buildBoat(i, coat) {
   rub.position.y = 0.6;                                     // rub rail stripe
   group.add(rub);
 
-  part(group, GLASSmat(), 0.7, 0.26, 0.05, 0, 0.74, 0.62).rotation.x = -0.42; // windscreen
+  part(group, GLASSmat(), 0.7, 0.3, 0.05, 0, 0.74, 0.6).rotation.x = -0.55; // windscreen
   part(group, mat(coat.dark), 0.5, 0.12, 0.42, 0, 0.6, -0.3);              // seat
 
   const motorBody = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.42, 10), mat(MOTOR));
