@@ -24,7 +24,7 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 ## Round 2
 
 - Fresh home saves rendered the flight fixtures before the first Gateway trip. Mount the hangar and yard on the volcanic island at load time and detach them on return.
-- Round two changes complete through the ground blend. Next: rebase, full playthrough, and update PR #7.
+- Round two rebased onto 7061eb4 (the merge of round-one PR #7). Full playthrough passed, including fresh and saved unlocks, boat, flower sites, volcanic flights and finale. Awaiting review in a follow-up PR from the same branch.
 - Button's three clues stay on the home island and the existing lost-kitten completion flag unlocks the north island. Shift+T twice records completion without the quest payout.
 - Jon's Alpine reference informs the clock tower, half-timber buildings, curved lanes, snowy firs and dense roofs. Meadow ridges rise around the flat town and keep the bridge approach graded.
 - Ava's flower collection saves individual sites and awards credits on first discovery. Regular flowers regrow at dawn. Pine replenishes food and water meters, Sun adds a warm sparkle, Tark gains a protective ring, and the lily needs the jetty rowboat.
