@@ -356,11 +356,12 @@ try {
   deliveries = parseInt(localStorage.getItem(DELIVERIES_KEY), 10) || 0;
 } catch { /* storage unavailable: unlock resets each session */ }
 const vaderUnlocked = () => deliveries >= 3;
+const vaderWaitsAt = (airport) => vaderUnlocked() && airport.name !== 'icy';
 function saveDeliveries() {
   try { localStorage.setItem(DELIVERIES_KEY, String(deliveries)); } catch { /* ignore */ }
 }
 function refreshVaderWaiting() {
-  for (const a of airports) a.waitingVader.visible = vaderUnlocked();
+  for (const a of airports) a.waitingVader.visible = vaderWaitsAt(a);
 }
 
 // List 5 item 27: Vader's wanted destination is the North Pole (the icy
@@ -474,7 +475,7 @@ function unboardAircraft() {
   aircraft.disembarkPassengers();
   walkers.cancel();
   flightMode.currentAirport.waiting.visible = true; // bench crowd back on the bench
-  if (vaderUnlocked()) flightMode.currentAirport.waitingVader.visible = true;
+  flightMode.currentAirport.waitingVader.visible = vaderWaitsAt(flightMode.currentAirport);
   fisherman.group.position.set(player.x + 1.6, player.y, player.z + 1.6);
   showMessage('Left the aircraft');
 }
@@ -493,7 +494,7 @@ function boardAircraft() {
   // List 4 item 12: the passengers walk out of the terminal to the plane;
   // each arrival reveals one seated figure in the fuselage. List 5 item 26:
   // once unlocked, Darth Vader walks fourth and takes the fourth seat.
-  flightMode.passengersAboard = vaderUnlocked() ? 4 : 3;
+  flightMode.passengersAboard = vaderWaitsAt(airport) ? 4 : 3;
   walkers.start(airport, (i) => aircraft.boardPassengers(i + 1), flightMode.passengersAboard);
   airport.waiting.visible = false; // the bench crowd is walking to the plane
   airport.waitingVader.visible = false; // Vader walks too, once unlocked
@@ -870,7 +871,7 @@ function cancelFlight() {
   aircraft.disembarkPassengers();
   walkers.cancel();
   flightMode.currentAirport.waiting.visible = true; // bench crowd back on the bench
-  if (vaderUnlocked()) flightMode.currentAirport.waitingVader.visible = true;
+  flightMode.currentAirport.waitingVader.visible = vaderWaitsAt(flightMode.currentAirport);
   aircraft.reset(runwaySpawn(flightMode.currentAirport), RUNWAY_SPAWN_YAW);
   aircraft.group.visible = true;
   player.set(flightMode.currentAirport.x + RUNWAY_SPAWN_OFFSET + 3.5, flightMode.currentAirport.runwayY, flightMode.currentAirport.z);
@@ -2798,7 +2799,7 @@ window.__game = {
   },
   get islandDefense() { return { ...islandDefense.state, completed: islandDefense.completed }; },
   get airports() {
-    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY, waiting: a.waiting.visible, waitingVader: a.waitingVader.visible }));
+    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY, waiting: a.waiting.visible, waitingVader: vaderWaitsAt(a) && a.waitingVader.visible }));
   },
   // List 5 item 26 test hooks: read/set the delivery count that unlocks Vader.
   get deliveries() { return deliveries; },
