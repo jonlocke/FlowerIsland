@@ -509,6 +509,8 @@ function addForest(group, theme, positions) {
       break;
     }
   }
+  // Trunk positions (island-local) for the __game.treeCoverage() measurement.
+  group.userData.treeSpots = roots.map((p) => ({ x: p.x, z: p.z, fir: snow }));
   if (!roots.length) return;
   const { branches, canopy } = buildBranchedTrees(roots, { snow });
   const leaves = new THREE.Mesh(canopy, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.91 }));

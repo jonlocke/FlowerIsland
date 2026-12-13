@@ -2743,6 +2743,35 @@ window.__game = {
       islands: flightWorldData ? flightWorldData.islands.map((i) => ({ ...i })) : [],
     };
   },
+  // WORK-130 fix 4: canopy coverage per flight island. Coverage = fraction of
+  // 2-unit grid land points (flightSurfaceAt: above water, not a lake) that
+  // fall within a species canopy radius of a trunk (fir 4.0, broadleaf 2.6).
+  treeCoverage: () => {
+    const RADII = { fir: 4.0, broad: 2.6 };
+    const report = { loaded: !!flightWorldData, islands: {} };
+    if (!flightWorldData) return report;
+    for (const island of FLIGHT_ISLANDS) {
+      const group = flightWorldData.group.getObjectByName('island-' + island.name);
+      const spots = group?.userData.treeSpots ?? [];
+      const firs = spots.filter((s) => s.fir);
+      const broads = spots.filter((s) => !s.fir);
+      let land = 0, covered = 0;
+      for (let lx = -220; lx <= 220; lx += 2) {
+        for (let lz = -105; lz <= 105; lz += 2) {
+          if (flightSurfaceAt(island.x + lx, island.z + lz).water) continue;
+          land++;
+          const within = (list, r) => list.some((s) => (s.x - lx) ** 2 + (s.z - lz) ** 2 < r * r);
+          if (within(firs, RADII.fir) || within(broads, RADII.broad)) covered++;
+        }
+      }
+      report.islands[island.name] = {
+        fir: firs.length, broadleaf: broads.length,
+        landPoints: land, coveredPoints: covered,
+        coveragePct: land ? +(covered / land * 100).toFixed(1) : 0,
+      };
+    }
+    return report;
+  },
   get aircraft() {
     return {
       state: { ...aircraft.state },

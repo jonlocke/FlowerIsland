@@ -62,13 +62,14 @@ function limb(points, radii) {
   return geometry;
 }
 
-function drawCrown(lobes, seed, output, snow) {
+function drawCrown(lobes, seed, output, snow, leaf = LEAF_SIZE) {
   const cells = new Map();
   const key = (x, y, z) => x + ',' + y + ',' + z;
+  const cube = leaf / LEAF_SIZE;
   for (const { center, width, height } of lobes) {
-    const [cx, cy, cz] = center.toArray().map(n => n / LEAF_SIZE);
-    const r = width / LEAF_SIZE;
-    const h = height / LEAF_SIZE;
+    const [cx, cy, cz] = center.toArray().map(n => n / leaf);
+    const r = width / leaf;
+    const h = height / leaf;
     for (let x = Math.floor(cx - r); x <= cx + r + 1; x++) {
       for (let y = Math.floor(cy - h); y <= cy + h + 1; y++) {
         for (let z = Math.floor(cz - r); z <= cz + r + 1; z++) {
@@ -96,7 +97,7 @@ function drawCrown(lobes, seed, output, snow) {
       const shade = ny < 0 ? 0.71 : ny === 0 ? 0.92 : 1.12;
       for (let i = face * 6; i < face * 6 + 6; i++) {
         const v = index.getX(i);
-        output.position.push(x * LEAF_SIZE + pos.getX(v), y * LEAF_SIZE + pos.getY(v), z * LEAF_SIZE + pos.getZ(v));
+        output.position.push(x * leaf + pos.getX(v) * cube, y * leaf + pos.getY(v) * cube, z * leaf + pos.getZ(v) * cube);
         output.normal.push(nx, ny, nz);
         output.color.push(color.r * shade, color.g * shade, color.b * shade);
       }
@@ -104,7 +105,7 @@ function drawCrown(lobes, seed, output, snow) {
   }
 }
 
-function buildFir(root, tree, trunks, crowns) {
+function buildFir(root, tree, trunks, crowns, leaf = LEAF_SIZE) {
   const v = FIR_VARIANTS[tree % FIR_VARIANTS.length];
   const size = [1, 0.94, 1.10, 0.86, 1.04][tree % 5] * v.girth;
   const twist = tree * 1.43;
@@ -141,7 +142,7 @@ function buildFir(root, tree, trunks, crowns) {
   lobe(0.05, spire + 0.62, -0.05, 0.56, 0.68);
   lobe(0.09, spire + 1.10, -0.07, 0.37, 0.50);
   lobe(0.12, spire + 1.52, -0.10, 0.21, 0.32);
-  drawCrown(lobes, tree * 13, crowns, true);
+  drawCrown(lobes, tree * 13, crowns, true, leaf);
 }
 
 function keepOtherWood(geometry, roots) {
@@ -204,12 +205,12 @@ export function refineIslandTrees(model) {
   leaves.material.vertexColors = true;
 }
 
-export function buildBranchedTrees(roots, { snow = false } = {}) {
+export function buildBranchedTrees(roots, { snow = false, leaf = LEAF_SIZE } = {}) {
   const trunks = [];
   const crowns = { position: [], normal: [], color: [] };
   for (const [tree, root] of roots.entries()) {
     if (snow) {
-      buildFir(root, tree, trunks, crowns);
+      buildFir(root, tree, trunks, crowns, leaf);
       continue;
     }
     const twist = tree * 1.43;
@@ -246,7 +247,7 @@ export function buildBranchedTrees(roots, { snow = false } = {}) {
         width: tall ? 0.91 - i * 0.055 : 0.86 + (i % 2) * 0.13, height: tall ? 0.69 : 0.74 });
       lobes.push({ center: end.clone().add(new T.Vector3(x * 0.32, 0.57, z * 0.30)), width: 0.58, height: 0.62 });
     }
-    drawCrown(lobes, tree * 13, crowns, false);
+    drawCrown(lobes, tree * 13, crowns, false, leaf);
   }
   const branches = new T.Mesh(
     mergeGeometries(trunks), new T.MeshStandardMaterial({ color: 0x876345, roughness: 0.95 }),

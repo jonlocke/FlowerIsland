@@ -57,7 +57,29 @@ Status: branch pushed.
   needs gatewayStones.blender, i.e. call __game.raiseGateway() first when the
   gateway was never raised (dev session). createCatRod(): cast() shows
   group+world, hide() hides both.
-- Next: Fix 4 (tree coverage 20-35% on flight-world islands).
+- Fix 4 IN PROGRESS. Card text (WORK-130, verbatim): "Fix 4: tree coverage
+  on the flight-world islands (Jon's new request) - The flight world islands
+  Greenland/icy, Iceland and UK (src/flightWorld.js, trees via islandTrees.js
+  / addForest) must each have 20-35% tree coverage of their land area. -
+  Measure the current coverage per island, e.g. the fraction of land-surface
+  sample points that lie within a tree's canopy radius (sample the land area
+  on a grid or with many random points; exclude sea). Record the method. -
+  Tune forest density/placement per island so each lands within 20-35%.
+  Snowy firs on the icy island. Keep airports/runways, the blue-line approach
+  paths and spawn areas clear of trees. - Keep the frame rate reasonable; if
+  the tree count grows a lot, use instancing (InstancedMesh). Measure FPS or
+  frame time before and after in the flight world with Playwright. - Put the
+  measured coverage % per island (before and after) in the commit message and
+  in the Khan comment. - Commit separately, build, push, post the Khan
+  comment."
+  Method: coverage = fraction of 2-unit-grid land sample points
+  (terrainHeight>0, not lake water) within species canopy radius (fir 4.0,
+  broadleaf 2.6) of a trunk. Plan: round A = treeSpots + __game.treeCoverage()
+  hook + leaf-voxel param (no placement change) -> measure BEFORE + FPS
+  BEFORE; round B = procedural planForest() grid+jitter thinned to target
+  with keep-outs (runway pad, terminal, |z|<=10 corridor, monolith/spawn,
+  pier, lakes, slope, volcanic trail+crater), leaf 0.44 for flight forests ->
+  measure AFTER + FPS AFTER, build, commit, push, Khan.
 
 ## Session 2026-12-13 (night): flight-world fox boats + model refinement
 
