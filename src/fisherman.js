@@ -41,8 +41,7 @@ const ROD_WOOD = 0x7a5a34;
 const LINE = 0xf0f0e8;
 const WATER_Y = -0.95;    // sea surface, one unit below the jetty deck
 
-/** The fisherman and his alternate co-pilot uniform share a rig. */
-export function createFisherman() {
+function createPersonBody(coat = COAT, pants = PANTS) {
   const group = new THREE.Group();
   const parts = {};
 
@@ -50,28 +49,89 @@ export function createFisherman() {
   for (const [name, side] of [['L', -1], ['R', 1]]) {
     const leg = new THREE.Group();
     leg.position.set(side * 0.11, 0.72, 0);
-    part(leg, PANTS, 0.16, 0.55, 0.16, 0, -0.24, 0);
+    part(leg, pants, 0.16, 0.55, 0.16, 0, -0.24, 0);
     part(leg, BOOTS, 0.17, 0.22, 0.26, 0, -0.61, 0.04);
     group.add(leg);
     parts[`leg${name}`] = leg;
   }
-  const torso = part(group, COAT, 0.46, 0.55, 0.3, 0, 1.02, 0);
-  const leftSleeve = part(group, COAT, 0.13, 0.42, 0.13, -0.3, 1.02, 0);
+  const torso = part(group, coat, 0.46, 0.55, 0.3, 0, 1.02, 0);
+  const leftSleeve = part(group, coat, 0.13, 0.42, 0.13, -0.3, 1.02, 0);
 
   const armR = new THREE.Group();                          // right arm, raised
   armR.position.set(0.28, 1.24, 0.02);
-  const rightSleeve = part(armR, COAT, 0.13, 0.42, 0.13, 0, -0.2, 0);
+  const rightSleeve = part(armR, coat, 0.13, 0.42, 0.13, 0, -0.2, 0);
   part(armR, SKIN, 0.11, 0.11, 0.11, 0, -0.42, 0);
-  armR.rotation.x = -0.7;
   group.add(armR);
   parts.armR = armR;
 
   const head = new THREE.Group();
   head.position.set(0, 1.44, 0);
   part(head, SKIN, 0.3, 0.3, 0.28, 0, 0.15, 0);
-  part(head, BEARD, 0.28, 0.24, 0.12, 0, 0.04, 0.13);     // beard on the chin
   part(head, 0x2f2a26, 0.05, 0.05, 0.02, -0.08, 0.2, 0.145);
   part(head, 0x2f2a26, 0.05, 0.05, 0.02, 0.08, 0.2, 0.145);
+  group.add(head);
+  parts.head = head;
+  return { group, parts, jacket: [torso, leftSleeve, rightSleeve] };
+}
+
+export function createTownPerson(role) {
+  const outfits = {
+    builder: { name: 'Bruno', coat: 0xae713a, pants: 0x47576a },
+    grandma: { name: 'Grandma', coat: 0x795a82, pants: 0x62576a },
+    mechanic: { name: 'Mia the Mechanic', coat: 0x435f79, pants: 0x3c4b61 },
+  };
+  const { name, coat, pants } = outfits[role];
+  const { group, parts } = createPersonBody(coat, pants);
+  const { head, armR } = parts;
+  group.name = name;
+  part(group, SKIN, 0.11, 0.11, 0.11, -0.3, 0.77, 0);
+  part(head, 0xb97957, 0.09, 0.055, 0.048, 0, 0.132, 0.15);
+  part(head, 0x714737, 0.082, 0.018, 0.023, 0, 0.086, 0.149);
+  if (role === 'builder') {
+    part(head, 0xe8b544, 0.39, 0.075, 0.39, 0, 0.296, 0.024);
+    part(head, 0xf3c44d, 0.32, 0.14, 0.31, 0, 0.376, 0);
+    part(head, 0xe5a636, 0.19, 0.043, 0.25, 0, 0.443, -0.007);
+    part(group, 0xe6aa43, 0.39, 0.44, 0.043, 0, 1.047, 0.158);
+    for (const x of [-0.12, 0.12]) part(group, 0xf1e4a1, 0.048, 0.43, 0.043, x, 1.046, 0.185);
+    part(group, 0x5e4737, 0.48, 0.091, 0.323, 0, 0.815, 0);
+    part(group, 0x906440, 0.15, 0.19, 0.13, 0.2, 0.78, 0.19);
+    part(group, 0xb4b4ad, 0.045, 0.13, 0.05, 0.2, 0.914, 0.196);
+  } else if (role === 'grandma') {
+    part(head, 0xbebbb5, 0.32, 0.095, 0.29, 0, 0.292, -0.02);
+    part(head, 0xd2cfca, 0.16, 0.15, 0.14, 0, 0.29, -0.17);
+    for (const x of [-0.082, 0.082]) {
+      part(head, 0xc8c4bd, 0.059, 0.17, 0.26, Math.sign(x) * 0.132, 0.218, -0.036);
+      for (const y of [0.156, 0.232]) part(head, 0x654d38, 0.102, 0.018, 0.021, x, y, 0.16);
+      for (const dx of [-0.043, 0.043]) part(head, 0x654d38, 0.017, 0.089, 0.021, x + dx, 0.194, 0.16);
+    }
+    part(head, 0x654d38, 0.073, 0.017, 0.021, 0, 0.202, 0.164);
+    for (const side of [-1, 1]) {
+      const shawl = part(group, 0xb98290, 0.11, 0.31, 0.07, side * 0.097, 1.188, 0.157);
+      shawl.rotation.z = side * 0.71;
+    }
+    part(group, 0xe5c6a3, 0.31, 0.32, 0.04, 0, 0.85, 0.154);
+    part(group, 0xf0dab9, 0.12, 0.085, 0.026, -0.068, 0.83, 0.181);
+  } else {
+    part(head, 0x573b31, 0.32, 0.08, 0.30, 0, 0.29, -0.02);
+    part(head, 0x573b31, 0.11, 0.23, 0.14, 0.1, 0.11, -0.15);
+    part(head, 0x415878, 0.34, 0.105, 0.31, 0, 0.34, 0);
+    part(head, 0x293d53, 0.33, 0.042, 0.15, 0, 0.313, 0.15);
+    part(group, 0xe8ab4d, 0.44, 0.055, 0.048, 0, 1.12, 0.158);
+    part(group, 0xcdd3cd, 0.10, 0.066, 0.025, -0.12, 1.065, 0.17);
+    part(group, 0x283d53, 0.13, 0.15, 0.03, 0.115, 0.90, 0.168);
+  }
+  return { name, group, update(time) {
+    armR.rotation.x = -0.07 + Math.sin(time * 1.3) * 0.06;
+    head.rotation.y = Math.sin(time * 0.65) * 0.17;
+  } };
+}
+
+/** The fisherman and his alternate co-pilot uniform share a rig. */
+export function createFisherman() {
+  const { group, parts, jacket } = createPersonBody();
+  const { head, armR } = parts;
+  armR.rotation.x = -0.7;
+  part(head, BEARD, 0.28, 0.24, 0.12, 0, 0.04, 0.13);
   const knitCap = new THREE.Group();
   part(knitCap, HAT, 0.34, 0.18, 0.32, 0, 0.38, 0);
   part(knitCap, HAT, 0.36, 0.07, 0.34, 0, 0.29, 0);
@@ -88,9 +148,7 @@ export function createFisherman() {
   part(insignia, UNIFORM_GOLD, 0.1, 0.035, 0.022, -0.12, 1.16, 0.158);
   insignia.visible = false;
   group.add(insignia);
-  parts.kit = { knitCap, pilotCap, insignia, jacket: [torso, leftSleeve, rightSleeve] };
-  group.add(head);
-  parts.head = head;
+  parts.kit = { knitCap, pilotCap, insignia, jacket };
 
   const rod = new THREE.Group();                          // held over the water
   rod.position.set(0.28, 1.06, 0.12);

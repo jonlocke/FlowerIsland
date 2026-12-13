@@ -3347,7 +3347,10 @@ renderer.setAnimationLoop(() => {
     christmasStory.update(player, canopyTime.value, islandTime.hours);
     flowerTown.setNight(dayNight.getNight(), player, islandTime);
   }
-  if (activeWorld === 'flight') builderShop.update(canopyTime.value, dayNight.getNight(), runwayJobs.isExtended('volcanic'));
+  if (activeWorld === 'flight') {
+    hangar.mechanic.update(canopyTime.value);
+    builderShop.update(canopyTime.value, dayNight.getNight(), runwayJobs.isExtended('volcanic'));
+  }
   islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
   flowers.setNight(dayNight.getNight(), dt);
   if (!dayNight.isDarkNow() || activeWorld !== 'blender') headlampOn = false;

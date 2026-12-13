@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeBox, townSign } from './flowerTown.js';
-import { makeTownPerson } from './christmasStory.js';
+import { createTownPerson } from './fisherman.js';
 import { VOLCANIC_HANGAR } from './flightWorld.js';
 
 export function createHangar() {
@@ -81,7 +81,7 @@ export function createHangar() {
     group.add(placard);
     bays.set(id, bay);
   }
-  const mechanic = makeTownPerson('Mia the Mechanic', 0x416c8e, 0x563a2d);
+  const mechanic = createTownPerson('mechanic');
   mechanic.group.position.set(-6.75, 0.08, 3.19);
   box(-7.1, 0.53, 2.31, 1.26, 0.92, 0.48, 0x9e493c);
   box(-7.1, 1.02, 2.31, 1.31, 0.12, 0.52, steel);
