@@ -1,4 +1,4 @@
-import { buildCitation } from './jetModels.js';
+import { buildCitation, buildHarrier } from './jetModels.js';
 import { createFlightBank, createFleet, FLEET } from './flightBank.js';
 import { createHangar } from './hangar.js';
 import { createChristmasStory } from './christmasStory.js';
@@ -145,6 +145,7 @@ let activeWorld = 'blender';
 let flightWorldData = null;
 const hangar = createHangar();
 hangar.bays.get('citation').add(buildCitation());
+hangar.bays.get('harrier').add(buildHarrier());
 worlds.flight.add(hangar.group);
 function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
@@ -952,6 +953,17 @@ function updateFlight(dt) {
   aircraft.updateRoute();
   if (!hadTerrainContact && aircraft.state.terrainHitCooldown > 0) {
     showMessage('Too low over the ridge. Climb and follow the valley.', 3);
+  }
+  if (aircraft.state.vertical && aircraft.state.throttle < 0.445 && !flightMode.landing) {
+    const position = aircraft.group.position;
+    const touchdown = airports.find(a => Math.abs(a.x - position.x) <= (a.runwayLength ?? 26) / 2
+      && Math.abs(a.z - position.z) < 4 && position.y <= a.runwayY + 0.77);
+    if (touchdown) {
+      flightMode.destination = touchdown;
+      aircraft.state.airborne = false;
+      aircraft.state.landed = true;
+      flightMode.landing = true;
+    }
   }
   if (flightMode.landing && aircraft.state.landed) finishLanding();
 
@@ -2022,6 +2034,9 @@ window.addEventListener('keydown', (e) => {
     else tryPounce();
   }
   if (e.code === 'KeyV') setThirdPerson(!thirdPerson);
+  if (e.code === 'KeyN' && (flightMode.active || flightMode.boarding) && !finale && aircraft.toggleVertical()) {
+    showMessage(aircraft.state.vertical ? 'Harrier vertical mode · E climb, Q descend, half throttle to hover' : 'Harrier wing-borne mode', 5);
+  }
   // Flight controls (Phase 3)
   if (e.code === 'KeyX' && deathStarEncounterActive && flightMode.active && controls.isLocked) {
     aircraft.barrelRoll();
@@ -2725,6 +2740,8 @@ function updateCamera(dt) {
 // Debug handle for headless testing (Playwright browser_evaluate).
 window.__game = {
   christmasStory, questLog, fleet,
+  toggleNozzles: () => aircraft.toggleVertical(),
+  get nozzleMode() { return aircraft.state.vertical ? 'vertical' : 'wing-borne'; },
   get aircraftProfile() { return { id: aircraft.modelId, ...aircraft.profile }; },
   get wallet() { return flowers.inventory.coins; },
   setWallet: amount => { flowers.inventory.coins = amount; },

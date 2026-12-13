@@ -47,4 +47,24 @@ function addGear(group, nose, spread) {
   group.add(gear);
 }
 
-export const JET_BUILDERS = { citation: buildCitation };
+export function buildHarrier() {
+  const group = new THREE.Group();
+  const paint = 0x7d8f87;
+  tube(group, paint, 0, 0, 0, 0.54, 0.42, 4.0);
+  tube(group, paint, 0, 0, 2.24, 0.10, 0.54, 0.6);
+  box(group, GLASS, 0, 0.46, 1.29, 0.69, 0.25, 0.65);
+  box(group, paint, 0, 0.45, -1.73, 0.12, 1.2, 0.85);
+  box(group, paint, 0, -0.07, -1.74, 2.1, 0.12, 0.54);
+  const nozzles = new THREE.Group();
+  nozzles.name = 'nozzles';
+  for (const side of [-1, 1]) {
+    box(group, paint, side * 1.40, -0.06, -0.35, 2.5, 0.15, 1.12).rotation.y = side * 0.33;
+    tube(group, GLASS, side * 0.56, 0.12, 0.78, 0.29, 0.19, 0.51);
+    for (const z of [-0.82, 0.12]) tube(nozzles, 0x373e42, side * 0.59, -0.19, z, 0.16, 0.2, 0.28);
+  }
+  group.add(nozzles);
+  addGear(group, 1.37, 1.18);
+  return group;
+}
+
+export const JET_BUILDERS = { citation: buildCitation, harrier: buildHarrier };

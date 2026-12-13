@@ -196,6 +196,7 @@ export function createAircraft() {
   let profile = FLEET.pa24;
   const state = {
     airborne: false,
+    vertical: false,
     throttle: 0.5, // 0..1
     pitch: 0, // rad, positive = nose up
     roll: 0, // rad, positive = right bank
@@ -314,11 +315,19 @@ export function createAircraft() {
       state.routeLine = null;
     },
 
+    toggleVertical() {
+      if (modelId !== 'harrier' || state.autoland) return false;
+      state.vertical = !state.vertical;
+      state.throttle = 0.5;
+      return true;
+    },
+
     /** Take off: set airborne, climb. */
     takeoff() {
       state.airborne = true;
       state.speed = profile.speed * 0.6;
-      state.pitch = 0.15; // slight nose up
+      state.pitch = state.vertical ? 0 : 0.15;
+      if (state.vertical) state.throttle = 0.85;
     },
 
     /** Engage the auto-landing glide (List 4 item 9): level out, glide to
@@ -343,7 +352,23 @@ export function createAircraft() {
     update(dt, input) {
       group.userData.spinProp(dt);
 
+      const nozzles = models.get('harrier')?.getObjectByName('nozzles');
+      if (nozzles) {
+        for (const nozzle of nozzles.children) {
+          nozzle.rotation.x = THREE.MathUtils.lerp(nozzle.rotation.x, state.vertical ? 0 : Math.PI / 2, dt * 6);
+        }
+      }
       if (!state.airborne) return false;
+      if (state.vertical && !state.autoland) {
+        state.throttle = THREE.MathUtils.clamp(state.throttle + input.throttleDelta * dt, 0, 1);
+        const lift = Math.abs(state.throttle - 0.5) < 0.055 ? 0 : (state.throttle - 0.5) * 6;
+        state.pitch *= 1 - Math.min(1, dt * 5);
+        state.roll *= 1 - Math.min(1, dt * 5);
+        state.speed = 0;
+        group.position.y = Math.max(0.8, group.position.y + lift * dt);
+        group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+        return false;
+      }
 
       // Auto-landing glide: level out, glide to the runway centre, descend
       // until touchdown. Player input is ignored while engaged.
