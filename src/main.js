@@ -1213,7 +1213,7 @@ loader.load(
     worldLoaded = true;
     placeStallCat();
     placeClanCats();
-    christmasStory.placeHomeClues((x, z) => groundBelow(x, z, 30));
+    christmasStory.placeHomeClues((x, z) => groundBelow(x, z, 30), islandGroundHeight);
     avaFlowers.place('blender', (x, z) => groundBelow(x, z, 30));
     placeFisherman();
     if (gatewayAccess) raiseGateway({ restore: true });
@@ -1582,7 +1582,8 @@ function tryInteract() {
     if (christmasReply) {
       const wasLocked = !townScenery.parent;
       syncTownUnlock();
-      showMessage(wasLocked && townScenery.parent ? 'You found Leafkit! The bridge to Flower Town is open.' : christmasReply);
+      showMessage(wasLocked && townScenery.parent
+        ? 'Leafkit is home with Sandstorm! The bridge to Flower Town is open.' : christmasReply);
       return;
     }
   }
@@ -1914,7 +1915,9 @@ function renderDialogue() {
           ? 'Welcome, pilot! Pick a plane here, then meet it on the runway.'
           : talkCat.kind === 'grandma'
             ? 'Hello, love. Come see what came in the post!'
-            : `${talkCat.cat.name} blinks at you, tail curled.`);
+            : talkCat.cat.name === 'Sandstorm'
+              ? 'Come sit with me, Firestar. There is a warm spot by the kits.'
+              : `${talkCat.cat.name} blinks at you, tail curled.`);
   dlgOptionsEl.innerHTML = '';
   for (const opt of dialogueOptions()) {
     const b = document.createElement('button');
@@ -2328,6 +2331,7 @@ function setWorld(name) {
   setFinaleDialogue(null);
   islandDefense.stop();
   activeWorld = name;
+  christmasStory.endReunion();
   rowingBoat.reset();
   rowingBoat.group.visible = name === 'blender';
   dressFishermanForFlight(fisherman.group, name === 'flight');
@@ -3432,7 +3436,8 @@ renderer.setAnimationLoop(() => {
   const islandTime = dayNight.getTime();
   avaFlowers.update(dt, canopyTime.value, dayNight.getNight(), activeWorld, player);
   if (activeWorld === 'blender') {
-    christmasStory.update(player, canopyTime.value, islandTime.hours, rowingBoat.aboard ? rowingBoat.rig : null);
+    christmasStory.update(player, canopyTime.value, islandTime.hours, rowingBoat.aboard ? rowingBoat.rig : null,
+      { night: dayNight.getNight(), reunion: !islandDefense.active });
     flowerTown.setNight(dayNight.getNight(), player, islandTime);
   }
   if (activeWorld === 'flight') {

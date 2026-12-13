@@ -6,7 +6,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Ava's Christmas
-- Rescuing Button opens the bridge to a snowy Alpine village, surrounded by misty meadow hills.
+- Rescuing Leafkit opens the bridge to a snowy Alpine village, surrounded by misty meadow hills.
+- The old fisherman sells a rowing boat for 50 coins. Row around Flower Island, land on its beaches, and pick Water Lilies from patches that regrow in a minute.
+- Firestar leads the renamed Clan. Visit Sandstorm and their daughters in the nursery, and read how Clan names, mentors and deputies work in the journal.
 - Added Ava's Tark Flower, Dark Flower, Pine Flower, Sun Flower and Water Lily, with a collection in the inventory and a rowing boat at the jetty.
 - Rebuilt Flower Town with snowy shops, a cottage for Grandma, and an illuminated Christmas square.
 - Find Mia at the signed flight hangar beside Bruno on the volcanic island and board your selected aircraft on the runway.

@@ -320,10 +320,17 @@ export const CLAN_CATS = [
  * ~5 units it turns to face them and wags faster, like a friendly greeting.
  * update(dt, playerPos).
  */
-export function createClanCat({ name = 'clan cat', fur = FUR, belly = BELLY, eye = EYE } = {}) {
-  const group = buildCat({ fur, belly, eye });
+export function createClanCat({ name = 'clan cat', fur = FUR, belly = BELLY, eye = EYE, sitting = false, stripe } = {}) {
+  const group = buildCat({ fur, belly, eye, sitting });
   group.name = `clan-cat-${name}`;
   const { parts } = group.userData;
+  if (stripe) {
+    for (const side of [-1, 1]) {
+      part(parts.head, stripe, 0.032, 0.036, 0.008, side * 0.06, 0.265, 0.174).rotation.z = side * 0.26;
+      part(parts.head, stripe, 0.007, 0.037, 0.11, side * 0.193, 0.15, 0.044);
+    }
+    part(parts.head, stripe, 0.026, 0.048, 0.008, 0, 0.266, 0.174);
+  }
   let glanceYaw = 0;
   let glanceAt = 2;
 

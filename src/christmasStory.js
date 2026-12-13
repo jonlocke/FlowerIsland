@@ -4,6 +4,7 @@ import { POST_COUNTER, townSign } from './flowerTown.js';
 import { expansionHeight } from './islandExpansion.js';
 import { createTownPerson } from './fisherman.js';
 import { createClanCat } from './cat.js';
+import { createClanNursery } from './clanNursery.js';
 
 export const SECRET_GARDEN = { x: -26, z: -94 };
 
@@ -44,10 +45,15 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
   grandma.group.position.set(POST_COUNTER.x, POST_COUNTER.y, POST_COUNTER.z);
   const group = new THREE.Group();
   const home = new THREE.Group();
-  const sandstorm = createClanCat({ name: 'Sandstorm', fur: 0xe7b984, belly: 0xfae6c8, eye: 0x6e9b56 });
-  const nursery = { kitBed: new THREE.Vector3(10.75, 5, 9.05) };
-  sandstorm.group.position.set(10.12, 5, 8.6);
-  home.add(sandstorm.group);
+  const sandstorm = createClanCat({
+    name: 'Sandstorm', fur: 0xecc295, belly: 0xffebcc, eye: 0x729f59, stripe: 0xc68658, sitting: true,
+  });
+  const nursery = createClanNursery();
+  const squirrelpaw = clanCats.find(cat => cat.name === 'Squirrelpaw');
+  const siblingHome = new THREE.Vector3();
+  let siblingYaw = 0;
+  let siblingVisiting = false;
+  home.add(sandstorm.group, nursery.group);
   const garden = plantMessage();
   const lookout = townSign('Look at your Christmas garden', 4.5);
   lookout.position.set(SECRET_GARDEN.x, expansionHeight(SECRET_GARDEN.x, SECRET_GARDEN.z - 8) + 1.2,
@@ -77,6 +83,7 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
         unlockLore('clan-names');
         return 'Leafkit will be Leafpaw when she starts training. Each cat keeps the first part of their name as they grow.';
       } },
+      { label: 'Ask about the nursery', reply: () => 'Queens look after the kits here. There is always a soft bed and room for one more.' },
       ...(townUnlocked() ? [{
         label: kitten.exploring ? 'Let Leafkit rest here' : 'Can Leafkit come with me?',
         reply() {
@@ -89,12 +96,22 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
         },
       }] : []),
     ];
-    if (name === 'Squirrelpaw' && !townUnlocked()) return [{
-      label: 'Ask about your sister',
-      reply: () => 'Leafkit was playing near the shore. Thistlepaw saw her ribbon!',
-    }];
-    if (!townUnlocked()) return kitten.options(name);
-    const list = [];
+    const clanTopics = [];
+    if (name === 'Squirrelpaw') {
+      clanTopics.push({ label: 'Ask about your sister', reply: () => townUnlocked()
+        ? 'Hi, Dad! I brought Leafkit my softest feather. Mum says she can keep it by her bed.'
+        : 'Leafkit was playing near the shore. Thistlepaw saw her ribbon!' });
+      clanTopics.push({ label: 'How is apprentice training?', reply: () =>
+        'Cloudtail is teaching me to listen quietly. Today I heard a finch before I saw it!' });
+    } else if (name === 'Thistlepaw') {
+      clanTopics.push({ label: 'Who is your mentor?', reply: () =>
+        'Greystripe! He shows me how to spot tracks and always waits when I need another try.' });
+    } else if (name === 'Brambleclaw') {
+      clanTopics.push({ label: 'Ask about being deputy', reply: () =>
+        'I help you look after the Clan, Firestar. A deputy becomes leader when the Clan needs a new one.' });
+    }
+    if (!townUnlocked()) return [...kitten.options(name).map(option => ({ ...option, quest: true })), ...clanTopics];
+    const list = [...clanTopics];
     if (name === 'Grandma' && !quests.status('parcel')) {
       list.push({ label: 'Is there any post for me?', reply: () => {
         quests.discover('parcel');
@@ -108,20 +125,40 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
     }
     if (clanCats.some(cat => cat.name === name) && quests.status('parcel') === 'active' && quests.count('parcel') < 5
         && !quests.hasStep('parcel', name)) {
-      list.push({ label: 'Ask for a piece of the map', reply: () => {
+      list.push({ label: 'Ask for a piece of the map', quest: true, reply: () => {
         quests.step('parcel', name);
         return quests.count('parcel') === 5
           ? 'That is the last piece! The map points to the Secret Meadow, west of town.'
           : 'I kept this map piece safe for you. Here you go!';
       } });
     }
-    return [...list, ...missions.flatMap(mission => mission.options?.(name) ?? [])];
+    const missionOptions = missions.flatMap(mission => mission.options?.(name) ?? []);
+    return [...list, ...missionOptions.map(option => ({ ...option, quest: true }))];
   }
 
-  function update(player, time, hours, boatSeat) {
+  function endReunion() {
+    if (!siblingVisiting) return;
+    squirrelpaw.group.position.copy(siblingHome);
+    squirrelpaw.group.rotation.y = siblingYaw;
+    siblingVisiting = false;
+  }
+
+  function update(player, time, hours, boatSeat, { night = 0, reunion = true } = {}) {
     kitten.update(player, time, boatSeat);
     sandstorm.update(0.035, player);
-    for (const [cat, marker] of markers) marker.visible = options(cat.name).length > 0;
+    nursery.update(night, player);
+    const distance = Math.hypot(player.x - nursery.sister.x, player.z - nursery.sister.z);
+    if (!reunion || kitten.exploring || distance > 9) endReunion();
+    else if (squirrelpaw && !siblingVisiting && distance < 4.8 && townUnlocked()) {
+      siblingHome.copy(squirrelpaw.group.position);
+      siblingYaw = squirrelpaw.group.rotation.y;
+      squirrelpaw.group.position.copy(nursery.sister);
+      squirrelpaw.group.rotation.y = -0.65;
+      siblingVisiting = true;
+    }
+    for (const [cat, marker] of markers) {
+      marker.visible = options(cat.name).some(option => option.quest);
+    }
     if (!townUnlocked()) return;
     for (const mission of missions) mission.update?.(player, time, hours);
     timeNow = Math.max(timeNow, time);
@@ -149,13 +186,11 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
   }
 
   return {
-    group, home, grandma, sandstorm, options, update, interact, townUnlocked,
-    placeHomeClues(ground) {
+    group, home, grandma, sandstorm, options, update, interact, townUnlocked, endReunion,
+    placeHomeClues(ground, terrain) {
       kitten.place(ground);
-      const sand = sandstorm.group.position;
-      sand.y = ground(sand.x, sand.z) ?? sand.y;
-      const bed = nursery.kitBed;
-      bed.y = ground(bed.x, bed.z) ?? bed.y;
+      nursery.place(terrain);
+      sandstorm.group.position.copy(nursery.queen);
     },
     frame(camera) {
       if (timeNow >= lookUntil) return;
