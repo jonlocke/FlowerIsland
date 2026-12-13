@@ -35,3 +35,19 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - Branch codex/xmas-ava-20261214 is stacked on PR 8 at 42388f1. The fisherman unlocks the rowboat for 50 coins. Lily patches regrow per bloom after one real-time minute. Button rides in a local seat and leaves at the chosen landing.
 - Clan renames preserve all quest IDs and migrate parcel names at load. Sandstorm has a nursery where Leafkit settles after rescue. Invite her through Sandstorm to take her boating.
 - Integrated Chromium playthrough passed through the boat, rescue, reunion, town quests, flights, finale and reload with no console errors. Stacked on PR 8 for review.
+
+## WORK-130 List 5 follow-ups (tess, 13 Dec)
+
+- Fixes 1-4 (night-sky seam, icy firs, fishing line, forest coverage) merged
+  to main earlier. Fix 5 swaps the box placeholder for Leah's glTF at
+  public/models/pa24-11p.glb via loadAircraftModel() in src/aircraft.js
+  (scale 0.5, y -0.875, re-pivoted propeller, refit seats and landing
+  light); placeholder stays as fallback if the load fails.
+- Fleet integration with main's setModel(): the glTF group is tracked in
+  group.userData.gltfModel, hidden off pa24, and placeholder groups stay
+  hidden once the glTF has loaded; seatCrew() uses COPILOT_SEAT for pa24
+  and [0.16, -0.28, 1.68] for jets.
+- Verified: build clean; headless Playwright 0 console errors with the glTF
+  loaded and all placeholder groups hidden; crew seated on the glTF airframe
+  at the runway spawn checked earlier with a screenshot.
+- PR #9 (tess/list5-20261211 -> main) raised; waiting on Jon to merge.
