@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createMailRun } from './catMissions.js';
+import { createMailRun, createFlowerThief } from './catMissions.js';
 import { POST_COUNTER } from './flowerTown.js';
 import { expansionHeight } from './islandExpansion.js';
 
@@ -65,7 +65,7 @@ export function createChristmasStory({ quests, reward }) {
   const garden = plantMessage();
   group.add(grandma.group, garden);
 
-  const missions = [createMailRun({ group, quests, reward })];
+  const missions = [createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
 
   function options(name) {
     const list = [];

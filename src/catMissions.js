@@ -52,3 +52,41 @@ export function createMailRun({ group, quests, reward }) {
     },
   };
 }
+
+export function createFlowerThief({ group, quests, reward }) {
+  const id = 'flower-thief';
+  const clues = [
+    storyStop(group, 9, -34, 'Dropped petals', 0xce5763),
+    storyStop(group, 22, -54, 'Little paw prints', 0x84624f),
+    storyStop(group, 34, -67, 'Scout droids', 0x647686),
+  ];
+  const droids = clues[2].prop;
+  for (const x of [-0.65, 0.65]) {
+    makeBox(droids, x, 0.3, 0, 0.37, 0.52, 0.37, 0x8b9aab);
+    makeBox(droids, x, 0.43, 0.2, 0.24, 0.07, 0.03, 0xbce5fa);
+  }
+  return {
+    options(name) {
+      if (name !== 'Storm' || quests.status(id) === 'complete') return [];
+      return [{ label: 'Find the missing flowers', reply() {
+        quests.discover(id);
+        return 'Blooms vanished overnight! Start in Poppy Meadow and follow the petals and prints.';
+      } }];
+    },
+    update() {
+      const count = quests.count(id);
+      clues.forEach(({ prop }, index) => { prop.visible = quests.status(id) === 'active' && index === count; });
+    },
+    interact(player) {
+      const index = clues.findIndex(({ prop, near }) => prop.visible && near(player));
+      if (index < 0 || !quests.step(id, index)) return null;
+      if (index === 2) {
+        quests.complete(id);
+        quests.discover('death-star');
+        reward(150, id, 'Scout droids! They were taking flowers to power the giant station.');
+        return 'Tell the pilots that the station is gathering power!';
+      }
+      return index === 0 ? 'The petals trail south toward the road.' : 'The tracks lead toward Daisy Lawn.';
+    },
+  };
+}

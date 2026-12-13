@@ -17,6 +17,9 @@ QUESTS.push({ id: 'parcel', name: "Grandma's Secret Parcel", giver: 'Grandma',
 QUESTS.push({ id: 'midnight-mail', name: 'Midnight Mail Run', giver: 'Snowpaw',
   objective: 'Deliver the cats’ letters to the meadow, wood and town at night.', target: 3, counter: 'letters' });
 
+QUESTS.push({ id: 'flower-thief', name: 'The Flower Thief', giver: 'Storm',
+  objective: 'Follow a trail of petals and paw prints to find the flower thief.', target: 3, counter: 'clues' });
+
 const KEY = SAVE_KEYS.quests;
 const LEGACY_KEY = SAVE_KEYS.legacyQuests;
 const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));
