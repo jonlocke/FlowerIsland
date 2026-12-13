@@ -20,6 +20,9 @@ QUESTS.push({ id: 'midnight-mail', name: 'Midnight Mail Run', giver: 'Snowpaw',
 QUESTS.push({ id: 'flower-thief', name: 'The Flower Thief', giver: 'Storm',
   objective: 'Follow a trail of petals and paw prints to find the flower thief.', target: 3, counter: 'clues' });
 
+QUESTS.push({ id: 'lost-kitten', name: 'The Lost Kitten', giver: 'Thistle',
+  objective: 'Ask around the town shops and check the flower basket.', target: 3, counter: 'shop clues' });
+
 const KEY = SAVE_KEYS.quests;
 const LEGACY_KEY = SAVE_KEYS.legacyQuests;
 const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));

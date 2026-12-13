@@ -65,7 +65,7 @@ export function createChristmasStory({ quests, reward }) {
   const garden = plantMessage();
   group.add(grandma.group, garden);
 
-  const missions = [createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
+  const missions = [createLostKitten({ group, quests, reward }), createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
 
   function options(name) {
     const list = [];

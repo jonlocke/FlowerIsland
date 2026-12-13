@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createClanCat } from './cat.js';
 import { makeBox, townSign } from './flowerTown.js';
 import { expansionHeight } from './islandExpansion.js';
 
@@ -87,6 +88,58 @@ export function createFlowerThief({ group, quests, reward }) {
         return 'Tell the pilots that the station is gathering power!';
       }
       return index === 0 ? 'The petals trail south toward the road.' : 'The tracks lead toward Daisy Lawn.';
+    },
+  };
+}
+
+export function createLostKitten({ group, quests, reward }) {
+  const id = 'lost-kitten';
+  const stops = [
+    storyStop(group, 7, -87.8, 'Ask at the bakery', 0xd59964),
+    storyStop(group, 25, -87.8, 'Ask at the toy shop', 0x83a7bb),
+    storyStop(group, 17.6, -97.7, 'Look in the basket', 0x9c7049),
+  ];
+  const kitten = createClanCat({ name: 'Button', fur: 0xd7985f, belly: 0xf6d9af });
+  kitten.group.scale.setScalar(0.46);
+  kitten.group.position.copy(stops[2].prop.position).add(new THREE.Vector3(0, 0.37, 0));
+  group.add(kitten.group);
+  let lastTime;
+  return {
+    options(name) {
+      if (name !== 'Thistle' || quests.status(id) === 'complete') return [];
+      return [{ label: 'Look for Button', reply() {
+        quests.discover(id);
+        return 'Button is missing! Could you start by asking at the bakery?';
+      } }];
+    },
+    update(player, time) {
+      const dt = Math.min(0.05, time - (lastTime ?? time));
+      lastTime = time;
+      const done = quests.status(id) === 'complete';
+      stops.forEach(({ prop }, index) => { prop.visible = quests.status(id) === 'active' && quests.count(id) === index; });
+      kitten.group.visible = done || stops[2].prop.visible;
+      if (!done) return;
+      const pos = kitten.group.position;
+      const dx = player.x - pos.x;
+      const dz = player.z - pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 10) pos.set(player.x - 0.9, player.y, player.z + 0.9);
+      else if (dist > 1.4) {
+        pos.x += dx / dist * dt * 4.2;
+        pos.z += dz / dist * dt * 4.2;
+        pos.y += (player.y - pos.y) * Math.min(1, dt * 10);
+        kitten.group.rotation.y = Math.atan2(dx, dz);
+      }
+    },
+    interact(player) {
+      const index = stops.findIndex(({ prop, near }) => prop.visible && near(player));
+      if (index < 0 || !quests.step(id, index)) return null;
+      if (index === 2) {
+        quests.complete(id);
+        reward(110, id, 'You found Button!');
+        return 'Button was fast asleep. Now she wants to follow you!';
+      }
+      return index === 0 ? 'The baker saw Button at the toy shop.' : 'A little tail went past toward the post office.';
     },
   };
 }
