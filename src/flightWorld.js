@@ -97,6 +97,10 @@ function trailGrade(x, z) {
   return { distance: Math.sqrt(closest), height };
 }
 
+function southApronDistance(x, z) {
+  return Math.max(-30 - x, x - 11, -24 - z, z + 8, 0);
+}
+
 function terrainHeight(x, z, name) {
   const radius = Math.hypot(x, z);
   const profile = SURFACES[name];
@@ -135,7 +139,9 @@ function terrainHeight(x, z, name) {
     const rim = THREE.MathUtils.lerp(bowl, height, THREE.MathUtils.smoothstep(r, 1.10, 1.55));
     height = r <= 1 ? bowl : Math.max(rim, Math.min(height + 4, level + (r - 1) * 2));
   }
-  return height;
+  return name === 'volcanic'
+    ? THREE.MathUtils.lerp(base, height, THREE.MathUtils.smoothstep(southApronDistance(x, z), 0, 7))
+    : height;
 }
 
 // Boat docking spots: open water just past each pier tip (the deck runs
@@ -351,6 +357,7 @@ function dressTerrain(name, group, terrain) {
       const x = centerX + (next() - 0.5) * scatter;
       const z = centerZ + (next() - 0.5) * scatter;
       if (Math.abs(z) < 12 || (Math.abs(x) < 14 && Math.abs(z) < 17)) continue;
+      if (name === 'volcanic' && southApronDistance(x, z) < 2) continue;
       if (coastDistance(x, z, profile) < 1.2) continue;
       if (Math.abs(x - profile.pierX) < 4 && z > shoreBanks(x, profile).south - 8) continue;
       if (profile.lakes.some(([lx, lz, w, d]) => Math.hypot((x - lx) / w, (z - lz) / d) < 1.14)) continue;
@@ -516,6 +523,7 @@ function forestLandPoints(name) {
 function forestSpotOk(name, x, z, profile) {
   if (coastDistance(x, z, profile) < 3) return false;
   if (Math.abs(z) <= 10 || (Math.abs(x) <= 17 && Math.abs(z) <= 17)) return false;
+  if (name === 'volcanic' && southApronDistance(x, z) < 4) return false;
   if (Math.hypot(x + 1.5, z - 9) < 6) return false;
   if (Math.hypot(x - 6.6, z - 13.8) < 4) return false;
   if (Math.hypot(x, z + 7) < 5) return false;
@@ -567,6 +575,7 @@ function addForest(group, theme, positions) {
       if (roots.some(root => Math.hypot(root.x - x - dx, root.z - z - dz) < 2.8)) continue;
       const lake = SURFACES[theme].lakes.some(([lx, lz, w, d]) => Math.hypot((x + dx - lx) / w, (z + dz - lz) / d) < 1.08);
       if (lake || (Math.abs(z) > 10 && Math.abs(z + dz) < 11)) continue;
+      if (theme === 'volcanic' && southApronDistance(x + dx, z + dz) < 3) continue;
       probe.ray.origin.set(x + dx, 90, z + dz);
       const hit = probe.intersectObject(terrain, true)[0];
       if (!hit || hit.face.normal.y < 0.66) continue;

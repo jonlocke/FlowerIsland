@@ -33,3 +33,4 @@ Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. 
 
 - Tested original market, fishing, Gateway and Stand Together. Flight checks covered all three runway builds, shop reload, all six A320 routes and 1,200-credit fares. Long legs were skipped to the approach in debug.
 - A dedicated garden sign gives Ava an overhead view. The scripted finale remains in the PA-24.
+- Graded the volcanic south apron after a screenshot revealed terrain cutting through the hangar floor. Existing runway alignment is unchanged.
