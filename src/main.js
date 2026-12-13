@@ -1650,9 +1650,11 @@ function dialogueOptions() {
           for (const [modelId, bay] of hangar.bays) bay.visible = modelId !== fleet.selected;
           if (!flightMode.boarding && !flightMode.active) {
             aircraft.setModel(fleet.selected);
-            aircraft.setModel(fleet.selected);
-    for (const [id, bay] of hangar.bays) bay.visible = id !== fleet.selected;
-    aircraft.reset(runwaySpawn(airports[0]), RUNWAY_SPAWN_YAW);
+            const volcanic = airports.find(airport => airport.name === 'volcanic');
+            aircraft.reset(runwaySpawn(volcanic), RUNWAY_SPAWN_YAW);
+          }
+          if (fleet.selected === id && !requirement) {
+            dlgReply += ' Follow the yellow line to the runway to board.';
           }
           renderDialogue();
         },
@@ -1836,7 +1838,11 @@ function renderDialogue() {
       ? 'Those pesky foxes in their speedboats are scaring the fish again. I had a bite just before they came roaring past!'
       : talkCat.kind === 'ticket'
         ? 'The ticket agent looks up from the timetable.'
-        : `${talkCat.cat.name} blinks at you, tail curled.`);
+        : talkCat.kind === 'mechanic'
+          ? 'Welcome, pilot! Pick a plane here, then meet it on the runway.'
+          : talkCat.kind === 'grandma'
+            ? 'Hello, love. Come see what came in the post!'
+            : `${talkCat.cat.name} blinks at you, tail curled.`);
   dlgOptionsEl.innerHTML = '';
   for (const opt of dialogueOptions()) {
     const b = document.createElement('button');
@@ -2563,7 +2569,7 @@ function travelGateway(to) {
   }
   chirp();
   showMessage(to === 'flight'
-    ? 'The world ripples - FireStar transforms into a girl pilot, ready for flight.'
+    ? 'Welcome, pilot! Mia is at the volcanic hangar beside Bruno.'
     : 'The world ripples - the girl pilot transforms back into FireStar, home on Flower Island.', 4);
   return true;
 }
