@@ -48,7 +48,16 @@ Status: branch pushed.
   __game.setOrbit(yaw,pitch) (save/restore hook via window.__origSetOrbit);
   lookAt() is overwritten each frame in third person; game clock runs fast so
   setHours(12.5) immediately before the screenshot.
-- Next: Fix 3 (fishing line visible after flight).
+- Fix 3 DONE + verified: setWorld('blender') now sets
+  `rodRig.world.visible = fishing.phase !== 'idle'` (was unconditional true,
+  leaving line+bobber floating after a flight). Added `__game.rodRig` hook.
+  Playwright: flight→blender round trip keeps worldVisible false while idle;
+  castFishing at jetty -> true; reelFishing -> false; 0 console errors.
+  Gotchas: travelGateway has a 2 s cooldown (gatewayCd); returning to blender
+  needs gatewayStones.blender, i.e. call __game.raiseGateway() first when the
+  gateway was never raised (dev session). createCatRod(): cast() shows
+  group+world, hide() hides both.
+- Next: Fix 4 (tree coverage 20-35% on flight-world islands).
 
 ## Session 2026-12-13 (night): flight-world fox boats + model refinement
 

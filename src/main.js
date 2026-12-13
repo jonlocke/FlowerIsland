@@ -2120,7 +2120,9 @@ function setWorld(name) {
     playerCat.group.visible = thirdPerson;
     playerGirl.group.visible = false;
     house.group.visible = true;
-    rodRig.world.visible = true;
+    // Line + bobber only while actually cast; returning from a flight must
+    // not leave them floating on the sea when fishing.phase is 'idle'.
+    rodRig.world.visible = fishing.phase !== 'idle';
     stallCat.group.visible = true;
     unseatCrew(); // safety: crew always stand on the ground between flights
     placeFisherman(); // re-place: keeps a no-ground clan cat / fisherman hidden
@@ -2717,6 +2719,9 @@ window.__game = {
       phase: fishing.phase, timer: fishing.timer, learned: learnedFishing,
       hasRod, fishCount, atTip: nearJettyTip(),
     };
+  },
+  get rodRig() {
+    return { worldVisible: rodRig.world.visible, rodVisible: rodRig.group.visible };
   },
   giveRod: () => { hasRod = true; },
   teachFishing: () => { learnedFishing = true; },
