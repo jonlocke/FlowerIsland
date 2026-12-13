@@ -10,7 +10,20 @@
     <section id="opening-loading" aria-label="Flower Island">
       <div class="opening-title" aria-hidden="true">Flower<br />Island</div>
       <div class="opening-progress" role="status">Loading<span aria-hidden="true"></span></div>
-      <button id="opening-continue" class="opening-progress" type="button" hidden>Press any key</button>
+      <div id="opening-menu" class="opening-progress" hidden>
+        <div id="opening-choices">
+          <button id="opening-continue" type="button">Press any key</button>
+          <button id="opening-restart" type="button" hidden>Restart</button>
+        </div>
+        <div id="opening-confirm" hidden>
+          <p>Start over? This clears your saved Flower Island progress.</p>
+          <div>
+            <button id="opening-cancel" type="button">Cancel</button>
+            <button id="opening-reset" type="button">Restart game</button>
+          </div>
+          <p id="opening-save-error" role="alert" hidden>Could not clear the save. You can still continue.</p>
+        </div>
+      </div>
     </section>
     <div id="overlay" class="hidden">
       <div class="panel">
@@ -63,6 +76,8 @@
           <li><b>Mouse 1</b> swipe / <b>F</b> pounce (defensive moves)</li>
           <li><b>V</b> third-person view (see FireStar)</li>
           <li><b>J</b> open the journal (the island story, your clan, your goal)</li>
+          <li><b>K</b> open the quest log</li>
+          <li><b>I</b> open inventory</li>
           <li><b>Esc</b> release the mouse</li>
         </ul>
       </div>
@@ -72,6 +87,15 @@
       <span id="clock"></span>
       <span id="fps"></span>
     </div>
+    <button id="quests-button" class="chip" type="button" aria-controls="quests-panel" aria-expanded="false" title="Quest log (K)">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="5" y="4" width="14" height="17" rx="2" fill="#f0d491"/>
+        <rect x="8" y="2" width="8" height="5" rx="1.5" fill="#a46c37"/>
+        <path d="M8 11l1.5 1.5L12 10m-4 7l1.5 1.5L12 16m2-5h3m-3 6h3" fill="none" stroke="#574024" stroke-width="1.4"/>
+      </svg>
+      Quests
+    </button>
+    <button id="inventory-button" class="chip" type="button" aria-controls="inventory-panel" aria-expanded="false" title="Inventory (I)">Inventory</button>
     <div id="stats">
       <div class="chip" id="chip-backpack">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -152,6 +176,25 @@
       <div id="jr-title">Journal</div>
       <div id="jr-entries"></div>
       <div class="jr-close">J or E - close</div>
+    </div>
+    <div id="quests-panel" class="game-menu" role="dialog" aria-modal="true" aria-labelledby="quests-title" hidden>
+      <section tabindex="0">
+        <header>
+          <h2 id="quests-title">Quest log</h2>
+          <button id="quests-close" type="button">Close</button>
+        </header>
+        <ul id="quest-list"></ul>
+        <p id="quests-summary"></p>
+      </section>
+    </div>
+    <div id="inventory-panel" class="game-menu" role="dialog" aria-modal="true" aria-labelledby="inventory-title" hidden>
+      <section tabindex="0">
+        <header>
+          <h2 id="inventory-title">Inventory</h2>
+          <button id="inventory-close" type="button">Close</button>
+        </header>
+        <ul id="inventory-list"></ul>
+      </section>
     </div>
     <div id="message"></div>
     <div id="island-defense-hud" hidden></div>

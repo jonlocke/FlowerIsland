@@ -104,13 +104,8 @@ export function createGirlPilot() {
   group.name = 'girl-pilot';
   const { parts } = group.userData;
   let cycle = 0; // leg swing phase
-
-  // Rest transforms for the walk animation
-  const rest = {
-    head: parts.head.position.clone(),
-    arms: [parts.armL.position.clone(), parts.armR.position.clone()],
-    legs: [parts.legL.position.clone(), parts.legR.position.clone()],
-  };
+  let stride = 0;
+  let motionTime = 0;
 
   let saluteT = 0; // List 4 item 17: salute animation timer
 
@@ -125,6 +120,7 @@ export function createGirlPilot() {
      *  for the seat is never overwritten. */
     setSeated(on) {
       this.seated = on;
+      stride = 0;
       if (on) {
         parts.legL.rotation.x = -1.35;
         parts.legR.rotation.x = -1.35;
@@ -162,6 +158,7 @@ export function createGirlPilot() {
 
       const speed = ctx.speed || 0;
       const moving = speed > 0.1;
+      motionTime += dt;
 
       // List 4 item 17: salute animation overrides arm pose
       if (saluteT > 0) {
@@ -180,37 +177,19 @@ export function createGirlPilot() {
         parts.armR.rotation.z = 0;
       }
 
-      if (moving) {
-        cycle += dt * (ctx.running ? 12 : 8);
-        const swing = Math.sin(cycle) * 0.4;
-
-        // Leg swing
-        parts.legL.rotation.x = swing;
-        parts.legR.rotation.x = -swing;
-
-        // Arm swing (opposite to legs)
-        parts.armL.rotation.x = -swing * 0.6;
-        parts.armR.rotation.x = swing * 0.6;
-
-        // Slight body bob
-        parts.torso.position.y = Math.abs(Math.sin(cycle * 2)) * 0.03;
-      } else {
-        // Idle: return to rest, gentle breathing
-        const breathe = Math.sin(Date.now() * 0.002) * 0.01;
-        parts.legL.rotation.x = 0;
-        parts.legR.rotation.x = 0;
-        parts.armL.rotation.x = breathe;
-        parts.armR.rotation.x = -breathe;
-        parts.torso.position.y = 0;
+      stride = THREE.MathUtils.damp(stride, moving && ctx.onGround ? 1 : 0, 12, dt);
+      if (ctx.onGround && (moving || stride > 0.01)) {
+        cycle = (cycle + dt * (ctx.running ? 12 : 8)) % (2 * Math.PI);
       }
-
-      // Jump pose: tuck legs slightly
-      if (!ctx.onGround) {
-        parts.legL.rotation.x = 0.3;
-        parts.legR.rotation.x = -0.3;
-        parts.armL.rotation.x = -0.5;
-        parts.armR.rotation.x = -0.5;
-      }
+      const swing = Math.sin(cycle) * (ctx.running ? 0.53 : 0.4) * stride;
+      const armSwing = -swing * 0.65 + Math.sin(motionTime * 2) * 0.014 * (1 - stride);
+      const bob = Math.abs(Math.sin(cycle)) * 0.035 * stride;
+      const damp = (from, to) => THREE.MathUtils.damp(from, to, 18, dt);
+      parts.legL.rotation.x = damp(parts.legL.rotation.x, ctx.onGround ? swing : 0.3);
+      parts.legR.rotation.x = damp(parts.legR.rotation.x, ctx.onGround ? -swing : -0.3);
+      parts.armL.rotation.x = damp(parts.armL.rotation.x, ctx.onGround ? armSwing : -0.5);
+      parts.armR.rotation.x = damp(parts.armR.rotation.x, ctx.onGround ? -armSwing : -0.5);
+      parts.torso.position.y = damp(parts.torso.position.y, ctx.onGround ? bob : 0);
     },
   };
 }

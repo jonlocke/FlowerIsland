@@ -4,6 +4,8 @@
 // the clan cats in cat.js. Entries unlock as events happen in main.js;
 // unlocked ids persist in localStorage so the journal survives reloads.
 
+import { SAVE_KEYS } from './saveGame.js';
+
 export const LORE_ENTRIES = [
   {
     id: 'story',
@@ -75,7 +77,7 @@ export const LORE_ENTRIES = [
   },
 ];
 
-const STORE_KEY = 'flowerIsland.journal.v1';
+const STORE_KEY = SAVE_KEYS.journal;
 const ALWAYS = ['story', 'goal']; // the "what to do" entries, from day one
 
 export function loadUnlocked() {

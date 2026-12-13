@@ -10,6 +10,7 @@ const REWARD = 180;
 const lengthXZ = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export const DEFENSE_GUIDANCE = 'Click to swipe, F to pounce, E at the banner to rally your ally.';
+export const DEFENSE_SCENE_DURATION = { briefing: 8.4, victory: 8.5, defeat: 4.6 };
 
 export function createIslandDefense({ ground, friends, announce, reward }) {
   const group = new T.Group();
@@ -71,6 +72,7 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
       const start = route.spawns[i];
       rival.cat.group.visible = false;
       rival.badge.visible = !!start;
+      rival.cat.group.userData.parts.head.rotation.x = 0;
       rival.life = start ? 2 + wave + (i === 0 && wave === 2 ? 1 : 0) : 0;
       rival.delay = start ? i * 1.55 : Infinity;
       rival.retreat = rival.stun = 0;
@@ -80,6 +82,7 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
     allyCharges = 0;
     allyCooldown = 0;
     cloth.material.color.setHex(0xf7c843);
+    cloth.rotation.z = 0;
     ring.material.color.setHex(0xffd95d);
   }
 
@@ -170,7 +173,7 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
     if (phase === 'idle') return;
     time += dt;
     if (phase === 'briefing') {
-      if (time >= 8.4) {
+      if (time >= DEFENSE_SCENE_DURATION.briefing) {
         prepare(0);
         phase = 'regroup';
         time = 0;
@@ -179,10 +182,17 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
       return;
     }
     if (phase === 'victory') {
-      if (time >= 7.8) {
+      if (time >= DEFENSE_SCENE_DURATION.victory) {
         completed = true;
         stop();
         reward(REWARD);
+      }
+      return;
+    }
+    if (phase === 'defeat') {
+      if (time >= DEFENSE_SCENE_DURATION.defeat) {
+        stop();
+        announce('The banner fell. Speak to Bramble to try again.', 6);
       }
       return;
     }
@@ -245,8 +255,13 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
     ring.material.color.setHex(pressure ? 0xee7466 : 0xffd95d);
     ring.material.opacity = pressure ? 0.65 + 0.22 * Math.sin(time * 12) : 0.78;
     if (strength === 0) {
-      stop();
-      announce('The banner fell. Speak to Bramble to try again.', 6);
+      for (const rival of rivals) rival.cat.group.visible = false;
+      const scout = rivals[0].cat.group;
+      position(banner.position.x + 0.65, banner.position.z - 0.35, scout.position);
+      scout.visible = true;
+      cloth.rotation.z = -0.55;
+      phase = 'defeat';
+      time = 0;
     } else if (!threats) {
       if (wave === WAVES.length - 1) {
         cloth.material.color.setHex(0xffdf76);
@@ -273,7 +288,7 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
   return {
     group, banner, rivals, friends, start, stop, update, strike, rally,
     get active() { return phase !== 'idle'; },
-    get cinematic() { return phase === 'briefing' || phase === 'victory'; },
+    get cinematic() { return Object.hasOwn(DEFENSE_SCENE_DURATION, phase); },
     get completed() { return completed; },
     set completed(value) { completed = value; },
     get state() {

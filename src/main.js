@@ -28,18 +28,31 @@ import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
 import { createGirlPilot } from './girlPilot.js';
-import { createHouse } from './house.js';
+import { createHouse, detailBuildingMaterial } from './house.js';
 import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod, dressFishermanForFlight, seatFisherman } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
-import { createFlightWorld, FLIGHT_ISLANDS } from './flightWorld.js';
+import { createFlightWorld, FLIGHT_ISLANDS, flightSurfaceAt } from './flightWorld.js';
 import { createAircraft, createAirport } from './aircraft.js';
 import { createPassengerWalkers } from './passengerWalk.js';
-import { createFoxBoats } from './foxBoats.js';
-import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, muteGameAudio, musicInfo, munch, glug, laserPew, setBattleMusic, vaderCry, defenseVictoryFanfare } from './audio.js';
+import { createFoxBoats, createFlightFoxBoats } from './foxBoats.js';
+import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, muteGameAudio, musicInfo, munch, glug, laserPew, setBattleMusic, vaderCry, setDefenseSceneMusic } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 import { mountIntro, mountOutro } from './intro/mountIntro.js';
 import { createDeathStar } from './deathStar.js';
-import { createIslandDefense, DEFENSE_GUIDANCE } from './islandDefense.js';
+import { createIslandDefense, DEFENSE_GUIDANCE, DEFENSE_SCENE_DURATION } from './islandDefense.js';
+import { createIslandHorizon } from './islandHorizon.js';
+import { animateIslandCanopy, detailIslandSurface } from './islandSurfaces.js';
+import { refineIslandTrees } from './islandTrees.js';
+import { refineIslandBuildings } from './islandBuildings.js';
+import { addIslandPaths, gradeHills } from './islandPaths.js';
+import { rebuildPier } from './islandPier.js';
+import { bakeShoreDistance, createBeachDetails, createShoreLights, flattenShoreWater } from './islandShore.js';
+import { sampleDefenseCamera } from './islandDefenseCamera.js';
+import { createIslandWeather } from './islandWeather.js';
+import { createQuestLog } from './quests.js';
+import { hasSavedGame, resetSavedGame, SAVE_KEYS } from './saveGame.js';
+import { getFinaleApron, getFinaleCast, sampleFinaleBoarding, PILOT_SEAT, FINALE_BOARDING_SEATED } from './finaleBoarding.js';
+import { createNorthPoleGift, NORTH_POLE_GIFT } from './northPoleGift.js';
 
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
@@ -72,12 +85,13 @@ document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(DAY_SKY);
 scene.fog = new THREE.Fog(DAY_SKY, 40, 110);
+const islandHorizon = createIslandHorizon(scene);
 
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
 camera.position.set(SPAWN.x, 20, SPAWN.z);
 
 // ---------------------------------------------------------------- lights
-const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x6b5a3e, 1.2);
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x68744e);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d6, 2.2);
 sun.position.set(30, 45, 20);
@@ -86,13 +100,14 @@ sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
+sun.shadow.radius = 2;
 sun.target.position.set(16, 0, 16);
 scene.add(sun, sun.target);
 
 // Day/night cycle: sun/moon orbit, sky + fog colour, stars, moon disc.
 const dayNight = createDayNight({ scene, sun, hemi });
 const HEADLAMP_PRICE = 80;
-const HEADLAMP_KEY = 'voxel-headlamp-owned';
+const HEADLAMP_KEY = SAVE_KEYS.headlamp;
 let hasHeadlamp = false;
 let headlampOn = false;
 try { hasHeadlamp = localStorage.getItem(HEADLAMP_KEY) === '1'; } catch { /* optional storage */ }
@@ -122,6 +137,7 @@ function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
   flightWorldData = createFlightWorld();
   worlds.flight.add(flightWorldData.group);
+  islandHorizon.addWater('flight', flightWorldData.group.getObjectByName('flight-water'), null, flightWorldData.shore);
   createAirports(); // add terminals at each island
   prepareMeshes(worlds.flight);
   // The group is brand new: refresh matrices NOW, or the arrival-probe
@@ -132,6 +148,8 @@ function loadFlightWorld() {
 }
 function unloadFlightWorld() {
   if (!flightWorldData) return;
+  islandHorizon.removeWater('flight');
+  flightWorldData.shore.texture.dispose();
   worlds.flight.remove(flightWorldData.group);
   // Clean up airports
   for (const airport of airports) {
@@ -186,35 +204,70 @@ const playerCat = createPlayerCat();
 const playerGirl = createGirlPilot(); // flight-world avatar (List 3 Phase 2)
 const stallCat = createStallCat();
 const clanCats = CLAN_CATS.map((c) => createClanCat(c));
-const DEFENSE_COMPLETE_KEY = 'voxel-stand-together-complete';
+const DEFENSE_COMPLETE_KEY = SAVE_KEYS.islandDefense;
+let defenseRewardClaimed = false;
+try { defenseRewardClaimed = localStorage.getItem(DEFENSE_COMPLETE_KEY) === '1'; } catch { /* optional storage */ }
+const loreUnlocked = loadUnlocked();
+const questsPanel = document.getElementById('quests-panel');
+const questsButton = document.getElementById('quests-button');
+const questsClose = document.getElementById('quests-close');
+const questList = document.getElementById('quest-list');
+const questsSummary = document.getElementById('quests-summary');
+const inventoryPanel = document.getElementById('inventory-panel');
+const inventoryButton = document.getElementById('inventory-button');
+const inventoryClose = document.getElementById('inventory-close');
+const inventoryList = document.getElementById('inventory-list');
+let questStorage;
+try { questStorage = localStorage; } catch { /* optional storage */ }
+const questLog = createQuestLog(questStorage, () => {
+  if (gameMenu?.panel === questsPanel) renderQuests();
+});
+let gameMenu = null;
+let gameMenuResumeLock = false;
+let hasNorthPoleGift = false;
+try { hasNorthPoleGift = questStorage?.getItem(SAVE_KEYS.snowGlobe) === '1'; } catch { /* optional storage */ }
+const northPoleGift = createNorthPoleGift();
+scene.add(northPoleGift.group);
+let endingAttempted = false;
 const defenseHud = document.getElementById('island-defense-hud');
-const defenseGroundMeshes = [];
-const defenseGroundHeights = new Map();
-const defenseGroundProbe = new THREE.Vector3();
+const islandGroundMeshes = [];
+const islandGroundHeights = new Map();
+const islandGroundProbe = new THREE.Vector3();
+function islandGroundHeight(x, z) {
+  const cellX = Math.floor(x), cellZ = Math.floor(z);
+  const cell = `${cellX},${cellZ}`;
+  if (!islandGroundHeights.has(cell)) {
+    ray.set(islandGroundProbe.set(cellX + 0.5, 35, cellZ + 0.5), DOWN);
+    ray.far = 35;
+    const hit = ray.intersectObjects(islandGroundMeshes, false)[0];
+    islandGroundHeights.set(cell, hit?.point.y ?? null);
+  }
+  return islandGroundHeights.get(cell);
+}
+const islandWeather = createIslandWeather(islandGroundHeight);
+const canopyTime = { value: 0 };
+const shoreLights = createShoreLights();
+islandWeather.group.add(shoreLights.group);
+scene.add(islandWeather.group);
 const islandDefense = createIslandDefense({
   friends: clanCats,
-  ground: (x, z) => {
-    const cellX = Math.floor(x), cellZ = Math.floor(z);
-    const cell = `${cellX},${cellZ}`;
-    if (!defenseGroundHeights.has(cell)) {
-      ray.set(defenseGroundProbe.set(cellX + 0.5, 35, cellZ + 0.5), DOWN);
-      ray.far = 35;
-      const hit = ray.intersectObjects(defenseGroundMeshes, false)[0];
-      defenseGroundHeights.set(cell, hit?.point.y ?? null);
-    }
-    return defenseGroundHeights.get(cell);
-  },
+  ground: islandGroundHeight,
   announce: showMessage,
   reward: (coins) => {
-    try { localStorage.setItem(DEFENSE_COMPLETE_KEY, '1'); } catch { /* optional storage */ }
-    flowers.inventory.coins += coins;
-    lifetimeEarned += coins;
+    if (!defenseRewardClaimed) {
+      defenseRewardClaimed = true;
+      try { localStorage.setItem(DEFENSE_COMPLETE_KEY, '1'); } catch { /* optional storage */ }
+      flowers.inventory.coins += coins;
+      earnCredits(coins);
+      showMessage(`Stand Together complete! The clan awards you ${coins} credits.`, 6);
+    } else {
+      showMessage('Stand Together complete! Flower Island is safe.', 6);
+    }
     unlockLore('stand-together');
-    checkGoal();
-    showMessage(`Stand Together complete! The clan awards you ${coins} credits.`, 6);
+    questLog.complete('stand-together');
   },
 });
-try { islandDefense.completed = localStorage.getItem(DEFENSE_COMPLETE_KEY) === '1'; } catch { /* optional storage */ }
+if (questLog.status('stand-together') === 'complete') islandDefense.completed = true;
 scene.add(islandDefense.group);
 for (const c of clanCats) c.group.visible = false; // placed once the world loads
 const fisherman = { group: createFisherman() }; // { group } shape like the cats
@@ -229,6 +282,13 @@ scene.add(rodRig.world); // line + bobber live in scene space, parked in the sea
 // Flower Island, like the cats - the physics raycasts never hit them.
 const foxBoats = createFoxBoats(3);
 scene.add(foxBoats.group);
+
+// The same foxes run speed boats between the flight world's three islands
+// (dock at a pier, circle the coast, then a high-speed passage to the next
+// pier). Also scene-root; only visible in the flight world.
+const flightFoxBoats = createFlightFoxBoats(3);
+flightFoxBoats.group.visible = false;
+scene.add(flightFoxBoats.group);
 
 // Aircraft (List 3 Phase 3): low-poly PA-24-style plane for flight missions
 const aircraft = createAircraft();
@@ -287,7 +347,7 @@ function createAirports() {
 // (same pattern as the lore journal) so the Darth Vader unlock survives
 // reloads. He joins the waiting crowd, the boarding walk and the payment
 // once the count reaches 3; cancelled and failed flights never count.
-const DELIVERIES_KEY = 'voxel-deliveries';
+const DELIVERIES_KEY = SAVE_KEYS.deliveries;
 let deliveries = 0;
 try {
   deliveries = parseInt(localStorage.getItem(DELIVERIES_KEY), 10) || 0;
@@ -304,8 +364,8 @@ function refreshVaderWaiting() {
 // island). Delivering him there once pays a bonus and sets a persisted
 // story flag that items 28-29 (dialogue at the pole, then flying him back)
 // build on.
-const VADER_DELIVERED_KEY = 'voxel-vader-delivered';
-const FINALE_COMPLETE_KEY = 'voxel-finale-complete';
+const VADER_DELIVERED_KEY = SAVE_KEYS.vaderDelivered;
+const FINALE_COMPLETE_KEY = SAVE_KEYS.finale;
 let finaleComplete = false;
 let finale = null;
 try { finaleComplete = localStorage.getItem(FINALE_COMPLETE_KEY) === '1'; } catch { /* optional storage */ }
@@ -384,7 +444,7 @@ function seatCrew() {
   if (crewSeated) return;
   crewSeated = true;
   aircraft.group.add(playerGirl.group);
-  playerGirl.group.position.set(-0.16, 0.04, 0.75);
+  playerGirl.group.position.set(...PILOT_SEAT);
   playerGirl.group.rotation.set(0, 0, 0);
   playerGirl.setSeated(true);
   aircraft.group.add(fisherman.group);
@@ -461,7 +521,7 @@ function selectDestination(destIndex) {
   flightMode.inApproach = false;
   flightMode.landingHintShown = false;
   aircraft.setRoute(dest.x, dest.z, dest.name);
-  showMessage(`Heading to ${dest.name} - follow the blue line`);
+  showMessage(`Heading to ${dest.name} - follow the blue line into the runway valley`);
 }
 
 /** Engage autoland (List 4 item 9): the aircraft levels out, glides to the
@@ -489,23 +549,29 @@ function finishLanding() {
   // List 5 item 26: a delivered flight counts towards the Darth Vader
   // unlock (cancelled flights return via cancelFlight and never get here).
   deliveries += 1;
+  questLog.recordPassengerFlight();
+  if (vaderUnlocked()) {
+    questLog.discover('north-pole');
+  }
   saveDeliveries();
   refreshVaderWaiting();
   // Award passenger payment (each aboard passenger pays PASSENGER_PAY)
   const payment = flightMode.passengersAboard * PASSENGER_PAY;
   flowers.inventory.coins += payment;
-  lifetimeEarned += payment;
   // List 5 item 27: one-time bonus for delivering Vader to his wanted
   // destination, the North Pole (the icy island).
   let vaderBonus = 0;
-  if (dest.name === 'icy' && flightMode.passengersAboard === 4 && !vaderDelivered) {
-    vaderDelivered = true;
-    saveVaderDelivered();
-    vaderBonus = VADER_BONUS;
-    flowers.inventory.coins += vaderBonus;
-    lifetimeEarned += vaderBonus;
+  const firstIcyGift = dest.name === 'icy' && flightMode.passengersAboard === 4 && !hasNorthPoleGift;
+  if (dest.name === 'icy' && flightMode.passengersAboard === 4) {
+    if (!firstIcyGift) questLog.complete('north-pole');
+    if (!vaderDelivered) {
+      vaderDelivered = true;
+      saveVaderDelivered();
+      vaderBonus = VADER_BONUS;
+      flowers.inventory.coins += vaderBonus;
+    }
   }
-  checkGoal();
+  earnCredits(payment + vaderBonus);
   // Position player at the airport
   player.set(dest.x, dest.runwayY, dest.z);
   unseatCrew();
@@ -515,18 +581,32 @@ function finishLanding() {
   showMessage(`Landed at ${dest.name} airport - passengers paid ${payment} credits!`
     + (deliveries === 3 ? ' Darth Vader is now waiting at the airports - he wants the North Pole.' : '')
     + (vaderBonus ? ` Vader reached the North Pole! Bonus +${vaderBonus} credits, permanently unlocked.` : ''));
-  if (dest.name !== 'icy' && flightMode.passengersAboard === 4) {
+  if (firstIcyGift) queueVaderArrival(dest, true);
+  else if (dest.name !== 'icy' && flightMode.passengersAboard === 4) {
     queueVaderArrival(dest);
   }
 }
 
-function queueVaderArrival(airport) {
-  finale = { phase: 'disembarking', airport, time: 0, model: null };
+function queueVaderArrival(airport, gift = false) {
+  if (!gift) questLog.discover('death-star');
+  finale = { phase: 'disembarking', airport, cast: getFinaleCast(airport), time: 0, model: null, gift };
+  unseatCrew();
+  getFinaleApron(airport, player);
+  velocity.set(0, 0, 0);
+  playerGirl.group.position.copy(player);
+  playerGirl.group.visible = true;
+  fisherman.group.position.copy(finale.cast.dad);
+  fisherman.group.rotation.y = Math.atan2(finale.cast.vader.x - finale.cast.dad.x, finale.cast.vader.z - finale.cast.dad.z);
   keys.clear();
   overlay.classList.add('hidden');
-  showMessage('Vader is getting off the plane. He asked for the North Pole.', 5);
+  showMessage(gift ? 'Vader has something for Ava.' : 'Vader is getting off the plane. He asked for the North Pole.', 5);
 }
 
+const ICY_GIFT_DURATION = 7.4;
+const ICY_GIFT_LINES = [
+  [0, 3.65, 'Darth Vader', 'The North Pole, at last. Merry Christmas, Ava!'],
+  [4.0, ICY_GIFT_DURATION, 'Ava', 'A snow globe! Thank you, Vader.'],
+];
 const VADER_ARRIVAL_DURATION = 15;
 const VADER_ARRIVAL_LINES = [
   [0, 3.25, 'Darth Vader', 'Wrong airport. I asked for the North Pole.'],
@@ -617,6 +697,7 @@ function fireAtDeathStar() {
   finale.phase = 'destruction';
   finale.time = 0;
   finaleComplete = true;
+  questLog.complete('death-star');
   try { localStorage.setItem(FINALE_COMPLETE_KEY, '1'); } catch { /* optional storage */ }
   keys.clear();
   showMessage('Death Star destroyed!', 2.5);
@@ -627,6 +708,14 @@ function updateFinale(dt) {
   const { phase, airport, model } = finale;
   if (phase === 'disembarking') {
     if (walkers.active) return;
+    if (finale.gift) {
+      finale.phase = 'icy-gift';
+      finale.time = 0;
+      finale.subtitle = null;
+      messageTimer = 0;
+      messageLabel.textContent = '';
+      return;
+    }
     finale.model = createDeathStar(new THREE.Vector3(airport.x, airport.runwayY, airport.z));
     scene.add(finale.model.group, finale.model.beam);
     finale.model.group.scale.setScalar(0.03);
@@ -641,6 +730,23 @@ function updateFinale(dt) {
   if (phase === 'combat' && !controls.isLocked) return;
   finale.time += dt;
   const t = finale.time;
+  if (phase === 'icy-gift') {
+    const cue = ICY_GIFT_LINES.find(([start, end]) => t >= start && t < end) ?? null;
+    if (cue !== finale.subtitle) {
+      finale.subtitle = cue;
+      setFinaleDialogue(cue, true);
+    }
+    if (t < ICY_GIFT_DURATION) return;
+    hasNorthPoleGift = true;
+    try { questStorage?.setItem(SAVE_KEYS.snowGlobe, '1'); } catch { /* optional storage */ }
+    questLog.complete('north-pole');
+    walkers.cancel();
+    northPoleGift.group.visible = false;
+    finale = null;
+    if (!controls.isLocked) overlay.classList.remove('hidden');
+    showMessage('North Pole Snow Globe added to inventory. Press I to see it.', 6);
+    return;
+  }
   model.update(dt);
   if (phase === 'arrival') {
     const reveal = THREE.MathUtils.smoothstep(t, 8.65, 11.4);
@@ -652,6 +758,7 @@ function updateFinale(dt) {
       finale.subtitle = cue;
       setFinaleDialogue(cue, true);
     }
+    if (t >= FINALE_BOARDING_SEATED) seatCrew();
     if (t >= VADER_ARRIVAL_DURATION) finalBattleStart();
   } else if (phase === 'combat') {
     if (t > 90 || aircraft.state.waterHitCooldown > 0) finalBattleRetry();
@@ -667,64 +774,79 @@ function updateFinale(dt) {
   } else if (phase === 'vader-reaction' && t >= 3.15) {
     model.dispose();
     finale = null;
-    setWorld('blender');
-    unloadFlightWorld();
-    delete gatewayStones.flight;
-    void playForestOutro(() => showMessage('You can continue exploring Flower Island.', 5));
+    returnToFlowerIsland();
+    if (!questLog.allComplete) showMessage('Death Star defeated! Check the quest log for what remains.', 5);
   }
 }
 
-function frameFinale() {
-  if (finale?.phase === 'arrival') {
-    const { airport, model, time } = finale;
+const finalePilotPosition = new THREE.Vector3();
+
+function frameFinale(dt) {
+  if (finale?.phase === 'icy-gift') {
+    const { airport, cast, time, subtitle } = finale;
+    const { x, z, runwayY: y } = airport;
+    const ava = playerGirl.group.position;
+    const { x: vaderX, z: vaderZ } = cast.vader;
+    walkers.poseVader(vaderX, y, vaderZ, -Math.PI / 2, 0, 0.5);
+    playerGirl.group.rotation.y = Math.atan2(vaderX - ava.x, vaderZ - ava.z);
+    const handoff = THREE.MathUtils.smoothstep(time, 2.35, 4);
+    northPoleGift.show(time >= 4);
+    northPoleGift.group.position.set(
+      THREE.MathUtils.lerp(vaderX - 0.45, ava.x + 0.39, handoff),
+      y + 0.45 + Math.sin(handoff * Math.PI) * 0.23,
+      THREE.MathUtils.lerp(vaderZ, ava.z + 0.09, handoff),
+    );
+    northPoleGift.group.rotation.y = time * 0.75;
+    camera.position.set(x - 5.1 + time * 0.13, y + 1.63 - time * 0.04, z + 0.42 + handoff * 0.46);
+    camera.lookAt(x - 3.56, y + 0.77, z + 3.05);
+    if (subtitle?.[2] === 'Darth Vader') placeFinaleDialogue(vaderX, y + 1.42, vaderZ);
+    else if (subtitle?.[2] === 'Ava') placeFinaleDialogue(ava.x, y + 1.53, ava.z);
+  } else if (finale?.phase === 'arrival') {
+    const { airport, cast, model, time } = finale;
     const { x, z, runwayY: y } = airport;
     const plane = aircraft.group.position;
     const raised = THREE.MathUtils.smoothstep(time, 7.45, 9.3);
     const gesture = time < 8 ? Math.abs(Math.sin(time * 2.6)) * (1 - raised) : 0;
-    walkers.poseVader(x - 3.7, y, z + 3.55, -Math.PI / 2, raised, gesture);
-    fisherman.group.position.set(x - 5.1, y, z + 4.07);
-    fisherman.group.rotation.y = 1.9;
-    playerGirl.group.visible = true;
-    const move = THREE.MathUtils.smoothstep(time, 12.1, 14.7);
-    const jump = THREE.MathUtils.smoothstep(time, 13.53, 14.7);
-    const avaX = THREE.MathUtils.lerp(x - 5.05, plane.x + 0.75, move);
-    const avaZ = THREE.MathUtils.lerp(z + 2.85, plane.z, move);
-    playerGirl.update(0.016, {
-      x: avaX, z: avaZ,
-      feetY: THREE.MathUtils.lerp(y, plane.y + 0.04, jump) + Math.sin(jump * Math.PI) * 0.75,
-      yaw: move > 0 ? Math.PI : 1.1,
-      speed: move > 0 && move < 1 ? WALK_SPEED : 0,
-      onGround: jump === 0,
-    });
+    walkers.poseVader(cast.vader.x, y, cast.vader.z, -Math.PI / 2, raised, gesture);
+    if (crewSeated) {
+      playerGirl.group.getWorldPosition(finalePilotPosition);
+    } else {
+      fisherman.group.rotation.y = Math.atan2(cast.vader.x - cast.dad.x, cast.vader.z - cast.dad.z);
+      const pose = sampleFinaleBoarding(airport, aircraft.group, time, finalePilotPosition);
+      playerGirl.update(dt, {
+        ...pose, x: finalePilotPosition.x, z: finalePilotPosition.z, feetY: finalePilotPosition.y,
+      });
+    }
     if (time < 8.65) {
-      camera.position.set(x - 5.16 + time * 0.05, y + 1.47, z + 0.87);
-      camera.lookAt(x - 4.38, y + 0.78, z + 3.52);
+      camera.position.set(x - 4.96 + time * 0.05, y + 1.54, z + 0.57);
+      camera.lookAt(x - 3.6, y + 0.78, z + 3.09);
     } else if (time < 11.8) {
       const tilt = THREE.MathUtils.smoothstep(time, 8.65, 11.5);
-      camera.position.set(x - 8.25, y + 1.59 + tilt * 0.7, z + 4.12 - tilt * 0.3);
+      camera.position.set(x - 6.5, y + 1.85 + tilt * 0.7, z + 1.27 - tilt * 0.3);
       camera.lookAt(
-        THREE.MathUtils.lerp(x - 3.7, model.group.position.x, tilt),
+        THREE.MathUtils.lerp(cast.vader.x, model.group.position.x, tilt),
         THREE.MathUtils.lerp(y + 1.12, model.group.position.y, tilt),
-        THREE.MathUtils.lerp(z + 3.55, model.group.position.z, tilt),
+        THREE.MathUtils.lerp(cast.vader.z, model.group.position.z, tilt),
       );
     } else {
       camera.position.set(plane.x - 3.8, plane.y + 2.4, plane.z + 5);
-      camera.lookAt(avaX, plane.y + 0.45, THREE.MathUtils.lerp(avaZ, plane.z, 0.55));
+      camera.lookAt(finalePilotPosition.x, finalePilotPosition.y + 0.62,
+        THREE.MathUtils.lerp(finalePilotPosition.z, plane.z, 0.55));
     }
     const speaker = finale.subtitle?.[2];
-    if (speaker === 'Darth Vader') placeFinaleDialogue(x - 3.7, y + 1.42, z + 3.55);
-    else if (speaker === 'Dad') placeFinaleDialogue(x - 5.1, y + 1.95, z + 4.07);
-    else if (speaker === 'FireStar') placeFinaleDialogue(avaX, playerGirl.group.position.y + 1.65, avaZ);
+    if (speaker === 'Darth Vader') placeFinaleDialogue(cast.vader.x, y + 1.42, cast.vader.z);
+    else if (speaker === 'Dad') placeFinaleDialogue(cast.dad.x, y + 1.95, cast.dad.z);
+    else if (speaker === 'FireStar') {
+      placeFinaleDialogue(finalePilotPosition.x, finalePilotPosition.y + 1.52, finalePilotPosition.z);
+    }
   } else if (finale?.phase === 'destruction') {
     const { time, model } = finale;
     const location = model.group.position;
     camera.position.set(location.x - 30, location.y + 6 + time, location.z + 10);
     camera.lookAt(location);
   } else if (finale?.phase === 'vader-reaction') {
-    const { time, airport } = finale;
-    const x = airport.x - 3.7;
-    const y = airport.runwayY;
-    const z = airport.z + 3.55;
+    const { time, cast } = finale;
+    const { x, y, z } = cast.vader;
     const shake = Math.sin(time * 27) + 0.3 * Math.sin(time * 39);
     walkers.poseVader(x, y, z, -Math.PI / 2, 1, 0, shake);
     camera.position.set(x - 2.5 + time * 0.11, y + 1.18, z - 0.85);
@@ -782,9 +904,13 @@ function updateFlight(dt) {
   if (keys.has('KeyE')) flightInput.throttleDelta = 0.5; // throttle up
 
   // Update aircraft
+  const hadTerrainContact = aircraft.state.terrainHitCooldown > 0;
   const inApproach = aircraft.update(dt, flightInput);
   flightMode.inApproach = inApproach;
-  aircraft.updateRoute(); // keep the blue arc leading the plane
+  aircraft.updateRoute();
+  if (!hadTerrainContact && aircraft.state.terrainHitCooldown > 0) {
+    showMessage('Too low over the ridge. Climb and follow the valley.', 3);
+  }
   if (flightMode.landing && aircraft.state.landed) finishLanding();
 
   // Auto-landing hint
@@ -799,6 +925,7 @@ function updateFlight(dt) {
 // Hut furniture (safe now, crafting table and bed later), placed at runtime
 // from the `hut` entry of world-info.json.
 const house = createHouse();
+let updateExteriorLighting;
 scene.add(house.group);
 playerCat.group.visible = false; // only shown in third person
 let thirdPerson = false;
@@ -844,7 +971,7 @@ function placeFisherman() {
 }
 
 // Clan friends scattered around the island (coats from CLAN_CATS in cat.js).
-const CLAN_SPOTS = [[14.5, 20.5], [26, 7], [7, 18], [25, 20], [10, 26]];
+const CLAN_SPOTS = [[14.5, 19.5], [23.5, 7.5], [9.5, 14.5], [26.5, 18.5], [15.5, 23.5]];
 const CLAN_NUDGE = [
   [0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2],
   [2, 2], [-2, -2], [2, -2], [-2, 2], [3, 0], [-3, 0], [0, 3], [0, -3],
@@ -854,9 +981,24 @@ function inHutFootprint(x, z) {
   return x > 17 && x < 23.5 && z > 11 && z < 18.5;
 }
 
+const CLAN_FOOTPRINT = [[0, 0], [0.79, 0], [-0.79, 0], [0, 0.79], [0, -0.79],
+  [0.55, 0.55], [-0.55, 0.55], [0.55, -0.55], [-0.55, -0.55]];
+
+function clearClanGround(x, z) {
+  if (inHutFootprint(x, z)) return null;
+  const ground = islandGroundHeight(x, z);
+  if (ground == null || ground <= WATER_TOP) return null;
+  for (const [dx, dz] of CLAN_FOOTPRINT) {
+    const hit = surfaceHit(x + dx, z + dz, 32, 60);
+    if (!hit || !/^world_(grass|sand)$/.test(hit.object.name)
+      || hit.point.y > ground + 0.48 || hit.point.y < ground - 0.80) return null;
+  }
+  return ground;
+}
+
 /**
- * Drop each clan cat on grass near its spot (small spiral if the spot is
- * water or inside the hut). Needs the loaded world for the ground raycast.
+ * Find clear ground for each clan cat. Probing the full footprint keeps
+ * the head and tail clear of foliage, walls and ledges beside the feet.
  */
 function placeClanCats() {
   if (!worldLoaded) return;
@@ -865,8 +1007,7 @@ function placeClanCats() {
     for (const [dx, dz] of CLAN_NUDGE) {
       const x = sx + dx;
       const z = sz + dz;
-      if (inHutFootprint(x, z)) continue;
-      const g = groundBelow(x, z, 30, 60);
+      const g = clearClanGround(x, z);
       if (g == null) continue;
       cat.group.position.set(x, g, z);
       cat.group.rotation.y = Math.atan2(16 - x, 16 - z); // face the island centre
@@ -877,37 +1018,66 @@ function placeClanCats() {
   });
 }
 
-fetch('/models/world-info.json')
+const islandMetadata = fetch('/models/world-info.json')
   .then((r) => (r.ok ? r.json() : null))
-  .then((info) => {
+  .catch(() => null);
+islandMetadata.then((info) => {
     if (info && info.hut) house.place(info.hut);
     if (info && info.stall) {
       stallPos = new THREE.Vector3(info.stall.x, info.stall.y, info.stall.z);
       placeStallCat();
+      if (gatewayAccess) raiseGateway({ restore: true });
     }
     if (info && info.jetty) {
       JETTY.set(info.jetty.x, info.jetty.y, info.jetty.z);
       placeFisherman();
     }
+    shoreLights.place(info?.stall, info?.jetty);
   })
   .catch(() => {}); // graceful: selling just won't be available
 
 const loader = new GLTFLoader();
 loader.load(
   '/models/world.glb',
-  (gltf) => {
+  async (gltf) => {
+    const info = await islandMetadata;
+    refineIslandTrees(gltf.scene);
+    updateExteriorLighting = refineIslandBuildings(gltf.scene, info);
+    const pier = rebuildPier(gltf.scene, info?.jetty);
+    if (pier) islandWeather.group.add(pier);
     prepareMeshes(gltf.scene);
+    const surfaces = { wood: 'bark', leaves: 'canopy', grass: 'grass', sand: 'sand', stone: 'stone' };
+    for (const [name, pattern] of Object.entries(surfaces)) {
+      const mesh = gltf.scene.getObjectByName('world_' + name);
+      if (!mesh) continue;
+      detailIslandSurface(mesh.material, pattern);
+      if (name === 'leaves') animateIslandCanopy(mesh, canopyTime);
+    }
+    const planks = gltf.scene.getObjectByName('world_planks');
+    if (planks) detailBuildingMaterial(planks.material);
     worlds.blender.add(gltf.scene);
+    const sand = gltf.scene.getObjectByName('world_sand');
+    const grass = gltf.scene.getObjectByName('world_grass');
+    const shore = bakeShoreDistance([sand, grass], WATER_TOP);
+    gradeHills(grass, sand, WATER_TOP);
+    addIslandPaths(gltf.scene, grass, sand);
+    const water = gltf.scene.getObjectByName('world_water');
+    flattenShoreWater(water, WATER_TOP);
+    islandHorizon.addWater('blender', water, sand, shore);
+    islandWeather.group.add(createBeachDetails(gltf.scene, shore.sandCells, WATER_TOP));
     flowers.populate(gltf.scene);
     for (const name of ['world_grass', 'world_sand']) {
       const mesh = gltf.scene.getObjectByName(name);
-      if (mesh) defenseGroundMeshes.push(mesh);
+      if (mesh) islandGroundMeshes.push(mesh);
     }
+    islandWeather.populate(gltf.scene);
     worldLoaded = true;
     placeStallCat();
     placeClanCats();
     placeFisherman();
+    if (gatewayAccess) raiseGateway({ restore: true });
     respawn();
+    islandWeather.update(0, 12, player, activeWorld === 'blender');
   },
   undefined,
   (err) => console.error('Could not load /models/world.glb', err),
@@ -942,14 +1112,14 @@ controls.addEventListener('lock', () => {
 // the overlay must stay hidden on unlock
 controls.addEventListener('unlock', () => {
   setBattleMusic(false);
-  if (!dialogueOpen && !journalOpen && !islandDefense.cinematic && (!finale || ['combat', 'retry'].includes(finale.phase))) {
+  if (!dialogueOpen && !journalOpen && !gameMenu && !islandDefense.cinematic && (!finale || ['combat', 'retry'].includes(finale.phase))) {
     overlay.classList.remove('hidden');
   }
 });
 // if a pointer-lock request ever fails (e.g. straight after Esc), a click on
 // the scene recaptures the mouse without dragging the start overlay back up
 renderer.domElement.addEventListener('click', () => {
-  if (!dialogueOpen && !controls.isLocked) controls.lock();
+  if (!dialogueOpen && !gameMenu && !controls.isLocked) controls.lock();
 });
 
 // ---------------------------------------------------------------- flowers UI
@@ -1011,24 +1181,32 @@ function withdrawAll() {
 const GOAL_CREDITS = 500;
 const ROD_PRICE = 250;
 const PASSENGER_PAY = 100; // credits per passenger for a successful flight delivery
-let lifetimeEarned = 0;
-let goalDone = false;
-let hasRod = false;
+const gatewayAccess = questLog.status('gateway') === 'complete' || questLog.legacyStatus('gateway') === 'complete' || deliveries > 0;
+let lifetimeEarned = questLog.earnings;
+let goalDone = lifetimeEarned >= GOAL_CREDITS;
+let hasRod = loreUnlocked.has('rod');
 let challengeShown = false;
 const goalTextEl = document.getElementById('goal-text');
 
 function showChallenge() {
   if (challengeShown) return;
   challengeShown = true;
+  questLog.discover('market');
+  if (goalDone) return;
   showMessage(`First goal: earn ${GOAL_CREDITS} credits selling flowers!`, 6);
 }
 
 function checkGoal() {
   if (goalDone || lifetimeEarned < GOAL_CREDITS) return;
   goalDone = true;
+  questLog.complete('market');
   showMessage('Goal reached! A fishing rod is now for sale at the stall (R)', 5);
 }
 
+function earnCredits(coins) {
+  lifetimeEarned = questLog.recordEarnings(coins);
+  checkGoal();
+}
 function tryBuyRod() {
   if (hasRod) { showMessage('FireStar already has a fishing rod'); return; }
   if (!nearStall()) { showMessage('The fishing rod is for sale at the stall'); return; }
@@ -1039,6 +1217,8 @@ function tryBuyRod() {
   if (flowers.inventory.coins < ROD_PRICE) { showMessage(`The fishing rod costs ${ROD_PRICE} coins`); return; }
   flowers.inventory.coins -= ROD_PRICE;
   hasRod = true;
+  questLog.discover('fishing');
+  questLog.discover('gateway');
   unlockLore('rod');
   showMessage(`Bought the fishing rod for ${ROD_PRICE} coins!`);
 }
@@ -1051,7 +1231,7 @@ function tryBuyRod() {
 const FISH_PRICE = 6;
 const JETTY_TIP_RANGE = 1.0; // how close to the jetty end counts as fishing
 const FISH_TALK_RANGE = 1.5; // the old man's own talk range (shorter than cats)
-let learnedFishing = false;
+let learnedFishing = loreUnlocked.has('fish');
 let fishCount = 0;
 const fishing = { phase: 'idle', timer: 0 };
 const fishCountEl = document.getElementById('fish-count');
@@ -1102,6 +1282,7 @@ function fishingInput() {
     cancelFishing('Reeled in empty - the fish are shy today');
   } else {
     fishCount++;
+    questLog.complete('fishing');
     unlockLore('fish');
     cancelFishing(`Caught a fish! (${fishCount}) - eat it at the hut or sell it at the stall`);
     chirp();
@@ -1208,11 +1389,10 @@ function tryDrink() {
 function sellAll() {
   const sold = flowers.sellAtStall();
   if (sold) {
-    lifetimeEarned += sold.coins;
     showMessage(sold.kind === 'bundle'
       ? `Sold a bundle for ${sold.coins} coins!`
       : `Sold a ${sold.color} flower for ${sold.coins} coins!`);
-    checkGoal(); // after the sale message so the announcement survives
+    earnCredits(sold.coins); // after the sale message so the announcement survives
     return sold;
   }
   if (fishCount > 0) {
@@ -1220,9 +1400,8 @@ function sellAll() {
     fishCount = 0;
     const coins = n * FISH_PRICE;
     flowers.inventory.coins += coins;
-    lifetimeEarned += coins;
     showMessage(`Sold ${n} fish for ${coins} coins!`);
-    checkGoal();
+    earnCredits(coins);
     return { kind: 'fish', coins };
   }
   showMessage('Nothing to sell - pick some flowers or catch some fish first');
@@ -1382,7 +1561,7 @@ function dialogueOptions() {
           renderDialogue();
         },
       });
-    } else if (!gatewayRaised) {
+    } else if (questLog.status('gateway') !== 'complete') {
       if (lifetimeEarned < GATEWAY_CREDITS) {
         opts.push({
           label: 'About the Gateway',
@@ -1393,10 +1572,12 @@ function dialogueOptions() {
         });
       } else {
         opts.push({
-          label: 'Raise the Gateway',
+          label: gatewayRaised ? 'Confirm the Gateway quest' : 'Raise the Gateway',
           run: () => {
-            raiseGateway();
-            dlgReply = 'The ground hums and a black stone rises by the stall. Step into it and mind your whiskers - it leads to a wind-swept island, and a matching monolith waits to send you home.';
+            const alreadyRaised = gatewayRaised;
+            if (raiseGateway()) dlgReply = alreadyRaised
+              ? 'The Gateway is open, and you have earned your passage. Mind your whiskers!'
+              : 'The ground hums and a black stone rises by the stall. Step into it and mind your whiskers - it leads to a wind-swept island, and a matching monolith waits to send you home.';
             renderDialogue();
           },
         });
@@ -1520,9 +1701,16 @@ function openDialogue(t) {
   dialogueOpen = true;
   dlgReply = null;
   keys.clear();
-  if (t.kind === 'shop') unlockLore('stall');
-  else if (t.kind === 'fish') unlockLore('fisher');
-  else if (t.kind === 'clan') unlockLore('clan');
+  if (t.kind === 'shop') {
+    unlockLore('stall');
+    if (hasRod) questLog.discover('gateway');
+  } else if (t.kind === 'fish') {
+    unlockLore('fisher');
+    questLog.discover('fishing');
+  } else if (t.kind === 'clan') {
+    unlockLore('clan');
+    if (t.cat.name === 'Bramble') questLog.discover('stand-together');
+  }
   controls.unlock(); // the unlock handler keeps the overlay hidden while talking
   renderDialogue();
   dialogueEl.classList.remove('hidden');
@@ -1545,7 +1733,6 @@ function closeDialogue() {
 // the unlock handler keeps the start overlay hidden while it is open.
 const journalEl = document.getElementById('journal');
 const jrEntriesEl = document.getElementById('jr-entries');
-const loreUnlocked = loadUnlocked();
 let journalOpen = false;
 
 document.getElementById('splash-lore').textContent = SPLASH_LORE;
@@ -1587,6 +1774,101 @@ function closeJournal() {
   controls.lock(); // same gesture rule as closeDialogue
 }
 
+function renderQuests() {
+  const entries = questLog.entries;
+  questList.replaceChildren();
+  for (const quest of entries) {
+    const item = document.createElement('li');
+    const heading = document.createElement('div');
+    const title = document.createElement('strong');
+    const status = document.createElement('span');
+    const objective = document.createElement('p');
+    const completed = quest.status === 'complete';
+    title.textContent = quest.name;
+    status.className = completed ? 'quest-status completed' : 'quest-status';
+    status.textContent = completed ? 'Completed' : 'In progress';
+    const progress = quest.id === 'market' ? `${Math.min(lifetimeEarned, GOAL_CREDITS)}/${GOAL_CREDITS} credits`
+      : quest.id === 'gateway' ? `${Math.min(lifetimeEarned, GATEWAY_CREDITS)}/${GATEWAY_CREDITS} credits`
+        : quest.id === 'flights' ? `${questLog.passengerFlights}/3 flights` : '';
+    objective.textContent = !completed && progress ? `${quest.objective} ${progress}.` : quest.objective;
+    heading.append(title, status);
+    item.append(heading, objective);
+    questList.append(item);
+  }
+  const done = entries.filter(quest => quest.status === 'complete').length;
+  questsSummary.textContent = questLog.allComplete ? 'All quests completed.'
+    : entries.length ? `${done} of ${entries.length} discovered quests completed.`
+      : 'Talk to characters and explore the islands to discover quests.';
+}
+
+function renderInventory() {
+  const inventory = flowers.inventory;
+  const items = [
+    ['Red flowers', inventory.red],
+    ['Yellow flowers', inventory.yellow],
+    ['Blue flowers', inventory.blue],
+    ['Purple flowers', inventory.purple],
+    ['Flower bundles', inventory.bundles],
+    ['Fish', fishCount],
+    ['Fishing rod', Number(hasRod)],
+    ['Headlamp', Number(hasHeadlamp)],
+    [NORTH_POLE_GIFT.name, Number(hasNorthPoleGift), NORTH_POLE_GIFT.description],
+  ].filter(([, count]) => count > 0);
+  inventoryList.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement('li');
+    empty.textContent = 'Your inventory is empty.';
+    inventoryList.append(empty);
+    return;
+  }
+  for (const [name, count, description] of items) {
+    const item = document.createElement('li');
+    const heading = document.createElement('div');
+    const title = document.createElement('strong');
+    const quantity = document.createElement('span');
+    title.textContent = name;
+    quantity.textContent = String(count);
+    heading.append(title, quantity);
+    item.append(heading);
+    if (description) {
+      const detail = document.createElement('p');
+      detail.textContent = description;
+      item.append(detail);
+    }
+    inventoryList.append(item);
+  }
+}
+
+const questMenu = { panel: questsPanel, button: questsButton, close: questsClose, render: renderQuests, key: 'KeyK' };
+const itemMenu = { panel: inventoryPanel, button: inventoryButton, close: inventoryClose, render: renderInventory, key: 'KeyI' };
+
+function openGameMenu(menu) {
+  if (gameMenu || introActive || dialogueOpen || journalOpen || safeOpen || islandDefense.cinematic
+    || (finale && !['combat', 'retry'].includes(finale.phase))) return;
+  gameMenu = menu;
+  gameMenuResumeLock = controls.isLocked;
+  keys.clear();
+  menu.render();
+  menu.panel.hidden = false;
+  menu.button.setAttribute('aria-expanded', 'true');
+  menu.close.focus();
+  controls.unlock();
+}
+
+function closeGameMenu() {
+  const menu = gameMenu;
+  gameMenu = null;
+  menu.panel.hidden = true;
+  menu.button.setAttribute('aria-expanded', 'false');
+  if (gameMenuResumeLock) controls.lock();
+  else menu.button.focus();
+}
+
+for (const menu of [questMenu, itemMenu]) {
+  menu.button.addEventListener('click', () => openGameMenu(menu));
+  menu.close.addEventListener('click', closeGameMenu);
+}
+
 const keys = new Set();
 let lastTap = 0; // timestamp of the previous T tap (dev "tt" combo)
 // List 5 item 25: true while the opening cutscene owns the screen — all game
@@ -1600,6 +1882,17 @@ export function setDeathStarEncounterActive(active) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (gameMenu) {
+    if (!e.repeat && (e.code === gameMenu.key || e.code === 'Escape')) {
+      e.preventDefault();
+      closeGameMenu();
+    } else if (e.code === 'Tab') {
+      e.preventDefault();
+      if (document.activeElement === gameMenu.close) gameMenu.panel.firstElementChild.focus();
+      else gameMenu.close.focus();
+    }
+    return;
+  }
   if (introActive || islandDefense.cinematic) {
     if (islandDefense.cinematic && e.code === 'Space') e.preventDefault();
     return;
@@ -1623,6 +1916,10 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.code === 'KeyJ') { openJournal(); return; }
+  if (e.code === 'KeyK' || e.code === 'KeyI') {
+    if (!e.repeat) openGameMenu(e.code === 'KeyK' ? questMenu : itemMenu);
+    return;
+  }
   if (e.repeat) { keys.add(e.code); return; }
   if (e.code === 'KeyH' && controls.isLocked && activeWorld === 'blender' && hasHeadlamp) {
     if (dayNight.isDarkNow()) {
@@ -1701,7 +1998,7 @@ function tryPounce() {
 }
 
 window.addEventListener('mousedown', (e) => {
-  if (islandDefense.cinematic) return;
+  if (gameMenu || islandDefense.cinematic) return;
   if (finale) {
     if (e.button === 0) fireAtDeathStar();
     return;
@@ -1767,6 +2064,7 @@ function setThirdPerson(v) {
 }
 
 function setWorld(name) {
+  northPoleGift.group.visible = false;
   setDeathStarEncounterActive(false);
   finale?.model?.dispose();
   finale = null;
@@ -1780,8 +2078,10 @@ function setWorld(name) {
   flowers.setVisible(name === 'blender');
   // The flight world is much larger: widen the fog there so neighbouring
   // islands are visible across the water.
-  scene.fog.near = name === 'flight' ? 60 : 40;
-  scene.fog.far = name === 'flight' ? 300 : 110;
+  scene.fog.near = name === 'flight' ? 175 : 40;
+  scene.fog.far = name === 'flight' ? 780 : 110;
+  camera.far = name === 'flight' ? 1050 : 300;
+  camera.updateProjectionMatrix();
   walkers.cancel(); // no walk survives a world switch
   worldLabel.textContent = name === 'blender'
     ? 'World: Blender export (world.glb)'
@@ -1828,8 +2128,10 @@ function setWorld(name) {
     flightMode.boarding = false;
     flightMode.inApproach = false;
   }
-  // Fox boats need the Blender world's sea; hide them in the other worlds.
+  // Fox boats need their world's sea: Flower Island boats in blender,
+  // island-hopping boats in flight. Hidden in the code world.
   foxBoats.group.visible = name === 'blender';
+  flightFoxBoats.group.visible = name === 'flight';
   // The flight world has no Flower-Island spawn: travelGateway places the
   // player at the arrival spot right after switching.
   if (name !== 'flight') respawn();
@@ -1910,9 +2212,14 @@ function splashOut() {
 }
 
 function respawn() {
-  const g = groundBelow(SPAWN.x, SPAWN.z, 100) ?? 0;
-  player.set(SPAWN.x, g, SPAWN.z);
-  camera.position.set(SPAWN.x, g + EYE_HEIGHT, SPAWN.z);
+  const stone = activeWorld === 'blender' ? gatewayStones.blender : null;
+  const safe = stone && Math.hypot(SPAWN.x - stone.x, SPAWN.z - stone.z) < GATEWAY_TRIGGER
+    ? arrivalSpotIn('blender', stone) : null;
+  const x = safe?.x ?? SPAWN.x;
+  const z = safe?.z ?? SPAWN.z;
+  const g = safe?.y ?? groundBelow(x, z, 100) ?? 0;
+  player.set(x, g, z);
+  camera.position.set(x, g + EYE_HEIGHT, z);
   camera.lookAt(LOOK_AT.x, g + EYE_HEIGHT - 1.0, LOOK_AT.z);
   velocity.set(0, 0, 0);
 }
@@ -1973,9 +2280,14 @@ function solidSpotIn(name, x, z) {
  * not the code chunk; the code world stays on the C-key toggle. The flight
  * world's return monolith is registered when the world loads.
  */
-function raiseGateway({ dev = false } = {}) {
-  if (gatewayRaised || !worldLoaded || stallPos === null) return false;
-  if (!dev && !(hasRod && lifetimeEarned >= GATEWAY_CREDITS)) return false;
+function raiseGateway({ dev = false, restore = false } = {}) {
+  if (!worldLoaded || stallPos === null) return false;
+  if (!dev && !restore && !(hasRod && lifetimeEarned >= GATEWAY_CREDITS)) return false;
+  if (gatewayRaised) {
+    if (dev || restore) return false;
+    questLog.complete('gateway');
+    return true;
+  }
   gatewayRaised = true;
   const dir = new THREE.Vector2(SPAWN.x - stallPos.x, SPAWN.z - stallPos.z).normalize();
   const bx = stallPos.x + dir.x * 4.5, bz = stallPos.z + dir.y * 4.5;
@@ -1992,6 +2304,12 @@ function raiseGateway({ dev = false } = {}) {
   };
   // Blender stone beside the stall (facing the stall approach).
   place('blender', spotB, stallPos.x, stallPos.z);
+  if (restore) {
+    const stone = gatewayStones.blender;
+    if (activeWorld === 'blender' && Math.hypot(player.x - stone.x, player.z - stone.z) < GATEWAY_TRIGGER) respawn();
+    return true;
+  }
+  if (!dev) questLog.complete('gateway');
   chirp();
   showMessage('The ground hums - a black Gateway stone rises by the stall: it leads to the flight world!', 5);
   return true;
@@ -2038,6 +2356,7 @@ function travelGateway(to) {
   // Flight world (List 3 Phase 1): load on demand and register its return
   // monolith as the destination stone before looking it up.
   if (to === 'flight') {
+    questLog.discover('flights');
     loadFlightWorld();
     registerFlightStone();
   }
@@ -2078,6 +2397,16 @@ function travelGateway(to) {
     ? 'The world ripples - FireStar transforms into a girl pilot, ready for flight.'
     : 'The world ripples - the girl pilot transforms back into FireStar, home on Flower Island.', 4);
   return true;
+}
+
+function returnToFlowerIsland() {
+  if (activeWorld === 'blender') return;
+  const fromFlight = activeWorld === 'flight';
+  setWorld('blender');
+  if (fromFlight) {
+    unloadFlightWorld();
+    delete gatewayStones.flight;
+  }
 }
 
 /** Per-frame: seam pulse + walk-into detection in the active world. */
@@ -2331,6 +2660,17 @@ window.__game = {
     speed: +b.speed.toFixed(1),
     distFromIsland: +Math.hypot(b.group.position.x - 16, b.group.position.z - 16).toFixed(1),
   })),
+  flightFoxBoats: () => flightFoxBoats.boats.map((b) => {
+    const surf = flightSurfaceAt(b.group.position.x, b.group.position.z);
+    return {
+      state: b.state,
+      island: b.island,
+      x: +b.group.position.x.toFixed(1),
+      z: +b.group.position.z.toFixed(1),
+      speed: +b.speed.toFixed(1),
+      onWater: surf.water,
+    };
+  }),
   get dialogue() {
     return {
       open: dialogueOpen,
@@ -2350,6 +2690,9 @@ window.__game = {
   closeJournal,
   get journal() {
     return { open: journalOpen, unlocked: [...loreUnlocked], rendered: jrEntriesEl.children.length };
+  },
+  get quests() {
+    return { entries: questLog.entries, allComplete: questLog.allComplete, endingSeen: questLog.endingSeen };
   },
   sound: (name) => {
     initAudio();
@@ -2469,7 +2812,6 @@ window.__game = {
   get intro() { return { active: introActive, done: introDone }; },
   introSeek: (t) => introPlayer?.seek(t),
   introSkipClick: () => introSkip.click(),
-  playForestOutro,
   setDeathStarEncounterActive,
 };
 
@@ -2545,7 +2887,7 @@ function updateHud(dt) {
     hint = `Target: ${finale.model.remaining} hits left · Click or G fire · X barrel roll · Esc retry`;
   } else if (finale?.phase === 'retry') {
     hint = 'R - retry the Death Star encounter';
-  } else if (finale?.phase === 'disembarking') hint = 'Vader is disembarking at the wrong airport…';
+  } else if (finale?.phase === 'disembarking' && !finale.gift) hint = 'Vader is disembarking at the wrong airport…';
   else if (finale) hint = '';
   else if (dialogueOpen || journalOpen) hint = '';
   else if (islandDefense.active) hint = islandDefense.cinematic ? '' : DEFENSE_GUIDANCE;
@@ -2595,43 +2937,53 @@ function updateHud(dt) {
 const DEFENSE_SCENES = {
   briefing: [
     [0, 4.1, 'Bramble', 'Briar Clan wants our island. They are coming for the West Meadow. Rally me at the banner, FireStar!'],
-    [4.1, 8.4, 'Briar Clan scout', 'The meadow, the trail, the market. Before dusk, all three will be ours.'],
+    [4.1, DEFENSE_SCENE_DURATION.briefing, 'Briar Clan scout', 'The meadow, the trail, the market. Before dusk, all three will be ours.'],
   ],
   victory: [
-    [0, 3.8, 'Ember', 'There they go! All three banners are still standing.'],
-    [3.8, 7.8, 'Bramble', 'Flower Island is safe. We stood together, FireStar. This is your victory too.'],
+    [0, 2.5, 'Briar Clan scout', 'Aww Rats!'],
+    [2.5, 4.9, 'Ember', 'There they go! All three banners are still standing.'],
+    [4.9, DEFENSE_SCENE_DURATION.victory, 'Bramble', 'Flower Island is safe. We stood together, FireStar. This is your victory too.'],
   ],
+  defeat: [[0, DEFENSE_SCENE_DURATION.defeat, 'Briar Clan scout', 'Until next time!']],
 };
 let defenseCue = null;
+const defenseReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function frameIslandDefense() {
-  const { phase, time } = islandDefense.state;
+  const { phase, time, wave } = islandDefense.state;
   const cue = DEFENSE_SCENES[phase]?.find(([start, end]) => time >= start && time < end) ?? null;
   if (cue !== defenseCue) {
     defenseCue = cue;
     setFinaleDialogue(cue);
     keys.clear();
-    if (phase === 'victory' && cue === DEFENSE_SCENES.victory[0]) defenseVictoryFanfare();
+    if (phase === 'victory' && cue === DEFENSE_SCENES.victory[1]) {
+      islandDefense.rivals[0].cat.group.visible = false;
+    }
   }
   if (!cue) return;
   const [, , speaker] = cue;
+  const shot = DEFENSE_SCENES[phase].indexOf(cue);
+  const progress = (time - cue[0]) / (cue[1] - cue[0]);
+  sampleDefenseCamera(phase, shot, progress, defenseReducedMotion.matches, camera.position);
+  if (phase === 'defeat' && wave === 2) camera.position.z *= -1; // keep the North Trail shot outside the hut
   const banner = islandDefense.banner.position;
   const bramble = clanCats[0].group.position;
   let anchor = bramble;
   if (speaker === 'Briar Clan scout') {
     const scout = islandDefense.rivals[0];
     scout.cat.group.visible = true;
-    scout.cat.group.position.copy(scout.spawn);
+    if (phase !== 'defeat') scout.cat.group.position.copy(scout.spawn);
     scout.cat.group.rotation.y = 1.08;
-    anchor = scout.spawn;
-    camera.position.set(anchor.x + 2.75 + (time - 4.1) * 0.12, anchor.y + 1.85, anchor.z + 2.2);
-    camera.lookAt(anchor.x + 0.35, anchor.y + 0.68, anchor.z);
+    scout.cat.group.userData.parts.head.rotation.x = phase === 'victory' ? 0.32 : 0;
+    anchor = scout.cat.group.position;
+    camera.position.add(anchor);
+    camera.lookAt(anchor.x + 0.12, anchor.y + 0.66, anchor.z);
   } else if (phase === 'victory') {
     anchor = speaker === 'Ember' ? clanCats[4].group.position : bramble;
-    camera.position.set(banner.x - 3.4 + time * 0.38, banner.y + 2.75, banner.z - 4.6);
-    camera.lookAt(banner.x, banner.y + 0.9, banner.z - 0.62);
+    camera.position.add(banner);
+    camera.lookAt(banner.x, banner.y + 0.85, banner.z - 0.62);
   } else {
-    camera.position.set(bramble.x + 2.35 - time * 0.15, bramble.y + 1.75, bramble.z + 2.8);
+    camera.position.add(bramble);
     camera.lookAt(bramble.x, bramble.y + 0.65, bramble.z + 0.42);
   }
   placeFinaleDialogue(anchor.x, anchor.y + 1.22, anchor.z);
@@ -2642,6 +2994,7 @@ function updateIslandDefense(dt) {
   if (islandDefense.active && (cinematic || controls.isLocked)) islandDefense.update(dt);
   if (cinematic && !islandDefense.cinematic && !controls.isLocked) overlay.classList.remove('hidden');
   const state = islandDefense.state;
+  setDefenseSceneMusic(islandDefense.cinematic ? state.phase : null);
   defenseHud.hidden = !islandDefense.active || islandDefense.cinematic;
   if (defenseHud.hidden) return;
   const remaining = Math.ceil((state.wave === 1 ? 15 : 14) - state.time);
@@ -2653,6 +3006,7 @@ function updateIslandDefense(dt) {
 }
 
 const catDir = new THREE.Vector3();
+const flightLightAnchor = new THREE.Vector3();
 const openingCard = document.getElementById('opening-loading');
 const openingCamera = new THREE.PerspectiveCamera(55, 1, 0.1, 180);
 openingCamera.position.set(9.4, 8.5, 34.5);
@@ -2669,6 +3023,10 @@ renderer.setAnimationLoop(() => {
       const { background, fog } = scene;
       scene.background = openingSky;
       scene.fog = openingFog;
+      const dt = Math.min(clock.getDelta(), 0.05);
+      canopyTime.value += dt;
+      islandHorizon.update(openingCamera, 0, 'blender', dt, dayNight.solarDirection);
+      islandHorizon.renderReflection(renderer, openingCamera, 'blender');
       renderer.render(scene, openingCamera);
       scene.background = background;
       scene.fog = fog;
@@ -2676,7 +3034,7 @@ renderer.setAnimationLoop(() => {
     }
     return;
   }
-  if (introActive) return; // List 5 item 25: gameplay suspended during the cutscene
+  if (introActive || gameMenu || tryQuestEnding()) return;
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   // Boarding freezes the player at the nose (the crew are seated in the
   // cockpit); flying hands the player position to the aircraft below.
@@ -2686,7 +3044,13 @@ renderer.setAnimationLoop(() => {
   const turning = keys.has('KeyA') || keys.has('KeyD');
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
-  dayNight.update(dt);
+  const lightCenter = activeWorld === 'flight'
+    ? flightLightAnchor.set(Math.round(player.x / 12) * 12, 0, Math.round(player.z / 12) * 12)
+    : undefined;
+  dayNight.update(dt, lightCenter);
+  canopyTime.value += dt;
+  const islandTime = dayNight.getTime();
+  islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
   flowers.setNight(dayNight.getNight());
   if (!dayNight.isDarkNow() || activeWorld !== 'blender') headlampOn = false;
   headlamp.visible = headlampOn;
@@ -2696,7 +3060,11 @@ renderer.setAnimationLoop(() => {
   }
   // To do 11: the hut lantern follows the night factor - on at dusk, off at
   // dawn. Gated to the blender world, where the hut (and lantern) exists.
-  house.setLamp(activeWorld === 'blender' ? dayNight.getNight() : 0);
+  if (activeWorld === 'blender') {
+    house.updateLighting(dayNight.getNight(), sun);
+    updateExteriorLighting?.(dayNight.getNight());
+    shoreLights.update(dayNight.getNight());
+  }
   // List 4 item 16: aircraft landing lights switch on automatically with the
   // night factor — no switch, no key. Only lit in the flight world.
   aircraft.setLandingLights(activeWorld === 'flight' ? dayNight.getNight() : 0);
@@ -2740,7 +3108,7 @@ renderer.setAnimationLoop(() => {
     // Seated in the cockpit: seatCrew() owns the group transform (parented
     // to the airframe), so only play the seated idle here.
     if (playerGirl.group.visible) playerGirl.updateSeated();
-  } else if (activeAvatar.group.visible) {
+  } else if (activeAvatar.group.visible && finale?.phase !== 'arrival') {
     camera.getWorldDirection(catDir);
     if (!thirdPerson) catYaw = Math.atan2(catDir.x, catDir.z); // stay in sync for V toggles
     activeAvatar.update(dt, {
@@ -2759,12 +3127,15 @@ renderer.setAnimationLoop(() => {
   stallCat.update(dt, player);
   for (const cat of clanCats) cat.update(dt, player);
   if (foxBoats.group.visible) foxBoats.update(dt, elapsed);
-  frameFinale();
+  if (flightFoxBoats.group.visible) flightFoxBoats.update(dt, elapsed);
+  frameFinale(dt);
   frameIslandDefense();
+  islandHorizon.update(camera, dayNight.getNight(), activeWorld, dt, dayNight.solarDirection);
+  islandHorizon.renderReflection(renderer, camera, activeWorld);
   renderer.render(scene, camera);
   frames++; fpsTime += dt;
   if (fpsTime >= 0.5) {
-    const { hours, minutes } = dayNight.getTime();
+    const { hours, minutes } = islandTime;
     clockLabel.textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
     fpsLabel.textContent = `${Math.round(frames / fpsTime)} fps`;
     frames = 0; fpsTime = 0;
@@ -2785,6 +3156,7 @@ function introHandoff() {
   introDone = true;
   introSkip.hidden = true;
   introHost.hidden = true;
+  questLog.discover('market');
   overlay.classList.remove('hidden'); // the splash is the normal entry point
 }
 
@@ -2822,29 +3194,111 @@ async function playOpening() {
 }
 const openingContinue = document.getElementById('opening-continue');
 const openingProgress = openingCard.querySelector('[role="status"]');
+const openingMenu = document.getElementById('opening-menu');
+const openingChoices = document.getElementById('opening-choices');
+const openingRestart = document.getElementById('opening-restart');
+const openingConfirm = document.getElementById('opening-confirm');
+const openingCancel = document.getElementById('opening-cancel');
+const openingReset = document.getElementById('opening-reset');
+const saveError = document.getElementById('opening-save-error');
 
 function startIntroFromTitle(event) {
-  event.preventDefault();
+  if (openingCard.hidden) return;
+  event?.preventDefault();
   window.speechSynthesis?.getVoices();
-  openingContinue.removeEventListener('click', startIntroFromTitle);
-  window.removeEventListener('keydown', startIntroFromTitle);
+  window.removeEventListener('keydown', handleOpeningKey);
   void playOpening();
   openingCard.hidden = true;
   document.body.classList.remove('opening-loading');
   renderer.domElement.classList.remove('opening-island');
 }
 
+function confirmRestart(show) {
+  openingChoices.hidden = show;
+  openingConfirm.hidden = !show;
+  saveError.hidden = true;
+  if (show) openingCancel.focus();
+  else openingRestart.focus();
+}
+
+function handleOpeningKey(event) {
+  if (event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!openingConfirm.hidden) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      confirmRestart(false);
+    }
+    return;
+  }
+  if (event.key === 'Tab' || /^(?:F\d+|Escape|Shift|Control|Alt|Meta)$/.test(event.key)) return;
+  if (event.target instanceof HTMLButtonElement && (event.key === 'Enter' || event.key === ' ')) return;
+  if (!openingRestart.hidden && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    event.preventDefault();
+    (event.key === 'ArrowLeft' ? openingContinue : openingRestart).focus();
+    return;
+  }
+  if (event.target === openingRestart) return;
+  startIntroFromTitle(event);
+}
+
+openingContinue.addEventListener('click', startIntroFromTitle);
+openingRestart.addEventListener('click', () => confirmRestart(true));
+openingCancel.addEventListener('click', () => confirmRestart(false));
+openingReset.addEventListener('click', () => {
+  try {
+    resetSavedGame(questStorage);
+  } catch {
+    saveError.hidden = false;
+    return;
+  }
+  try {
+    history.replaceState({ ...history.state, flowerIslandRestart: true }, '');
+  } finally {
+    location.reload();
+  }
+});
+
 setTimeout(() => {
   openingProgress.hidden = true;
-  openingContinue.hidden = false;
-  openingContinue.addEventListener('click', startIntroFromTitle);
-  window.addEventListener('keydown', startIntroFromTitle);
+  if (history.state?.flowerIslandRestart) {
+    const { flowerIslandRestart, ...previous } = history.state;
+    history.replaceState(previous, '');
+    startIntroFromTitle();
+    return;
+  }
+  const saved = hasSavedGame(questStorage);
+  openingContinue.textContent = saved ? 'Continue' : 'Press any key';
+  openingRestart.hidden = !saved;
+  openingMenu.hidden = false;
+  window.addEventListener('keydown', handleOpeningKey);
   openingContinue.focus();
 }, 4000);
 
-// Call after the final destruction sequence. The caller chooses the ending
-// state in its callback, so playing the film never changes story progress.
-export async function playForestOutro(onFinish = () => {}) {
+// Older saves can reveal quests and retain access. They do not prove completion.
+if (goalDone) questLog.complete('market');
+if (hasRod || loreUnlocked.has('fisher')) questLog.discover('fishing');
+if (gatewayAccess) questLog.discover('gateway');
+if (deliveries > 0) questLog.discover('flights');
+if (vaderUnlocked() || vaderDelivered) questLog.discover('north-pole');
+if (finaleComplete) questLog.discover('death-star');
+if (defenseRewardClaimed) questLog.discover('stand-together');
+
+function tryQuestEnding() {
+  if (endingAttempted || questLog.endingSeen || !questLog.allComplete || !worldLoaded || !introDone
+    || !controls.isLocked || dialogueOpen || journalOpen || safeOpen || islandDefense.active
+    || finale || flightMode.active || flightMode.boarding || walkers.active) return false;
+  endingAttempted = true;
+  returnToFlowerIsland();
+  void playForestOutro(reason => {
+    if (reason !== 'error') {
+      questLog.finishEnding();
+      showMessage('All quests completed! You can continue exploring Flower Island.', 5);
+    }
+  });
+  return true;
+}
+
+async function playForestOutro(onFinish) {
   if (introActive) return;
   introActive = true;
   const splashWasVisible = !overlay.classList.contains('hidden');

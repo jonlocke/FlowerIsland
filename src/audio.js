@@ -165,6 +165,8 @@ let battleStep = 0;
 let battleMusic = false;
 let normalMusicBus;
 let battleMusicBus;
+let defenseMusicBus;
+let defenseMusicPhase = null;
 
 function melodyNote(freq, t, destination, dur = 1.15, volume = 0.06) {
   const g = ctx.createGain();
@@ -214,7 +216,7 @@ export function startMusic() {
   if (!ctx || musicTimer) return;
   normalMusicBus = ctx.createGain();
   battleMusicBus = ctx.createGain();
-  normalMusicBus.gain.value = battleMusic ? 0 : 1;
+  normalMusicBus.gain.value = battleMusic || defenseMusicPhase ? 0 : 1;
   battleMusicBus.gain.value = battleMusic ? 1 : 0;
   normalMusicBus.connect(master);
   battleMusicBus.connect(master);
@@ -228,24 +230,55 @@ export function setBattleMusic(active) {
   battleMusic = active;
   if (!musicTimer) return;
   const now = ctx.currentTime;
-  normalMusicBus.gain.setTargetAtTime(active ? 0 : 1, now, 0.055);
+  normalMusicBus.gain.setTargetAtTime(active || defenseMusicPhase ? 0 : 1, now, 0.055);
   battleMusicBus.gain.setTargetAtTime(active ? 1 : 0, now, 0.055);
   battleStep = 0;
   musicNext = now + 0.05;
   scheduleMusic();
 }
 
-export function musicInfo() { return { state: audioState(), step: musicStep, battle: battleMusic }; }
+export function musicInfo() { return { state: audioState(), step: musicStep, battle: battleMusic, defense: defenseMusicPhase }; }
 
-export function defenseVictoryFanfare() {
+export function setDefenseSceneMusic(phase) {
+  if (phase === defenseMusicPhase) return;
+  defenseMusicPhase = phase;
   if (!ctx) return;
-  const now = ctx.currentTime + 0.04;
-  [62, 67, 71, 74, 79].forEach((note, i) => {
-    melodyNote(440 * 2 ** ((note - 69) / 12), now + i * 0.19, master, 0.58, 0.115);
-  });
-  [55, 62, 67, 71].forEach(note => {
-    melodyNote(440 * 2 ** ((note - 69) / 12), now + 0.78, master, 1.25, 0.065);
-  });
+  const now = ctx.currentTime;
+  normalMusicBus?.gain.setTargetAtTime(phase || battleMusic ? 0 : 1, now, 0.1);
+  if (defenseMusicBus) {
+    const outgoing = defenseMusicBus;
+    outgoing.gain.setTargetAtTime(0, now, 0.06);
+    setTimeout(() => outgoing.disconnect(), 350);
+    defenseMusicBus = null;
+  }
+  if (!phase) return;
+  const bus = ctx.createGain();
+  bus.connect(master);
+  defenseMusicBus = bus;
+  function notes(at, pitches, length, volume) {
+    for (const pitch of pitches) {
+      melodyNote(440 * 2 ** ((pitch - 69) / 12), now + at + 0.04, bus, length, volume);
+    }
+  }
+  if (phase === 'briefing') {
+    for (let beat = 0; beat < 16; beat++) {
+      notes(beat * 0.46, [beat < 8 ? 38 : 37], 0.4, beat % 4 ? 0.085 : 0.16);
+    }
+    notes(0.7, [50, 57, 65], 2.25, 0.045);
+    notes(4.12, [37, 49, 56, 64], 1.65, 0.09);
+    notes(6.3, [50, 58, 65], 1.6, 0.065);
+  } else if (phase === 'defeat') {
+    notes(0.05, [36, 48, 55, 63], 1.5, 0.11);
+    [67, 63, 60, 55].forEach((pitch, i) => notes(0.8 + 0.64 * i, [pitch], 0.75, 0.085));
+    notes(3.15, [36, 48, 55], 1.15, 0.065);
+  } else {
+    notes(0.05, [39, 51, 58], 1.25, 0.095);
+    notes(1.35, [50, 57], 0.75, 0.075);
+    [62, 67, 71, 74, 79].forEach((pitch, i) => notes(2.46 + i * 0.2, [pitch], 0.66, 0.115));
+    notes(3.36, [43, 55, 62, 67, 71], 1.6, 0.08);
+    notes(5.05, [47, 59, 66, 74], 1.4, 0.064);
+    notes(6.52, [43, 55, 62, 67, 79], 1.72, 0.082);
+  }
 }
 
 /** Falling in water: a startled yelp cry over a splash of filtered noise. */

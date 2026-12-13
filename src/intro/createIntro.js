@@ -2,6 +2,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createPlayerCat } from '../cat.js';
 import { createFisherman } from '../fisherman.js';
+import { createIslandHorizon } from '../islandHorizon.js';
 import { DIALOGUE, INTRO_DURATION, OUTRO_DURATION, OUTRO_SHOTS, SHOTS } from './timeline.js';
 
 const { clamp, lerp, smoothstep } = T.MathUtils;
@@ -312,6 +313,8 @@ export async function createIntro({ islandUrl = '/models/world.glb', islandBaseY
     if (node.isMesh) node.castShadow = node.receiveShadow = true;
   });
   island.add(model);
+  const horizon = createIslandHorizon(island);
+  horizon.addWater('blender', model.getObjectByName('world_water'), model.getObjectByName('world_sand'));
   const arrival = group('Arrival', island);
   const islandDad = createFisherman();
   const islandAva = createPlayerCat().group;
@@ -393,6 +396,7 @@ export async function createIntro({ islandUrl = '/models/world.glb', islandBaseY
     camera.lookAt(target);
     effects(t, camera);
     if (t >= 145) {
+      horizon.update(camera, 0, 'blender');
       const elapsed = t - 145;
       const recognition = smoothstep(t, 149, 150.1);
       fishermanParts.head.rotation.y = lerp(-0.48, 0.31, recognition);

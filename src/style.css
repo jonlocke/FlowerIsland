@@ -27,12 +27,23 @@ canvas { display: block; }
   background: #142c2bd9; color: #fff6d9; font: 650 14px system-ui, sans-serif;
 }
 .opening-progress[hidden] { display: none; }
-#opening-continue {
-  cursor: pointer;
-  border: 1px solid #eff0bf;
-  box-shadow: 0 2px 10px #122b39aa;
+#opening-menu {
+  box-sizing: border-box; width: min(370px, calc(100vw - 32px)); padding: 12px;
 }
-#opening-continue:focus-visible { outline: 2px solid #f2d489; outline-offset: 4px; }
+#opening-menu button {
+  cursor: pointer;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid #eff0bf;
+  background: #273c32;
+  color: #fff6d9;
+  font: inherit;
+}
+#opening-menu button + button { margin-left: 8px; }
+#opening-menu button:focus-visible { outline: 2px solid #f2d489; outline-offset: 3px; }
+#opening-menu #opening-continue { background: #426638; }
+#opening-confirm p { margin: 0 0 10px; }
+#opening-confirm #opening-save-error { margin: 10px 0 0; color: #ffdb9c; }
 .opening-progress span {
   display: block; height: 4px; margin-top: 6px; border-radius: 3px;
   background: linear-gradient(90deg, #bfda77, #f5d382) left / 0% 100% no-repeat #ffffff30;
@@ -93,6 +104,33 @@ canvas { display: block; }
 .chip .meter-fill { height: 100%; width: 75%; background: #7ec850; transition: width 0.3s; }
 .chip .meter-fill.low { background: #e0a33c; }
 .chip .meter-fill.crit { background: #d84f4f; }
+#quests-button, #inventory-button {
+  position: fixed; top: 9px; right: 12px; z-index: 11;
+  cursor: pointer; font: 650 14px system-ui, sans-serif;
+}
+#inventory-button { right: 111px; min-height: 30px; }
+.game-menu {
+  position: fixed; inset: 0; z-index: 19;
+  display: grid; place-items: center; padding: 16px;
+  background: #14212899; color: #fff4d8; font: 14px/1.5 system-ui, sans-serif;
+}
+.game-menu[hidden] { display: none; }
+.game-menu section {
+  box-sizing: border-box; width: min(510px, 100%); max-height: 85vh; overflow: auto;
+  padding: 14px 18px; border: 2px solid #caa66a; border-radius: 12px; background: #202d2a;
+}
+.game-menu header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.game-menu h2 { font-size: 18px; margin: 0; }
+.game-menu button {
+  padding: 5px 10px; border: 1px solid #caa66a; border-radius: 6px;
+  background: #31443a; color: inherit; cursor: pointer;
+}
+.game-menu ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.game-menu li { padding: 8px 0; border-bottom: 1px solid #ffffff26; }
+.game-menu li div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.game-menu li p, #quests-summary { margin: 4px 0 0; color: #e3dbc7; }
+.quest-status { font-weight: 650; color: #f0d491; white-space: nowrap; }
+.quest-status.completed { color: #bfe698; }
 
 #message {
   position: fixed; top: 72px; left: 12px; color: #ffe9a8; z-index: 5;

@@ -2,6 +2,40 @@
 
 Working log so sessions don't redo work. Keep this detailed and up to date.
 
+## Session 2026-12-13 (night): flight-world fox boats + model refinement
+
+Goal: fox speed boats visit the flight world's 3 islands (island-to-island),
+and both boat + fox models get less blocky / more speed-boat-like.
+
+- `src/flightWorld.js`: each FLIGHT_ISLANDS entry gets `island.pier =
+  {x, z}` — open water ~5 units past each pier tip (computed from
+  `shoreBanks(profile.pierX).south - 1.65 + 9`, same landing as the pier).
+- `src/foxBoats.js` REWRITTEN:
+  - Boat geometry: extruded hull (ExtrudeGeometry, pointed bow, rounded
+    bilge, bevel) in 2 layers — red lower hull + white cabin hull + rub
+    rail stripe; raked windscreen; outboard motor (cylinder + lower unit +
+    prop shaft); wake foam plane that fades in with speed.
+  - Fox: cone ears/snout, cheek ruffs, belly, chest ruff, orange life
+    vest, 3-segment curled tail with white tip; head/tail animation refs.
+  - `createFoxBoats(count)` — unchanged Flower Island behaviour (cruise →
+    rush-to-pier → circle), now with shared animateBoat() (bob, bank into
+    turns, foam, fox lean/tail/head).
+  - NEW `createFlightFoxBoats(count)` — water y=0, states dock → circle →
+    passage: docks at `island.pier`, circles a ~250-radius ring around its
+    island, then a 14 u/s passage to a random other island's pier. Land
+    avoidance: 3-ray fan × 3 distances probed with flightSurfaceAt();
+    fallback per-step ground check; soft FLOW_BOUNDARY=620 leash.
+- `src/main.js`: imports `createFlightFoxBoats` + `flightSurfaceAt`;
+  creates `flightFoxBoats` (hidden by default); setWorld() gate
+  `flightFoxBoats.group.visible = name === 'flight'`; render loop updates
+  it when visible; new `__game.flightFoxBoats()` debug hook (state, island
+  index, onWater via flightSurfaceAt).
+- `npm run build` clean (793 ms). Browser verification + commit pending.
+- Note: working tree also carries uncommitted Codex changes (intro/,
+  src/intro/, index.html, style.css, check-windows.mjs) — user said
+  commit main.js too; commit only the files this task touched
+  (foxBoats.js, flightWorld.js, main.js) unless told otherwise.
+
 ## List 5 items 28-34 + island defence (Codex batch, closeout 2026-12-12)
 
 Codex implemented items 28-34 plus the island defence mini-game (later

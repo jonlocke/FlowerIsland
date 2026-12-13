@@ -6,7 +6,7 @@
 // +X is right. The group's origin is at the centre of the fuselage.
 
 import * as THREE from 'three';
-import { FLIGHT_ISLANDS, ISLAND_RADIUS } from './flightWorld.js';
+import { FLIGHT_BOUNDARY, FLIGHT_ISLANDS, flightSurfaceAt } from './flightWorld.js';
 
 const RED = 0xcc2222;
 const WHITE = 0xf0f0f0;
@@ -179,16 +179,6 @@ const LANDING_RANGE = 70;
 const LENS_OFF = 0x3a3630;
 const LENS_ON = new THREE.Color(0xfff3c0);
 
-// World boundary (List 4 item 18): the ocean plane is 400×400, so the world
-// extends to ±200. When the aircraft flies beyond this radius from the origin,
-// it reorients toward the destination.
-const WORLD_BOUNDARY = 180;
-
-/** True when the point is over an island's landmass, not open water. */
-function overLand(p) {
-  return FLIGHT_ISLANDS.some((i) => Math.hypot(p.x - i.x, p.z - i.z) <= ISLAND_RADIUS);
-}
-
 /**
  * Create the aircraft with flight controls. Returns { group, state, ... }.
  * state: { airborne, throttle, pitch, roll, yaw, speed, position, destination }
@@ -212,6 +202,7 @@ export function createAircraft() {
     landed: false,
     autoland: null, // { runwayY } while the auto-landing glide runs
     waterHitCooldown: 0, // List 4 item 15: seconds until the next ocean bounce
+    terrainHitCooldown: 0,
   };
 
   // Blue route line (created on demand). It lives in world space (added to
@@ -224,29 +215,18 @@ export function createAircraft() {
   routeLine.name = 'route-line';
   routeLine.raycast = () => {}; // never block ground or camera raycasts
 
-  const ROUTE_PTS = 32;
-  const routePts = [];
-  for (let i = 0; i <= ROUTE_PTS; i++) routePts.push(new THREE.Vector3());
+  let waypoints = [];
+  let routeStep = 0;
 
-  /** Re-shape the arc from the aircraft to the destination. Called on
-   *  route set and every frame while flying, so the line always leads the
-   *  plane onward. Arc height grows with the leg length. */
   function updateRouteGeometry() {
-    const s = group.position;
-    const d = state.destination;
-    const dx = d.x - s.x, dz = d.z - s.z;
-    const dist = Math.hypot(dx, dz) || 0.001;
-    const arcH = Math.min(12, Math.max(5, dist * 0.15));
-    const endY = 6; // approach height above the runway plateau (y = 3)
-    for (let i = 0; i <= ROUTE_PTS; i++) {
-      const t = i / ROUTE_PTS;
-      routePts[i].set(
-        s.x + dx * t,
-        s.y + (endY - s.y) * t + arcH * Math.sin(Math.PI * t),
-        s.z + dz * t,
-      );
+    while (routeStep < waypoints.length - 1 && group.position.distanceTo(waypoints[routeStep]) < 17) {
+      routeStep++;
     }
-    routeGeo.setFromPoints(routePts);
+    const points = [group.position, ...waypoints.slice(routeStep)];
+    // Keep the buffer size constant when crossing a waypoint.
+    while (points.length < 6) points.push(points.at(-1));
+    routeGeo.setFromPoints(points);
+    routeGeo.computeBoundingSphere();
   }
 
   return {
@@ -282,6 +262,20 @@ export function createAircraft() {
     /** Set the route to a destination airport (blue arc, world space). */
     setRoute(destX, destZ, destName) {
       state.destination = { x: destX, z: destZ, name: destName };
+      const start = group.position;
+      const origin = FLIGHT_ISLANDS.find(i => Math.abs(start.x - i.x) < 40 && Math.abs(start.z - i.z) < 9);
+      const direction = Math.sign(Math.sin(state.yaw)) || 1;
+      const side = Math.sign(start.x - destX) || 1;
+      routeStep = 0;
+      waypoints = [];
+      if (origin && origin.name !== destName && start.y < 37) {
+        waypoints.push(new THREE.Vector3(origin.x + direction * 65, 49, origin.z));
+      }
+      if (Math.hypot(start.x - destX, start.z - destZ) > 75) {
+        waypoints.push(new THREE.Vector3(destX + side * 112, 67, destZ),
+          new THREE.Vector3(destX + side * 57, 30, destZ));
+      }
+      waypoints.push(new THREE.Vector3(destX, 6, destZ));
       updateRouteGeometry();
       routeLine.visible = true;
       state.routeLine = routeLine;
@@ -310,7 +304,8 @@ export function createAircraft() {
      *  the runway centre and descend until touchdown. Finalised by main.js
      *  once state.landed flips in update(). */
     beginAutoland(runwayY) {
-      state.autoland = { runwayY };
+      const direction = Math.sign((state.destination?.x ?? 0) - group.position.x) || 1;
+      state.autoland = { runwayY, yaw: direction * Math.PI / 2 };
       state.barrelRollTime = 0;
     },
 
@@ -340,15 +335,17 @@ export function createAircraft() {
         const dx = dest ? group.position.x - dest.x : 0;
         const dz = dest ? group.position.z - dest.z : 0;
         const dxz = Math.hypot(dx, dz);
-        if (dxz > 0.5) {
+        if (dxz > 0.25) {
           const step = Math.min(dxz, 10 * dt);
           group.position.x -= (dx / dxz) * step;
           group.position.z -= (dz / dxz) * step;
         }
         const rate = Math.max(6, (group.position.y - targetY) * 1.2);
         group.position.y = Math.max(targetY, group.position.y - rate * dt);
+        const turn = state.autoland.yaw - state.yaw;
+        state.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * level;
         group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
-        if (dxz < 1.5 && group.position.y <= targetY + 0.05) {
+        if (dxz < 0.55 && group.position.y <= targetY + 0.05) {
           state.autoland = null;
           state.airborne = false;
           state.landed = true;
@@ -409,7 +406,7 @@ export function createAircraft() {
       // beyond WORLD_BOUNDARY from the origin, turn it back toward the
       // destination (or toward the origin if no destination is set).
       const distFromOrigin = Math.hypot(group.position.x, group.position.z);
-      if (distFromOrigin > WORLD_BOUNDARY) {
+      if (distFromOrigin > FLIGHT_BOUNDARY) {
         const target = state.destination || { x: 0, z: 0 };
         const dx = target.x - group.position.x;
         const dz = target.z - group.position.z;
@@ -425,12 +422,23 @@ export function createAircraft() {
       // List 4 item 15: the ocean is not a fly-through. Dipping into the
       // sea plane bounces the plane back airborne: nose up, bank damped.
       if (state.waterHitCooldown > 0) state.waterHitCooldown -= dt;
-      if (state.waterHitCooldown <= 0
-        && group.position.y < OCEAN_BOUNCE_Y && !overLand(group.position)) {
-        group.position.y = OCEAN_BOUNCE_Y;
-        state.pitch = 0.35; // nose up: climb away from the water
-        state.roll *= 0.3; // damp the bank so the climb is clean
-        state.waterHitCooldown = WATER_HIT_COOLDOWN;
+      if (state.terrainHitCooldown > 0) state.terrainHitCooldown -= dt;
+      const { x, z } = group.position;
+      const wingX = Math.cos(state.yaw) * 2.35;
+      const wingZ = -Math.sin(state.yaw) * 2.35;
+      let surface = flightSurfaceAt(x, z);
+      for (const side of [-1, 1]) {
+        const wing = flightSurfaceAt(x + side * wingX, z + side * wingZ);
+        if (wing.height > surface.height) surface = wing;
+      }
+      if (group.position.y < surface.height + OCEAN_BOUNCE_Y) {
+        group.position.y = surface.height + OCEAN_BOUNCE_Y;
+        if (surface.water ? state.waterHitCooldown <= 0 : state.terrainHitCooldown <= 0) {
+          state.pitch = 0.35;
+          state.roll *= 0.3;
+          if (surface.water) state.waterHitCooldown = WATER_HIT_COOLDOWN;
+          else state.terrainHitCooldown = 1.5;
+        }
       }
 
       // Check approach range. The altitude cap only filters fly-overs far
@@ -439,8 +447,7 @@ export function createAircraft() {
       if (state.destination) {
         const dx = group.position.x - state.destination.x;
         const dz = group.position.z - state.destination.z;
-        const dist = Math.sqrt(dx * dx + dz * dz);
-        if (dist < 20 && group.position.y < 40) return true; // in approach
+        if (Math.abs(dx) < 20 && Math.abs(dz) < 7 && group.position.y < 40) return true;
       }
       return false;
     },
@@ -453,6 +460,7 @@ export function createAircraft() {
       state.pitch = 0;
       state.roll = 0;
       state.barrelRollTime = 0;
+      state.terrainHitCooldown = 0;
       state.yaw = yaw; // reset() applies group.rotation; keep the heading in sync
       state.speed = MIN_SPEED;
       state.destination = null;

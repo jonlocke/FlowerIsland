@@ -1,0 +1,193 @@
+import { MeshDepthMaterial, RGBADepthPacking } from 'three';
+
+const patterns = {
+  islandTerrain: `
+    float grit = islandNoise(surface * 16.8) * 0.55 + islandNoise(surface * 6.4) * 0.45;
+    float broad = islandNoise(surface * 0.17 + 3.1) * 0.69 + islandNoise(surface * 1.12) * 0.31;
+    float grainFade = 1.0 - smoothstep(0.028, 0.18, max(length(dFdx(surface)), length(dFdy(surface))));
+    float stratum = islandNoise(vec2(surface.x * 0.92, surface.y * 4.1));
+    diffuseColor.rgb *= 0.79 + broad * 0.40 + (grit - 0.5) * grainFade * 0.31
+      + (stratum - 0.5) * (1.0 - face.y) * 0.20;
+  `,
+  flightSnow: `
+    float drift = islandNoise(surface * 0.33);
+    float wind = sin(surface.x * 2.9 + surface.y * 1.3 + drift * 5.0);
+    float powder = islandNoise(surface * 18.0);
+    float closeSnow = 1.0 - smoothstep(0.034, 0.17, max(length(dFdx(surface)), length(dFdy(surface))));
+    diffuseColor.rgb *= mix(vec3(0.77, 0.84, 0.91), vec3(1.09, 1.08, 1.05), drift)
+      * (1.0 + (powder - 0.5) * closeSnow * 0.22 + wind * drift * 0.058);
+  `,
+  snowCanopy: `
+    float flakes = islandNoise(surface * 26.0) * 0.45 + islandNoise(surface * 7.5) * 0.55;
+    diffuseColor.rgb *= 0.84 + 0.29 * flakes;
+  `,
+  flightLake: `
+    float ripple = sin(surface.x * 4.4 + surface.y * 1.4 + islandNoise(surface * 0.61) * 1.6);
+    float fine = sin(surface.x * 1.6 - surface.y * 3.9) * 0.022;
+    diffuseColor.rgb *= 0.93 + 0.15 * islandNoise(surface * 0.26) + ripple * 0.068 + fine;
+  `,
+  bark: `
+    float warp = islandNoise(surface * vec2(3.4, 1.1));
+    float ridge = surface.x * 14.0 + warp * 1.7;
+    float grain = fract(ridge);
+    float groove = 1.0 - smoothstep(0.04, 0.22 + fwidth(ridge), grain);
+    float ridgeLight = smoothstep(0.16, 0.36, grain) * (1.0 - smoothstep(0.42, 0.71, grain));
+    float mottling = islandNoise(surface * vec2(10.0, 2.1));
+    float side = 0.70 + mottling * 0.45 + ridgeLight * 0.28 - groove * 0.26;
+    // Horizontal cut faces show rings, while the upright faces follow the trunk.
+    float rings = sin(length(fract(surface) - 0.5) * 49.0 + warp * 2.1);
+    diffuseColor.rgb *= mix(side, 1.05 + 0.16 * rings, face.y);
+  `,
+  branchBark: `
+    float drift = islandNoise(surface * vec2(3.8, 1.3));
+    float barkRidge = surface.x * 19.0 + 1.8 * drift;
+    float ridge = fract(barkRidge);
+    float fineBark = 1.0 - smoothstep(0.21, 0.9, fwidth(barkRidge));
+    float crack = 1.0 - smoothstep(0.04, 0.20, min(ridge, 1.0 - ridge));
+    float flake = islandNoise(surface * vec2(11.0, 4.8));
+    float lichen = smoothstep(0.72, 0.9, islandNoise(surface * vec2(7.0, 5.5)));
+    diffuseColor.rgb *= (0.72 + 0.44 * flake - 0.32 * crack * fineBark)
+      * mix(vec3(1.04, 0.96, 0.87), vec3(0.82, 1.07, 0.74), lichen);
+  `,
+  canopy: `
+    float patches = islandNoise(surface * 2.9 + vec2(worldPoint.y * 0.2, 5.6));
+    float grains = islandNoise(surface * 13.0);
+    vec2 leaf = surface * vec2(20.0, 16.0);
+    leaf.x += floor(leaf.y) * 0.39;
+    float leafSeed = islandHash(floor(leaf));
+    vec2 edge = abs(fract(leaf) - 0.5);
+    float glimmer = (1.0 - smoothstep(0.20, 0.48, max(edge.x, edge.y))) * leafSeed;
+    float fine = 1.0 - smoothstep(0.20, 0.75, max(fwidth(leaf.x), fwidth(leaf.y)));
+    vec3 tint = mix(vec3(0.62, 0.81, 0.68), vec3(1.58, 1.26, 0.82), patches);
+    diffuseColor.rgb *= tint * (0.83 + grains * 0.3 + glimmer * fine * 0.42);
+  `,
+  grass: `
+    float groundPatch = islandNoise(worldPoint.xz * 0.72);
+    vec2 blades = surface * vec2(26.0, 19.0);
+    blades.x += floor(blades.y) * 0.37;
+    float bladeSeed = islandHash(floor(blades));
+    vec2 tip = abs(fract(blades) - 0.5);
+    float blade = (1.0 - smoothstep(0.13, 0.35, tip.x + 0.38 * tip.y)) * bladeSeed;
+    float closeDetail = 1.0 - smoothstep(0.18, 0.86, max(fwidth(blades.x), fwidth(blades.y)));
+    vec3 turf = diffuseColor.rgb * mix(vec3(0.58, 0.70, 0.63), vec3(1.18, 1.11, 0.68), groundPatch);
+    turf *= 0.88 + islandNoise(surface * 7.0) * 0.25 + blade * closeDetail * 0.35;
+    float lip = smoothstep(0.50, 0.95, fract(worldPoint.y) + islandNoise(surface * 6.4) * 0.17);
+    vec3 earth = vec3(0.16, 0.118, 0.068) * (0.75 + islandNoise(surface * 8.0) * 0.65);
+    diffuseColor.rgb = mix(earth, turf, max(lip, smoothstep(0.22, 0.78, face.y)));
+  `,
+  sand: `
+    float dunes = islandNoise(surface * 1.8);
+    float speckle = islandNoise(surface * 15.0 + 7.0);
+    vec2 grains = surface * 39.0;
+    float nearGrains = 1.0 - smoothstep(0.21, 0.95, max(fwidth(grains.x), fwidth(grains.y)));
+    float grit = (islandHash(floor(grains)) - 0.5) * nearGrains * 0.26;
+    vec2 gravel = surface * 8.0;
+    float stoneSeed = islandHash(floor(gravel));
+    vec2 stoneOffset = fract(gravel) - vec2(0.32 + 0.33 * stoneSeed, 0.51);
+    float stone = (1.0 - smoothstep(0.12, 0.23, length(stoneOffset * vec2(0.86, 1.18))))
+      * step(0.79, stoneSeed);
+    float shoreHeight = worldPoint.y + dunes * 0.19;
+    float wet = 1.0 - smoothstep(2.12, 2.76, shoreHeight);
+    float wash = sin(shoreHeight * 34.0 + speckle * 1.9) * 0.045 * wet;
+    vec3 sandTint = mix(vec3(1.01, 0.95, 0.83), vec3(0.49, 0.55, 0.54), wet);
+    float sandRelief = (speckle * 0.008 + islandNoise(surface * 28.0) * 0.003) * nearGrains;
+    diffuseColor.rgb *= sandTint * (0.85 + dunes * 0.18 + speckle * 0.15 + grit + wash);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.68 + 0.62 * stoneSeed),
+      stone * nearGrains);
+  `,
+  stone: `
+    vec2 tile = surface * vec2(3.1, 3.6);
+    tile += vec2(islandNoise(surface * 3.7), islandNoise(surface * 4.1 + 4.0)) * 0.34;
+    tile.x += floor(tile.y) * 0.5;
+    vec2 edge = abs(fract(tile) - 0.5);
+    float mortar = smoothstep(0.35, 0.46, length(pow(edge, vec2(2.0))) * 1.95);
+    float stoneColor = islandHash(floor(tile));
+    float chip = islandNoise(surface * 24.0);
+    vec3 tint = mix(vec3(0.76, 0.82, 0.91), vec3(1.09, 1.02, 0.83), stoneColor);
+    diffuseColor.rgb *= tint * (0.77 + chip * 0.34 + stoneColor * 0.18) * (1.0 - 0.46 * mortar);
+  `,
+};
+
+export function detailIslandSurface(material, kind) {
+  material.customProgramCacheKey = () => 'island-surface-' + kind;
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = `
+      varying vec3 islandSurfacePosition;
+      varying vec3 islandSurfaceNormal;
+      ${kind === 'branchBark' ? 'varying vec2 islandBarkUv;' : ''}
+    ` + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      islandSurfacePosition = position;
+      islandSurfaceNormal = normal;
+      ${kind === 'branchBark' ? 'islandBarkUv = uv;' : ''}
+    `);
+    shader.fragmentShader = `
+      varying vec3 islandSurfacePosition;
+      varying vec3 islandSurfaceNormal;
+      ${kind === 'branchBark' ? 'varying vec2 islandBarkUv;' : ''}
+
+      float islandHash(vec2 cell) {
+        vec3 p = fract(vec3(cell.xyx) * 0.1031);
+        p += dot(p, p.yzx + 33.33);
+        return fract((p.x + p.y) * p.z);
+      }
+
+      float islandNoise(vec2 p) {
+        vec2 cell = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(islandHash(cell), islandHash(cell + vec2(1, 0)), f.x),
+          mix(islandHash(cell + vec2(0, 1)), islandHash(cell + vec2(1, 1)), f.x),
+          f.y
+        );
+      }
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec3 face = abs(normalize(islandSurfaceNormal));
+      vec3 worldPoint = islandSurfacePosition;
+      vec2 surface = ${kind === 'branchBark' ? 'islandBarkUv' :
+        'face.y > 0.5 ? worldPoint.xz : vec2(face.x > 0.5 ? worldPoint.z : worldPoint.x, worldPoint.y)'};
+      ${patterns[kind]}
+    `);
+    if (kind === 'sand') {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
+        #include <roughnessmap_fragment>
+        roughnessFactor *= mix(1.0, 0.58, wet);
+      `).replace('#include <normal_fragment_maps>', `
+        #include <normal_fragment_maps>
+        vec3 sandDx = -dFdx(vViewPosition);
+        vec3 sandDy = -dFdy(vViewPosition);
+        vec3 sandU = cross(sandDy, normal);
+        vec3 sandV = cross(normal, sandDx);
+        float sandJacobian = dot(sandDx, sandU);
+        vec3 sandGradient = sign(sandJacobian)
+          * (dFdx(sandRelief) * sandU + dFdy(sandRelief) * sandV);
+        normal = normalize(max(abs(sandJacobian), 0.0000001) * normal - sandGradient);
+      `);
+    }
+  };
+}
+
+export function animateIslandCanopy(mesh, time) {
+  const sway = shader => {
+    shader.uniforms.islandCanopyTime = time;
+    shader.vertexShader = 'uniform float islandCanopyTime;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', `
+        #include <begin_vertex>
+        float slowWind = sin(islandCanopyTime * 1.7 + position.x * 0.69 + position.z * 0.51);
+        float flutter = sin(islandCanopyTime * 4.1 + position.y * 2.23 + position.z * 0.8);
+        float tipWeight = smoothstep(5.6, 11.2, position.y);
+        transformed.x += (slowWind * 0.032 + flutter * 0.009) * tipWeight;
+        transformed.z += (slowWind * 0.014 - flutter * 0.006) * tipWeight;
+      `,
+    );
+  };
+  const surface = mesh.material.onBeforeCompile;
+  mesh.material.onBeforeCompile = shader => {
+    surface(shader);
+    sway(shader);
+  };
+  mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
+  mesh.customDepthMaterial.onBeforeCompile = sway;
+}

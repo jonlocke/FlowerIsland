@@ -4,6 +4,7 @@
 // is hardcoded here. Furniture lives outside worlds.blender/code like the cats
 // and flowers, so physics raycasts never hit it.
 import * as THREE from 'three';
+import { detailIslandSurface } from './islandSurfaces.js';
 
 const BODY = 0x4a4f57; // safe body, gunmetal
 const FACE = 0x33373d; // recessed door panel
@@ -26,6 +27,35 @@ const LAMP_MAX = 8; // lantern light intensity at full night (To do 11)
 const DOOR_OPEN = 1.85; // front door swing, radians (List 4 item 8)
 const DOOR_REACH = 2.2; // how close the player must be for the door to open
 
+export function detailBuildingMaterial(material) {
+  material.customProgramCacheKey = () => 'voxel-wood';
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = `
+      varying vec3 buildingPosition;
+      varying vec3 buildingNormal;
+    ` + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      buildingPosition = position;
+      buildingNormal = normal;
+    `);
+    shader.fragmentShader = `
+      varying vec3 buildingPosition;
+      varying vec3 buildingNormal;
+    ` + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec3 face = abs(normalize(buildingNormal));
+      vec2 surface = face.y > 0.5 ? buildingPosition.xz :
+        vec2(face.x > 0.5 ? buildingPosition.z : buildingPosition.x, buildingPosition.y);
+      float row = surface.y * 5.0;
+      float seam = 1.0 - smoothstep(0.014, 0.075, abs(fract(row + 0.5) - 0.5));
+      float grain = sin(surface.y * 184.0 + sin(surface.x * 6.0) * 1.6)
+        * sin(surface.y * 109.0 + surface.x * 14.0);
+      diffuseColor.rgb *= 0.96 + 0.10 * grain - 0.23 * seam;
+    `);
+  };
+  return material;
+}
+
 export function createHouse() {
   const group = new THREE.Group();
   group.name = 'house-furniture';
@@ -45,6 +75,7 @@ export function createHouse() {
   const topMat = new THREE.MeshLambertMaterial({ color: TOP });
   const boardMat = new THREE.MeshLambertMaterial({ color: BOARD });
   const frameMat = new THREE.MeshLambertMaterial({ color: FRAME });
+  for (const material of [legMat, topMat, boardMat, frameMat]) detailBuildingMaterial(material);
   const mattressMat = new THREE.MeshLambertMaterial({ color: MATTRESS });
   const blanketMat = new THREE.MeshLambertMaterial({ color: BLANKET });
   const pillowMat = new THREE.MeshLambertMaterial({ color: PILLOW });
@@ -56,6 +87,9 @@ export function createHouse() {
     color: GLASS, emissive: GLOW, emissiveIntensity: 0,
   });
   let lampLight = null; // created in place() once the hut coords are known
+  let windowBounce = null;
+  const roomCenter = new THREE.Vector3();
+  const incomingSun = new THREE.Vector3();
 
   function box(w, h, d, mat, x, y, z) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -71,6 +105,20 @@ export function createHouse() {
     if (!hut || placed) return;
     placed = true;
     const fy = hut.floorY; // walkable interior surface
+    roomCenter.set(hut.x0 + hut.w / 2, fy, hut.z0 + hut.d / 2);
+    const floorGeometry = new THREE.PlaneGeometry(hut.w - 1.98, hut.d - 1.98);
+    floorGeometry.rotateX(-Math.PI / 2);
+    const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x92877a, roughness: 0.95 });
+    detailIslandSurface(floorMaterial, 'stone');
+    const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+    floor.name = 'hut-stone-floor';
+    floor.position.copy(roomCenter);
+    floor.position.y += 0.013;
+    floor.receiveShadow = true;
+    group.add(floor);
+    for (const offset of [-1.27, 1.27]) {
+      box(hut.w - 2, 0.18, 0.21, legMat, roomCenter.x, fy + 2.83, roomCenter.z + offset);
+    }
     // Back-right corner of the interior, against the +z wall: interior columns
     // are x0+1..x0+w-2 and rows z0+1..z0+d-2, so the last cell centres here.
     const cx = hut.x0 + hut.w - 1.5;
@@ -96,6 +144,19 @@ export function createHouse() {
       box(lw, th - 0.06, lw, legMat, tx + ox, fy + (th - 0.06) / 2, tz + oz);
     }
     box(0.55, 0.05, 0.45, boardMat, tx, fy + th + 0.085, tz); // cutting board
+
+    const shelfX = hut.x0 + hut.w - 0.99;
+    const shelfZ = hut.z0 + hut.d - 1.65;
+    const shelfY = fy + 1.82;
+    const shelf = box(0.30, 0.09, 1.25, frameMat, shelfX, shelfY, shelfZ);
+    shelf.name = 'hut-bookshelf';
+    const covers = [0x873e31, 0x63734a, 0x345879, 0x994f2b, 0x867944, 0x435f4a];
+    for (const [i, color] of covers.entries()) {
+      const height = 0.19 + (i % 3) * 0.055;
+      const cover = new THREE.MeshLambertMaterial({ color });
+      box(0.18, height, 0.11, cover, shelfX, shelfY + 0.045 + height / 2,
+        shelfZ - 0.4 + i * 0.14);
+    }
 
     // Bed: back-left interior cell, head against the +z wall. One cell wide,
     // two long (rows z0+3..z0+4), so it clears the table (row z0+1), the
@@ -155,6 +216,9 @@ export function createHouse() {
     const winZ = hut.z0 + Math.floor(hut.d / 2) + 0.5;
     const doorX = hut.x0 + Math.floor(hut.w / 2) + 0.5;
     const wy = fy + 1.5; // middle of the 1-high hole (walls span fy..fy+3)
+    windowBounce = new THREE.PointLight(0xffecc7, 0, 4, 2);
+    windowBounce.name = 'hut-window-bounce';
+    group.add(windowBounce);
     const windowAt = (cx, cz, axis) => {
       const win = new THREE.Group();
       win.position.set(cx, wy, cz);
@@ -208,14 +272,19 @@ export function createHouse() {
     doorHinge.rotation.y += (target - doorHinge.rotation.y) * Math.min(1, dt * 6);
   }
 
-  /** Fade the lantern with the night factor n (0 = day, 1 = night). */
-  function setLamp(n) {
+  function updateLighting(n, sun) {
     if (!lampLight) return;
     lampLight.intensity = n * LAMP_MAX;
     glassMat.emissiveIntensity = n * 1.6;
+    incomingSun.subVectors(sun.position, sun.target.position).normalize();
+    const lowAngle = 1 - THREE.MathUtils.smoothstep(incomingSun.y, 0.3, 0.88);
+    windowBounce.position.copy(roomCenter).addScaledVector(incomingSun, 1.30);
+    windowBounce.position.y = roomCenter.y + 1.14;
+    windowBounce.color.copy(sun.color);
+    windowBounce.intensity = (1 - n) * (1.8 + lowAngle * 3.9);
   }
 
-  return { group, place, safePos, tablePos, bedPos, foodPos, waterPos, setLamp,
+  return { group, place, safePos, tablePos, bedPos, foodPos, waterPos, updateLighting,
     updateDoor,
     get lampLight() { return lampLight; },
     get doorAngle() { return doorHinge ? doorHinge.rotation.y : null; },

@@ -14,11 +14,12 @@ export const CYCLE_SECONDS = 25 * 60 / 4;
 const DAY_SHARE = 0.8; // daylight fraction of the cycle (20 of 25 minutes)
 
 const SUN_COLOR = new THREE.Color(0xfff2d6);
-const MOON_COLOR = new THREE.Color(0x93a7e8);
+const LOW_SUN_COLOR = new THREE.Color(0xffb776);
+const MOON_COLOR = new THREE.Color(0xa6c4e8);
 const DAY_HEMI_SKY = new THREE.Color(0xcfe8ff);
-const NIGHT_HEMI_SKY = new THREE.Color(0x1c2440);
-const DAY_HEMI_GROUND = new THREE.Color(0x6b5a3e);
-const NIGHT_HEMI_GROUND = new THREE.Color(0x14121e);
+const NIGHT_HEMI_SKY = new THREE.Color(0x597592);
+const DAY_HEMI_GROUND = new THREE.Color(0x68744e);
+const NIGHT_HEMI_GROUND = new THREE.Color(0x354144);
 const DAY_SKY_C = new THREE.Color(DAY_SKY);
 const NIGHT_SKY_C = new THREE.Color(NIGHT_SKY);
 
@@ -48,7 +49,9 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
 
   // Sun/moon travel a tilted circle so they're not directly overhead at noon.
   const dir = new THREE.Vector3();
+  const solarDirection = new THREE.Vector3();
   const skyColor = new THREE.Color();
+  const daylightColor = new THREE.Color();
 
   // ---------------------------------------------------------------- stars
   const starPositions = new Float32Array(STAR_COUNT * 3);
@@ -79,14 +82,15 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
   moon.renderOrder = -1;
   scene.add(moon);
 
-  function update(dt) {
+  function update(dt, lightCenter = center) {
     const prevT = t;
     t = (t + dt / CYCLE_SECONDS) % 1;
     if (t < prevT) fireDawn(); // wrapped past 06:00 = dawn
     const angle = tToAngle(t); // 0 = sunrise on the +x side, PI = sunset
 
     // Direction from the orbit centre to the sun.
-    dir.set(Math.cos(angle), Math.sin(angle), 0.25).normalize();
+    solarDirection.set(Math.cos(angle), Math.sin(angle), 0.25).normalize();
+    dir.copy(solarDirection);
     // smoothstep so dawn/dusk fade over a short band instead of snapping
     const dayFactor = THREE.MathUtils.smoothstep(Math.sin(angle), -0.08, 0.3);
     const nightFactor = 1 - dayFactor;
@@ -96,23 +100,27 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
     // the opposite side of the sky (moonlight, dimmer and bluish) so shadows
     // keep working.
     if (Math.sin(angle) < 0) dir.negate(); // light source flips to the moon
-    sun.position.copy(center).addScaledVector(dir, 70);
-    sun.color.lerpColors(MOON_COLOR, SUN_COLOR, dayFactor);
-    sun.intensity = 0.25 + dayFactor * 1.95;
+    sun.position.copy(lightCenter).addScaledVector(dir, 70);
+    sun.target.position.copy(lightCenter);
+    const elevation = THREE.MathUtils.smoothstep(Math.sin(angle), 0.13, 0.7);
+    daylightColor.lerpColors(LOW_SUN_COLOR, SUN_COLOR, elevation);
+    sun.color.lerpColors(MOON_COLOR, daylightColor, dayFactor);
+    sun.intensity = THREE.MathUtils.lerp(0.34, 1.75 + elevation * 0.85, dayFactor);
 
     hemi.color.lerpColors(NIGHT_HEMI_SKY, DAY_HEMI_SKY, dayFactor);
     hemi.groundColor.lerpColors(NIGHT_HEMI_GROUND, DAY_HEMI_GROUND, dayFactor);
-    hemi.intensity = 0.18 + dayFactor * 1.02;
+    hemi.intensity = THREE.MathUtils.lerp(0.44, 1, dayFactor);
 
     skyColor.lerpColors(NIGHT_SKY_C, DAY_SKY_C, dayFactor);
     scene.background = skyColor; // scene.background is a Color instance below
     if (dayFog) dayFog.color.copy(skyColor);
 
-    stars.material.opacity = nightFactor;
-    stars.visible = nightFactor > 0.01;
+    const darkSky = THREE.MathUtils.smoothstep(-solarDirection.y, 0.01, 0.19);
+    stars.material.opacity = nightFactor * darkSky;
+    stars.visible = stars.material.opacity > 0.01;
     moon.position.copy(center).addScaledVector(dir, MOON_DISTANCE);
-    moon.material.opacity = nightFactor;
-    moon.visible = nightFactor > 0.01;
+    moon.material.opacity = nightFactor * darkSky;
+    moon.visible = moon.material.opacity > 0.01;
   }
 
   // Cycle progress is not uniform (To do 8): the first DAY_SHARE of the
@@ -161,5 +169,5 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
    * like the hut lantern (To do 11). Tracks the same curve as the sky. */
   function getNight() { return night; }
 
-  return { update, getTime, setHours, isDarkNow, onDawn, getNight };
+  return { update, getTime, setHours, isDarkNow, onDawn, getNight, solarDirection };
 }
