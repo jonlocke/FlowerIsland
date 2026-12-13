@@ -25,3 +25,4 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 
 - Fresh home saves rendered the flight fixtures before the first Gateway trip. Mount the hangar and yard on the volcanic island at load time and detach them on return.
 - Next: kitten gate and shortcut, Alpine town, hills and mist, fisherman-style characters, Ava's flowers.
+- Button's three clues stay on the home island and the existing lost-kitten completion flag unlocks the north island. Shift+T twice records completion without the quest payout.

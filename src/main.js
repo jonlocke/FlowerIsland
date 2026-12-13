@@ -140,9 +140,9 @@ worlds.flight.name = 'flight-world';
 worlds.code.visible = worlds.flight.visible = false;
 scene.add(worlds.blender, worlds.code, worlds.flight);
 const islandExpansion = createIslandExpansion();
-scene.add(islandExpansion.group);
 const flowerTown = createFlowerTown();
-worlds.blender.add(flowerTown.group, createTownSigns());
+const townScenery = new THREE.Group();
+townScenery.add(flowerTown.group, createTownSigns());
 let activeWorld = 'blender';
 
 // Flight world (List 3): loaded on-demand, contains three island regions
@@ -276,6 +276,16 @@ const christmasStory = createChristmasStory({
   },
 });
 islandExpansion.group.add(christmasStory.group);
+worlds.blender.add(christmasStory.home);
+function syncTownUnlock() {
+  if (!christmasStory.townUnlocked() || townScenery.parent) return;
+  worlds.blender.add(townScenery);
+  scene.add(islandExpansion.group);
+  islandExpansion.group.updateMatrixWorld(true);
+  townScenery.updateMatrixWorld(true);
+  flowers.setExpansionUnlocked(true);
+}
+syncTownUnlock();
 let gameMenu = null;
 let gameMenuResumeLock = false;
 let hasNorthPoleGift = false;
@@ -1179,6 +1189,7 @@ loader.load(
     worldLoaded = true;
     placeStallCat();
     placeClanCats();
+    christmasStory.placeHomeClues((x, z) => groundBelow(x, z, 30));
     placeFisherman();
     if (gatewayAccess) raiseGateway({ restore: true });
     respawn();
@@ -1532,7 +1543,12 @@ function tryInteract() {
   if (t) { openDialogue(t); return; }
   if (activeWorld === 'blender') {
     const christmasReply = christmasStory.interact(player);
-    if (christmasReply) { showMessage(christmasReply); return; }
+    if (christmasReply) {
+      const wasLocked = !townScenery.parent;
+      syncTownUnlock();
+      showMessage(wasLocked && townScenery.parent ? 'You found Button! The bridge to Flower Town is open.' : christmasReply);
+      return;
+    }
   }
   // learned the lesson and holding the rod: cast from the very end
   if (nearJettyTip() && hasRod && learnedFishing) { startFishing(); return; }
@@ -1618,7 +1634,7 @@ function talkTarget() {
   consider(stallCat, 'shop');
   consider(fisherman, 'fish', FISH_TALK_RANGE);
   for (const c of clanCats) consider(c, 'clan');
-  if (activeWorld === 'blender') consider(christmasStory.grandma, 'grandma');
+  if (activeWorld === 'blender' && christmasStory.townUnlocked()) consider(christmasStory.grandma, 'grandma');
   if (activeWorld === 'flight') {
     consider(hangar.mechanic, 'mechanic', 2.4);
     consider(buildersYard.bruno, 'bruno', 2.5);
@@ -2037,6 +2053,7 @@ for (const menu of [questMenu, itemMenu]) {
 
 const keys = new Set();
 let lastTap = 0; // timestamp of the previous T tap (dev "tt" combo)
+let lastTownTap = -Infinity;
 // List 5 item 25: true while the opening cutscene owns the screen — all game
 // input and the gameplay loop are suspended until the handoff runs.
 let introActive = true;
@@ -2048,6 +2065,23 @@ export function setDeathStarEncounterActive(active) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyT' && e.shiftKey) {
+    const editing = e.target instanceof HTMLElement
+      && (e.target.isContentEditable || e.target.matches('input, textarea, select'));
+    if (editing || e.repeat || !worldLoaded || activeWorld !== 'blender'
+        || introActive || gameMenu || dialogueOpen || journalOpen) {
+      lastTownTap = -Infinity;
+      return;
+    }
+    const now = performance.now();
+    if (now - lastTownTap <= 1000) {
+      questLog.complete('lost-kitten');
+      syncTownUnlock();
+      showMessage('Test shortcut: Flower Town is open.', 3);
+      lastTownTap = -Infinity;
+    } else lastTownTap = now;
+    return;
+  }
   if (gameMenu) {
     if (!e.repeat && (e.code === gameMenu.key || e.code === 'Escape')) {
       e.preventDefault();
@@ -2333,7 +2367,7 @@ function surfaceHit(x, z, fromY, maxDist = 200) {
   ray.set(new THREE.Vector3(x, fromY, z), DOWN);
   ray.far = maxDist;
   const hits = ray.intersectObject(activeRoot(), true);
-  if (activeWorld === 'blender') {
+  if (activeWorld === 'blender' && townScenery.parent) {
     const [terrain] = ray.intersectObjects(islandExpansion.collisionMeshes(x, z), false);
     if (terrain && (!hits.length || terrain.distance < hits[0].distance)) return terrain;
   }
@@ -2627,7 +2661,7 @@ function blocked(pos, dir, dist) {
       ray.set(sideOrigin, dir);
       ray.far = dist + PLAYER_RADIUS;
       if (ray.intersectObject(activeRoot(), true).length) return true;
-      if (activeWorld === 'blender' && ray.intersectObjects(
+      if (activeWorld === 'blender' && townScenery.parent && ray.intersectObjects(
         islandExpansion.collisionMeshes(sideOrigin.x, sideOrigin.z, ray.far), false,
       ).length) return true;
     }
@@ -2834,7 +2868,7 @@ if (DEBUG) window.__game = {
   get aircraftProfile() { return { id: aircraft.modelId, ...aircraft.profile }; },
   get wallet() { return flowers.inventory.coins; },
   setWallet: amount => { flowers.inventory.coins = amount; },
-  get expansion() { return { loadedChunks: islandExpansion.loadedChunks }; },
+  get expansion() { return { unlocked: !!townScenery.parent, loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings: flightBank.savings,
@@ -2991,7 +3025,7 @@ if (DEBUG) window.__game = {
   stepWalk(x, z) {
     setThirdPerson(true);
     catYaw = Math.atan2(x - player.x, z - player.z);
-    if (activeWorld === 'blender') islandExpansion.update(player.x, player.z);
+    if (activeWorld === 'blender' && townScenery.parent) islandExpansion.update(player.x, player.z);
     keys.add('KeyW');
     updatePlayer(0.05);
     keys.delete('KeyW');
@@ -3288,7 +3322,7 @@ renderer.setAnimationLoop(() => {
   }
   if (introActive || gameMenu || tryQuestEnding()) return;
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
-  if (activeWorld === 'blender') islandExpansion.update(player.x, player.z);
+  if (activeWorld === 'blender' && townScenery.parent) islandExpansion.update(player.x, player.z);
   // Boarding freezes the player at the nose (the crew are seated in the
   // cockpit); flying hands the player position to the aircraft below.
   if (!flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);

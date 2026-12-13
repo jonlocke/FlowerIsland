@@ -141,9 +141,9 @@ export function createFlowerThief({ group, quests, reward }) {
 export function createLostKitten({ group, quests, reward }) {
   const id = 'lost-kitten';
   const stops = [
-    storyStop(group, 7.65, -89.4, 'Ask at the bakery', shopBoard(0xd59964)),
-    storyStop(group, 25.65, -89.4, 'Ask at the toy shop', shopBoard(0x83a7bb)),
-    storyStop(group, 18.1, -96.65, 'Look in the basket', basket),
+    storyStop(group, 10, 21, 'Dropped ribbon', shopBoard(0xd59964)),
+    storyStop(group, 24, 23, 'Little paw prints', shopBoard(0x83a7bb)),
+    storyStop(group, 13, 9, 'Look in the basket', basket),
   ];
   const kitten = createClanCat({ name: 'Button', fur: 0xd7985f, belly: 0xf6d9af });
   kitten.group.scale.setScalar(0.46);
@@ -151,15 +151,19 @@ export function createLostKitten({ group, quests, reward }) {
   group.add(kitten.group);
   let lastTime;
   return {
+    place(ground) {
+      for (const { prop } of stops) prop.position.y = ground(prop.position.x, prop.position.z) ?? 3;
+      kitten.group.position.copy(stops[2].prop.position).add(new THREE.Vector3(0, 0.29, -0.08));
+    },
     options(name) {
       if (name !== 'Thistle' || quests.status(id) === 'complete') return [];
       return [{ label: 'Look for Button', reply() {
         quests.discover(id);
-        return 'Button is missing! Could you start by asking at the bakery?';
+        return 'Button is missing! Look for her ribbon west of the jetty.';
       } }];
     },
     update(player, time) {
-      const dt = Math.min(0.05, time - (lastTime ?? time));
+      const dt = THREE.MathUtils.clamp(time - (lastTime ?? time), 0, 0.05);
       lastTime = time;
       const done = quests.status(id) === 'complete';
       stops.forEach(({ prop }, index) => { prop.visible = quests.status(id) === 'active' && quests.count(id) === index; });
@@ -182,10 +186,11 @@ export function createLostKitten({ group, quests, reward }) {
       if (index < 0 || !quests.step(id, index)) return null;
       if (index === 2) {
         quests.complete(id);
-        reward(110, id, 'You found Button!');
+        reward(110, id, 'You found Button! A bridge to Flower Town has appeared.');
         return 'Button was fast asleep. Now she wants to follow you!';
       }
-      return index === 0 ? 'The baker saw Button at the toy shop.' : 'A little tail went past toward the post office.';
+      return index === 0 ? 'The ribbon is hers! Look for prints east of the jetty.'
+        : 'The prints lead to a basket on the north side of the island.';
     },
   };
 }

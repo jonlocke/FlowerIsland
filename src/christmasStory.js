@@ -75,6 +75,7 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   const grandma = makeTownPerson('Grandma', 0x8b64a7);
   grandma.group.position.set(POST_COUNTER.x, POST_COUNTER.y, POST_COUNTER.z);
   const group = new THREE.Group();
+  const home = new THREE.Group();
   const garden = plantMessage();
   const lookout = townSign('Look at your Christmas garden', 4.5);
   lookout.position.set(SECRET_GARDEN.x, expansionHeight(SECRET_GARDEN.x, SECRET_GARDEN.z - 8) + 1.2,
@@ -83,7 +84,9 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   let timeNow = 0;
   let lookUntil = 0;
 
-  const missions = [createFlowerShow({ group, quests, reward }), createLostKitten({ group, quests, reward }), createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
+  const kitten = createLostKitten({ group: home, quests, reward });
+  const missions = [createFlowerShow({ group, quests, reward }), createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
+  const townUnlocked = () => quests.status('lost-kitten') === 'complete';
 
   const markers = clanCats.map(cat => {
     const marker = townSign('!', 0.75);
@@ -94,6 +97,7 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   });
 
   function options(name) {
+    if (!townUnlocked()) return kitten.options(name);
     const list = [];
     if (name === 'Grandma' && !quests.status('parcel')) {
       list.push({ label: 'Is there any post for me?', reply: () => {
@@ -119,8 +123,10 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   }
 
   function update(player, time, hours) {
-    for (const mission of missions) mission.update?.(player, time, hours);
+    kitten.update(player, time);
     for (const [cat, marker] of markers) marker.visible = options(cat.name).length > 0;
+    if (!townUnlocked()) return;
+    for (const mission of missions) mission.update?.(player, time, hours);
     timeNow = Math.max(timeNow, time);
     grandma.update(time);
     garden.visible = quests.count('parcel') === 5;
@@ -133,6 +139,7 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   }
 
   function interact(player) {
+    if (!townUnlocked()) return kitten.interact(player);
     if (lookout.visible && Math.hypot(player.x - lookout.position.x, player.z - lookout.position.z) < 4) {
       lookUntil = timeNow + 5;
       return 'The cats made this just for you!';
@@ -145,7 +152,7 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   }
 
   return {
-    group, grandma, options, update, interact,
+    group, home, grandma, options, update, interact, townUnlocked, placeHomeClues: kitten.place,
     frame(camera) {
       if (timeNow >= lookUntil) return;
       camera.position.set(SECRET_GARDEN.x, 24, SECRET_GARDEN.z + 1.5);

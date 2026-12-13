@@ -99,5 +99,5 @@ export function createIslandExpansion() {
     return nearby;
   }
 
-  return { group, update, collisionMeshes, get loadedChunks() { return group.children.length - 1; } };
+  return { group, update, collisionMeshes, get loadedChunks() { return [...chunks.values()].filter(Boolean).length; } };
 }
