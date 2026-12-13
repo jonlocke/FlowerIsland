@@ -288,10 +288,11 @@ function makeTerrainTile(name, color, width, depth, centerX, centerZ) {
     const dz = terrainHeight(x, z - 0.35, name) - terrainHeight(x, z + 0.35, name);
     normal.set(dx, 0.70, dz).normalize();
     normals.setXYZ(i, normal.x, normal.y, normal.z);
-    const band = Math.sin(x * 0.27 + z * 0.25) * 0.25 + Math.sin(z * 0.41 - x * 0.24) * 0.2;
+    const band = Math.sin(x * 0.27 + z * 0.25) * 0.30 + Math.sin(z * 0.41 - x * 0.24) * 0.23
+      + Math.sin(x * 0.73 - z * 0.37) * 0.11;
     tint.lerpColors(bottomColor, coastColor, THREE.MathUtils.smoothstep(y, -1.6, 0.16));
-    tint.lerp(slopeColor, THREE.MathUtils.smoothstep(y + band, 0.25, 1.55));
-    tint.lerp(topColor, THREE.MathUtils.smoothstep(y + band, 1.6, 2.95));
+    tint.lerp(slopeColor, THREE.MathUtils.smoothstep(y + band, 0.05, 1.85));
+    tint.lerp(topColor, THREE.MathUtils.smoothstep(y + band, 1.32, 3.12));
     const rock = (1 - THREE.MathUtils.smoothstep(normal.y, 0.46, 0.83)) * THREE.MathUtils.smoothstep(y, 4, 14);
     tint.lerp(slopeColor, rock * 0.92);
     const peak = THREE.MathUtils.smoothstep(y + band * 7, name === 'icy' ? 25 : 14, name === 'icy' ? 44 : 34);

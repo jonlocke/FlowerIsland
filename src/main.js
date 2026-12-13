@@ -57,7 +57,7 @@ import { refineIslandTrees } from './islandTrees.js';
 import { refineIslandBuildings } from './islandBuildings.js';
 import { addIslandPaths, gradeHills } from './islandPaths.js';
 import { rebuildPier } from './islandPier.js';
-import { bakeShoreDistance, createBeachDetails, createShoreLights, flattenShoreWater } from './islandShore.js';
+import { bakeGroundCover, bakeShoreDistance, createBeachDetails, createShoreLights, flattenShoreWater } from './islandShore.js';
 import { sampleDefenseCamera } from './islandDefenseCamera.js';
 import { createIslandWeather } from './islandWeather.js';
 import { createQuestLog } from './quests.js';
@@ -1179,18 +1179,20 @@ loader.load(
     const pier = rebuildPier(gltf.scene, info?.jetty);
     if (pier) islandWeather.group.add(pier);
     prepareMeshes(gltf.scene);
+    const grass = gltf.scene.getObjectByName('world_grass');
+    const cover = grass ? bakeGroundCover(grass) : null;
     const surfaces = { wood: 'bark', leaves: 'canopy', grass: 'grass', sand: 'sand', stone: 'stone' };
+    if (cover) surfaces.grass = surfaces.sand = surfaces.dirt = 'islandGround';
     for (const [name, pattern] of Object.entries(surfaces)) {
       const mesh = gltf.scene.getObjectByName('world_' + name);
       if (!mesh) continue;
-      detailIslandSurface(mesh.material, pattern);
+      detailIslandSurface(mesh.material, pattern, pattern === 'islandGround' ? cover : undefined);
       if (name === 'leaves') animateIslandCanopy(mesh, canopyTime);
     }
     const planks = gltf.scene.getObjectByName('world_planks');
     if (planks) detailBuildingMaterial(planks.material);
     worlds.blender.add(gltf.scene);
     const sand = gltf.scene.getObjectByName('world_sand');
-    const grass = gltf.scene.getObjectByName('world_grass');
     const shore = bakeShoreDistance([sand, grass], WATER_TOP);
     gradeHills(grass, sand, WATER_TOP);
     addIslandPaths(gltf.scene, grass, sand);

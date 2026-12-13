@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { meadowAt } from './islandMeadows.js';
+import { detailIslandSurface } from './islandSurfaces.js';
 
 const CHUNK_SIZE = 32;
 const GRID_STEP = 2;
@@ -62,6 +63,7 @@ export function createIslandExpansion() {
   group.name = 'Flower Island north shore';
   const chunks = new Map();
   const terrain = new THREE.MeshLambertMaterial({ vertexColors: true });
+  detailIslandSurface(terrain, 'expansionGround');
   const coast = new THREE.Color(0xc7b883);
   const grass = new THREE.Color(0x778c47);
   const path = new THREE.Color(0xb99c70);
@@ -95,8 +97,9 @@ export function createIslandExpansion() {
       color.copy(coast).lerp(grass, THREE.MathUtils.smoothstep(y, 2.2, 3.25));
       const meadow = meadowAt(x, z);
       if (meadow) color.lerp(grass, 0.52).multiplyScalar(1.14);
-      const villageSnow = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(x - 16), Math.abs(z + 95)), 14, 22);
-      const ridgeSnow = THREE.MathUtils.smoothstep(y, 10.5, 19);
+      const drift = Math.sin(x * 0.32 + z * 0.41) * 1.25 + Math.cos(x * 0.91 - z * 0.53) * 0.53;
+      const villageSnow = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(x - 16), Math.abs(z + 95)) + drift, 14, 23);
+      const ridgeSnow = THREE.MathUtils.smoothstep(y + drift, 10.5, 19);
       color.lerp(snow, Math.max(villageSnow, meadow ? 0 : ridgeSnow) * 0.95);
       if (z >= -86 && y > 2.4) {
         const road = 1 - THREE.MathUtils.smoothstep(Math.abs(x - 16 - Math.sin(z * 0.16) * 0.39), 1.45, 3.1);
@@ -110,7 +113,15 @@ export function createIslandExpansion() {
       return null;
     }
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geometry.computeVertexNormals();
+    const normals = geometry.attributes.normal;
+    const normal = new THREE.Vector3();
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const z = positions.getZ(i);
+      normal.set(expansionHeight(x - 0.5, z) - expansionHeight(x + 0.5, z), 1,
+        expansionHeight(x, z - 0.5) - expansionHeight(x, z + 0.5)).normalize();
+      normals.setXYZ(i, normal.x, normal.y, normal.z);
+    }
     const mesh = new THREE.Mesh(geometry, terrain);
     mesh.receiveShadow = true;
     group.add(mesh);
