@@ -11,7 +11,8 @@ export function expansionHeight(x, z) {
   const shore = THREE.MathUtils.smoothstep(edge, -0.025, 0.14);
   const hills = 3.6 + 1.1 * Math.sin(x * 0.05 + z * 0.035)
     + 0.8 * Math.cos(z * 0.083) + 0.45 * Math.sin(x * 0.15 - z * 0.09);
-  return 1.4 + shore * hills;
+  const townBlend = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(x - 16), Math.abs(z + 95)), 16, 23);
+  return THREE.MathUtils.lerp(1.4 + shore * hills, 5, townBlend);
 }
 
 export function createIslandExpansion() {

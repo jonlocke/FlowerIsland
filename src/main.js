@@ -1,3 +1,4 @@
+import { createFlowerTown } from './flowerTown.js';
 import { createIslandExpansion } from './islandExpansion.js';
 // Voxel Starter - three.js first-person walk-around.
 //
@@ -132,6 +133,8 @@ worlds.flight.name = 'flight-world';
 scene.add(worlds.blender, worlds.code, worlds.flight);
 const islandExpansion = createIslandExpansion();
 scene.add(islandExpansion.group);
+const flowerTown = createFlowerTown();
+worlds.blender.add(flowerTown);
 let activeWorld = 'blender';
 
 // Flight world (List 3): loaded on-demand, contains three island regions
