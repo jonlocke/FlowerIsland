@@ -161,9 +161,7 @@ function buildAircraft() {
 }
 
 // Flight physics constants (arcade-style, forgiving)
-const MAX_SPEED = 25; // units per second
 const MIN_SPEED = 8; // no stalling: speed never drops below this
-const ACCEL = 8;
 const PITCH_RATE = 1.2; // rad/s
 const ROLL_RATE = 2.0; // rad/s
 const YAW_RATE = 0.4; // coordinated turn
@@ -418,10 +416,13 @@ export function createAircraft() {
         state.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * level;
         group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
         if (dxz < 0.55 && group.position.y <= targetY + 0.05) {
-          state.autoland = null;
-          state.airborne = false;
-          state.landed = true;
-          state.speed = 0;
+          if (modelId === 'a320') state.landingRoll = 1.75;
+          else {
+            state.autoland = null;
+            state.airborne = false;
+            state.landed = true;
+            state.speed = 0;
+          }
         }
         return false;
       }

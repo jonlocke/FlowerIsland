@@ -7,6 +7,7 @@
 import { SAVE_KEYS } from './saveGame.js';
 
 export const LORE_ENTRIES = [
+  { id: 'long-runway', title: 'Bruno builds a long runway', text: 'Ava brought Bruno his storm-lost supplies and the crew made the volcanic runway ready for the A320.' },
   { id: 'flower-show', title: 'The Flower Show', text: 'Grandma awarded a ribbon for the five meadow blooms, including a golden rose.' },
   { id: 'lost-kitten', title: 'The Lost Kitten', text: 'A short trail through town led to a sleepy kitten curled up in a flower basket.' },
   { id: 'flower-thief', title: 'The Flower Thief', text: 'The missing flowers led to little scout droids gathering energy for the station in the sky.' },

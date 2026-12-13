@@ -26,6 +26,9 @@ QUESTS.push({ id: 'lost-kitten', name: 'The Lost Kitten', giver: 'Thistle',
 QUESTS.push({ id: 'flower-show', name: 'The Flower Show', giver: 'Ember',
   objective: 'Pick one bloom from each meadow and show Grandma your collection.', target: 5, counter: 'meadow blooms' });
 
+QUESTS.push({ id: 'long-runway', name: "Bruno's long runway", giver: 'Bruno',
+  objective: 'Fetch Bruno’s runway materials, then bring 600 credits for the crew.', target: 3, counter: 'crates' });
+
 const KEY = SAVE_KEYS.quests;
 const LEGACY_KEY = SAVE_KEYS.legacyQuests;
 const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));

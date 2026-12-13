@@ -1,3 +1,4 @@
+import { createRunwayJobs } from './runwayJobs.js';
 import { createBuildersYard } from './buildersYard.js';
 import { buildFleetModel } from './jetModels.js';
 import { createFlightBank, createFleet, FLEET } from './flightBank.js';
@@ -157,7 +158,8 @@ function loadFlightWorld() {
   flightWorldData = createFlightWorld();
   worlds.flight.add(flightWorldData.group);
   islandHorizon.addWater('flight', flightWorldData.group.getObjectByName('flight-water'), null, flightWorldData.shore);
-  createAirports(); // add terminals at each island
+  createAirports();
+  runwayJobs.attach(airports); // add terminals at each island
   prepareMeshes(worlds.flight);
   // The group is brand new: refresh matrices NOW, or the arrival-probe
   // raycasts below would hit the un-rotated geometry (identity matrixWorld)
@@ -245,7 +247,13 @@ const questLog = createQuestLog(questStorage, () => {
   if (gameMenu?.panel === questsPanel) renderQuests();
 });
 const flightBank = createFlightBank(questStorage, flowers.inventory);
+const runwayJobs = createRunwayJobs({
+  yard: buildersYard, quests: questLog, wallet: flowers.inventory,
+  flightRoot: worlds.flight, homeRoot: worlds.blender,
+  reward(id, message) { unlockLore(id); showMessage(message, 5); },
+});
 const fleet = createFleet(questStorage, flowers.inventory, (id, selecting) => {
+  if (id === 'a320' && !runwayJobs.isExtended('volcanic')) return 'Needs the long runway. Help Bruno at his builder’s yard.';
   if (selecting) return null;
   if (id === 'citation' && deliveries < 3) return 'Complete three passenger flights to unlock the Citation.';
   if (id === 'harrier' && !fleet.owned.includes('citation')) return 'Own the Citation first to unlock the Harrier.';
@@ -564,6 +572,10 @@ function selectDestination(destIndex) {
   if (!flightMode.active || flightMode.landing || finale) return;
   const dest = airports[destIndex];
   if (!dest || dest === flightMode.destination) return;
+  if (aircraft.modelId === 'a320' && !runwayJobs.isExtended(dest.name)) {
+    showMessage(`Runway too short for the A320. Ask Bruno about the ${dest.name} runway.`, 5);
+    return;
+  }
   if (dest === flightMode.currentAirport && aircraft.modelId !== 'a320') return;
   flightMode.destination = dest;
   flightMode.inApproach = false;
@@ -1473,6 +1485,10 @@ function tryInteract() {
     if (!islandDefense.rally(player) && !islandDefense.cinematic) showMessage('Defend the banner. ' + DEFENSE_GUIDANCE, 3);
     return;
   }
+  if (!flightMode.active && !flightMode.boarding) {
+    const runwayReply = runwayJobs.interact(player, activeWorld);
+    if (runwayReply) { showMessage(runwayReply); return; }
+  }
   // Flight world (Phase 3): board at airport
   if (activeWorld === 'flight' && !flightMode.active && !flightMode.boarding) {
     const airport = nearAirport();
@@ -1583,7 +1599,12 @@ function dialogueOptions() {
     }
   }
   if (talkCat.kind === 'bruno') {
-    opts.push({ label: 'Ask about runways', run() { dlgReply = 'Hello, pilot! I build runways on all three islands.'; renderDialogue(); } });
+    for (const option of runwayJobs.options()) {
+      opts.push({ label: option.label, run() {
+        dlgReply = option.reply();
+        renderDialogue();
+      } });
+    }
   } else if (talkCat.kind === 'mechanic') {
     for (const [id, model] of Object.entries(FLEET)) {
       const owned = fleet.owned.includes(id);
@@ -2907,8 +2928,9 @@ window.__game = {
     return { phase: finale?.phase ?? null, remaining: finale?.model?.remaining ?? null, complete: finaleComplete };
   },
   get islandDefense() { return { ...islandDefense.state, completed: islandDefense.completed }; },
+  runwayJobs,
   get airports() {
-    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY, waiting: a.waiting.visible, waitingVader: vaderWaitsAt(a) && a.waitingVader.visible }));
+    return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY, runwayLength: a.runwayLength ?? 26, extended: runwayJobs.isExtended(a.name), waiting: a.waiting.visible, waitingVader: vaderWaitsAt(a) && a.waitingVader.visible }));
   },
   // List 5 item 26 test hooks: read/set the delivery count that unlocks Vader.
   get deliveries() { return deliveries; },
@@ -3197,6 +3219,7 @@ renderer.setAnimationLoop(() => {
     : undefined;
   dayNight.update(dt, lightCenter);
   canopyTime.value += dt;
+  runwayJobs.update(dt);
   const islandTime = dayNight.getTime();
   islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
   flowers.setNight(dayNight.getNight(), dt);
