@@ -202,8 +202,25 @@ function buildBoat(i, coat) {
   foam.position.set(0, 0.06, -2.3);
   group.add(foam);
 
+  // Bow spray: two horizontal foam fins flaring off the bow, faded in by
+  // speed so hull speed reads as speed.
+  const sprayMat = new THREE.MeshBasicMaterial({ color: FOAM, transparent: true, opacity: 0, depthWrite: false });
+  const spray = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const fin = new THREE.Group();
+    fin.rotation.y = side * 0.55;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 1.2), sprayMat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.z = 0.5;
+    fin.add(plane);
+    fin.position.set(side * 0.42, 0.07, 1.15);
+    spray.add(fin);
+  }
+  group.add(spray);
+
   group.traverse((o) => { if (o.isMesh && o !== foam) o.castShadow = true; });
-  return { group, fox, foam, foamMat };
+  spray.traverse((o) => { o.castShadow = false; });
+  return { group, fox, foam, foamMat, spray, sprayMat };
 }
 
 function GLASSmat() {
@@ -220,6 +237,8 @@ function animateBoat(b, dt, elapsed) {
   b.group.rotation.x = -b.speed * 0.006 + Math.sin(t * 2.2) * 0.02;
   b.foamMat.opacity = Math.min(0.5, Math.max(0, (b.speed - 2) * 0.07));
   b.foam.scale.y = 0.6 + b.speed * 0.1;
+  b.sprayMat.opacity = Math.min(0.55, Math.max(0, (b.speed - 4.5) * 0.11));
+  b.spray.scale.setScalar(0.85 + Math.min(0.5, b.speed * 0.03));
   b.fox.group.rotation.z = Math.sin(t * 2.1) * 0.05;
   const lean = b.state === 'rush' || b.state === 'passage' ? 0.28 : 0;
   b.fox.group.rotation.x += (lean - b.fox.group.rotation.x) * Math.min(1, dt * 4);
@@ -235,13 +254,13 @@ export function createFoxBoats(count = 3) {
   const boats = [];
 
   for (let i = 0; i < count; i++) {
-    const { group: boatGroup, fox, foam, foamMat } = buildBoat(i, COATS[i % COATS.length]);
+    const { group: boatGroup, fox, foam, foamMat, spray, sprayMat } = buildBoat(i, COATS[i % COATS.length]);
     const a = rand(0, Math.PI * 2);
     const r = rand(18, R_FAR);
     boatGroup.position.set(CENTER_X + Math.cos(a) * r, WATER_Y, CENTER_Z + Math.sin(a) * r);
     group.add(boatGroup);
     boats.push({
-      group: boatGroup, fox, foam, foamMat, waterY: WATER_Y,
+      group: boatGroup, fox, foam, foamMat, spray, sprayMat, waterY: WATER_Y,
       state: 'cruise',
       target: wanderTarget(),
       timer: rand(3, 12) + i * 4, // staggered, so they don't all rush at once
@@ -381,12 +400,12 @@ export function createFlightFoxBoats(count = 3) {
   const boats = [];
 
   for (let i = 0; i < count; i++) {
-    const { group: boatGroup, fox, foam, foamMat } = buildBoat(i, COATS[i % COATS.length]);
+    const { group: boatGroup, fox, foam, foamMat, spray, sprayMat } = buildBoat(i, COATS[i % COATS.length]);
     const home = FLIGHT_ISLANDS[i % FLIGHT_ISLANDS.length];
     boatGroup.position.set(home.pier.x + rand(-2, 2), FLIGHT_WATER_Y, home.pier.z + rand(0, 5));
     group.add(boatGroup);
     boats.push({
-      group: boatGroup, fox, foam, foamMat, waterY: FLIGHT_WATER_Y,
+      group: boatGroup, fox, foam, foamMat, spray, sprayMat, waterY: FLIGHT_WATER_Y,
       island: i % FLIGHT_ISLANDS.length,
       state: 'dock',
       target: { x: home.pier.x, z: home.pier.z },

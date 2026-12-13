@@ -79,7 +79,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Fox speed-boat models refined (`src/foxBoats.js`): the curled tail is
   fatter and reads from a distance, the windscreen sits taller on the
   gunwale at a steeper rake, and the life vest is a brighter safety orange
-  that stands out against all three fox coats (red, arctic, silver).
+  that stands out against all three fox coats (red, arctic, silver). The
+  boats also kick up two bow spray fins of foam that stay invisible at
+  cruising speed and fade in, growing with the boat, once past ~4.5 u/s —
+  so rushes to the pier and flight-world passages trail white water.
 - The sea now extends 10 blocks beyond the island in every direction
   (`SEA_MARGIN` in `blender/make_world.py` and `scripts/make_world.mjs`,
   `public/models/world.glb` regenerated): boats and the shoreline read
