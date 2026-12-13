@@ -47,7 +47,7 @@ import { createFoxBoats, createFlightFoxBoats } from './foxBoats.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, muteGameAudio, musicInfo, munch, glug, laserPew, setBattleMusic, vaderCry, setDefenseSceneMusic } from './audio.js';
 import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js';
 import { mountIntro, mountOutro } from './intro/mountIntro.js';
-import { createDeathStar } from './deathStar.js';
+import { createDeathStar, PILOT_SHIELD } from './deathStar.js';
 import { createIslandDefense, DEFENSE_GUIDANCE, DEFENSE_SCENE_DURATION } from './islandDefense.js';
 import { createIslandHorizon } from './islandHorizon.js';
 import { animateIslandCanopy, detailIslandSurface } from './islandSurfaces.js';
@@ -718,7 +718,7 @@ function finalBattleStart() {
   finale.model?.dispose();
   aircraft.setModel('pa24');
   finale.model = createDeathStar(new THREE.Vector3(airport.x, airport.runwayY, airport.z));
-  scene.add(finale.model.group, finale.model.beam);
+  scene.add(finale.model.group, finale.model.beam, finale.model.bolts);
   aircraft.reset(new THREE.Vector3(airport.x + 1, airport.runwayY + 18, airport.z), Math.PI / 2);
   aircraft.takeoff();
   aircraft.state.pitch = 0.08;
@@ -741,25 +741,29 @@ function finalBattleRetry() {
   aircraft.reset(runwaySpawn(airport), RUNWAY_SPAWN_YAW);
   player.set(airport.x, airport.runwayY, airport.z);
   fisherman.group.position.set(airport.x + 1.6, airport.runwayY, airport.z + 1.6);
+  finale.model.clearShots();
   finale.phase = 'retry';
   keys.clear();
   showMessage('Press R to try again', 4);
 }
 
-function fireAtDeathStar() {
-  if (finale?.phase !== 'combat' || !controls.isLocked) return;
+function fireAtDeathStar(debug = false) {
+  if (finale?.phase !== 'combat' || (!controls.isLocked && !(DEBUG && debug === true))) return;
   const result = finale.model.fire(aircraft);
   if (!result) return;
   laserPew();
   if (result === 'miss') return;
   if (result === 'shielded') { showMessage('The shield is holding. Aim for the generator!'); return; }
   if (result === 'generator-hit') { showMessage('Generator hit! One more.'); return; }
-  if (result === 'generator-down') { showMessage('Shield down! Aim at the green core.'); return; }
+  if (result === 'generator-down') { showMessage('Shield down! Fire at the orange turret bank.'); return; }
+  if (result === 'turret-hit') { showMessage('Turret bank hit! Keep firing.'); return; }
+  if (result === 'turrets-down') { showMessage('Turrets down! Aim at the green core.'); return; }
   if (finale.model.remaining) {
     showMessage(`Hit! ${finale.model.remaining} more to go`);
     return;
   }
   setDeathStarEncounterActive(false);
+  finale.model.clearShots();
   finale.phase = 'destruction';
   finale.time = 0;
   finaleComplete = true;
@@ -784,7 +788,7 @@ function updateFinale(dt) {
     }
     aircraft.setModel('pa24');
   finale.model = createDeathStar(new THREE.Vector3(airport.x, airport.runwayY, airport.z));
-    scene.add(finale.model.group, finale.model.beam);
+    scene.add(finale.model.group, finale.model.beam, finale.model.bolts);
     finale.model.group.scale.setScalar(0.03);
     finale.model.group.visible = false;
     finale.phase = 'arrival';
@@ -828,7 +832,12 @@ function updateFinale(dt) {
     if (t >= FINALE_BOARDING_SEATED) seatCrew();
     if (t >= VADER_ARRIVAL_DURATION) finalBattleStart();
   } else if (phase === 'combat') {
-    if (t > 90 || aircraft.state.waterHitCooldown > 0) finalBattleRetry();
+    if (model.fight(dt, aircraft)) {
+      aircraft.group.position.y += 1.4;
+      aircraft.state.pitch = 0.14;
+      showMessage('Shield hit! Barrel roll to dodge the next volley.');
+    }
+    if (t > 90 || aircraft.state.waterHitCooldown > 0 || model.pilotShield === 0) finalBattleRetry();
   } else if (phase === 'destruction') {
     model.explode(Math.min(1, t / 2.35));
     if (t < 2.35) return;
@@ -2939,8 +2948,9 @@ window.__game = {
   get flightMode() {
     return { ...flightMode };
   },
+  finaleFire: () => fireAtDeathStar(true),
   get finale() {
-    return { phase: finale?.phase ?? null, remaining: finale?.model?.remaining ?? null, complete: finaleComplete };
+    return { phase: finale?.phase ?? null, remaining: finale?.model?.remaining ?? null, objective: finale?.model?.objective, shield: finale?.model?.pilotShield, complete: finaleComplete };
   },
   get islandDefense() { return { ...islandDefense.state, completed: islandDefense.completed }; },
   runwayJobs, builderShop,
@@ -3068,7 +3078,7 @@ function updateHud(dt) {
 
   let hint = '';
   if (finale?.phase === 'combat') {
-    hint = `Target: ${finale.model.remaining} hits left · Click or G fire · X barrel roll · Esc retry`;
+    hint = `${finale.model.objective} | Shield ${finale.model.pilotShield}/${PILOT_SHIELD} | G fire | X dodge${finale.model.telegraph ? " | Incoming volley!" : ""}`;
   } else if (finale?.phase === 'retry') {
     hint = 'R - retry the Death Star encounter';
   } else if (finale?.phase === 'disembarking' && !finale.gift) hint = 'Vader is disembarking at the wrong airport…';
