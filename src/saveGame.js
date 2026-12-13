@@ -11,6 +11,7 @@ export const SAVE_KEYS = {
   vaderDelivered: 'voxel-vader-delivered',
   finale: 'voxel-finale-complete',
   snowGlobe: 'voxel-north-pole-snow-globe',
+  avaFlowers: 'voxel-ava-flowers-v1',
 };
 
 export function hasSavedGame(storage) {

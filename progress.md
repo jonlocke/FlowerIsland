@@ -27,3 +27,4 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - Next: kitten gate and shortcut, Alpine town, hills and mist, fisherman-style characters, Ava's flowers.
 - Button's three clues stay on the home island and the existing lost-kitten completion flag unlocks the north island. Shift+T twice records completion without the quest payout.
 - Jon's Alpine reference informs the clock tower, half-timber buildings, curved lanes, snowy firs and dense roofs. Meadow ridges rise around the flat town and keep the bridge approach graded.
+- Ava's flower collection saves individual sites and awards credits on first discovery. Regular flowers regrow at dawn. Pine replenishes food and water meters, Sun adds a warm sparkle, Tark gains a protective ring, and the lily needs the jetty rowboat.
