@@ -3105,7 +3105,7 @@ renderer.setAnimationLoop(() => {
   canopyTime.value += dt;
   const islandTime = dayNight.getTime();
   islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
-  flowers.setNight(dayNight.getNight());
+  flowers.setNight(dayNight.getNight(), dt);
   if (!dayNight.isDarkNow() || activeWorld !== 'blender') headlampOn = false;
   headlamp.visible = headlampOn;
   if (headlampOn) {

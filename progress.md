@@ -1,6 +1,6 @@
 # Ava's Christmas (WORK-137, 13 points)
 
-Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. Town and shops are in place. The road and signs are in place. Stage 2 flowers are next.
+Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. Town and shops are in place. The road and signs are in place. Stage 2 flowers are complete. Grandma and the parcel quest are next.
 - Vader waits and boards at volcanic and coastal airports only. Build and
   browser boarding/unboarding checks passed at all three airports.
 - Full landing, gift, wrong-airport finale and reload checks are pending.
@@ -15,3 +15,5 @@ Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. 
 - SwiftShader position sweep: 5.0 FPS (300 ms worst) before and 5.6 FPS (500 ms worst) after. The road did not yet exist.
 
 - Town uses open shopfronts with counters around one level square at z=-95.
+
+- Daisies and golden roses count as yellow in the original economy. Meadow species remain distinguishable for the show.
