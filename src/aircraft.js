@@ -8,8 +8,10 @@ import { FLEET } from './flightBank.js';
 // +X is right. The group's origin is at the centre of the fuselage.
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createTerminalShell } from './airportArchitecture.js';
 import { FLIGHT_BOUNDARY, FLIGHT_ISLANDS, flightSurfaceAt } from './flightWorld.js';
+import { PILOT_SEAT, DECK } from './finaleBoarding.js';
 
 const RED = 0xcc2222;
 const WHITE = 0xf0f0f0;
@@ -171,7 +173,72 @@ function buildAircraft() {
     propBlade2.rotation.z += dt * 15;
   };
 
-  return { group, propeller, passengers, fuselage, landingSpot, lensMat };
+  // Everything the PA-24 glTF replaces on load (WORK-130 fix 5); the open
+  // cockpit stays, it rides on the new fuselage roof line.
+  const placeholderParts = [fuselage, wings, tail, propeller, gear, regGroup, windows];
+
+  return { group, propeller, passengers, fuselage, landingSpot, lensMat, cockpit, landingLens, placeholderParts };
+}
+
+// Placeholder footprint anchors (WORK-130 fix 5). Leah's glTF arrives in
+// metres with its nose at -Z and its gear at y = 0: MODEL_SCALE brings the
+// 10.98 wingspan down to the placeholder's 5.5 and MODEL_Y drops the gear
+// onto the placeholder's wheel line, so runway, ocean-bounce and camera
+// maths stay valid. FUS_TOP is the glTF fuselage roof after that transform.
+const MODEL_SCALE = 0.5;
+const MODEL_Y = -0.875;
+const FUS_TOP = 1.84 * MODEL_SCALE + MODEL_Y;
+const SEAT_Z = 0.5;
+
+/** Copilot (fisherman) seat anchor; seatCrew() reads it, the glTF swap
+ *  rewrites it in place so both airframes seat the crew correctly. */
+export const COPILOT_SEAT = [0.16, -0.28, 0.75];
+
+/** Load the PA-24 glTF and swap it in for the box placeholder. On any load
+ *  error the placeholder stays visible, so the game never loses its plane. */
+function loadAircraftModel(group, refs) {
+  new GLTFLoader().load('/models/pa24-11p.glb', (gltf) => {
+    const model = new THREE.Group();
+    model.rotation.y = Math.PI; // glTF nose is -Z, the airframe faces +Z
+    model.scale.setScalar(MODEL_SCALE);
+    model.position.y = MODEL_Y;
+    model.add(gltf.scene);
+    group.add(model);
+    group.userData.gltfModel = model; // fleet setModel() hides it off pa24
+    group.updateMatrixWorld(true);
+
+    // Propeller: re-centre the pivot on the hub so rotation.z spins the
+    // blades in place instead of orbiting them around the node origin.
+    let propNode = null;
+    gltf.scene.traverse((o) => { if (!propNode && o.name === 'Propeller') propNode = o; });
+    if (propNode) {
+      const hub = model.worldToLocal(new THREE.Box3().setFromObject(propNode).getCenter(new THREE.Vector3()));
+      const pivot = new THREE.Group();
+      pivot.position.copy(hub);
+      model.add(pivot);
+      pivot.attach(propNode);
+      group.userData.spinProp = (dt) => { pivot.rotation.z += dt * 15; };
+    }
+
+    for (const p of refs.placeholderParts) p.visible = false;
+    // Open-deck cockpit (List 4 item 10) rides on the glTF fuselage roof:
+    // the sealed cabin is too short for a seated character.
+    group.add(refs.cockpit);
+    refs.cockpit.position.set(0, FUS_TOP, SEAT_Z - 0.05);
+    // Landing light moves from the placeholder nose to the glTF nose.
+    refs.landingLens.position.set(0, -0.45, 1.3);
+    refs.landingSpot.position.set(0, -0.4, 1.25);
+    // Cabin passengers sit inside the fuselage band, not above the roof.
+    for (const p of refs.passengers.children) p.position.y = -0.3;
+    // Crew seat anchors follow the new fuselage height (see seatCrew()).
+    PILOT_SEAT[1] = FUS_TOP + 0.09 - 0.4;
+    COPILOT_SEAT[1] = FUS_TOP + 0.09 - 0.72;
+    PILOT_SEAT[2] = COPILOT_SEAT[2] = SEAT_Z;
+    DECK.rise += PILOT_SEAT[1] - 0.04;
+    group.userData.modelLoaded = true;
+  }, undefined, (err) => {
+    console.warn('PA-24 glTF failed to load, keeping the box placeholder', err);
+  });
 }
 
 // Flight physics constants (arcade-style, forgiving)
@@ -199,8 +266,12 @@ const LENS_ON = new THREE.Color(0xfff3c0);
  * state: { airborne, throttle, pitch, roll, yaw, speed, position, destination }
  */
 export function createAircraft() {
-  const { group, propeller, passengers, fuselage, landingSpot, lensMat } = buildAircraft();
+  const {
+    group, propeller, passengers, fuselage, landingSpot, lensMat,
+    cockpit, landingLens, placeholderParts,
+  } = buildAircraft();
   group.name = 'aircraft';
+  loadAircraftModel(group, { placeholderParts, cockpit, passengers, landingLens, landingSpot });
 
   const original = group.children.filter(child => child.isGroup && child !== passengers);
   const models = new Map();
@@ -263,7 +334,11 @@ export function createAircraft() {
       const builder = JET_BUILDERS[id];
       modelId = builder ? id : 'pa24';
       profile = FLEET[modelId];
-      for (const piece of original) piece.visible = modelId === 'pa24';
+      // The glTF arrives after `original` was captured, so it is toggled
+      // separately; once it has loaded the placeholder groups stay hidden.
+      const gltf = group.userData.gltfModel;
+      for (const piece of original) piece.visible = modelId === 'pa24' && !gltf;
+      if (gltf) gltf.visible = modelId === 'pa24';
       if (builder && !models.has(id)) {
         const model = buildFleetModel(id);
         models.set(id, model);
