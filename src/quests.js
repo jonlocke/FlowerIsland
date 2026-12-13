@@ -29,6 +29,13 @@ QUESTS.push({ id: 'flower-show', name: 'The Flower Show', giver: 'Ember',
 QUESTS.push({ id: 'long-runway', name: "Bruno's long runway", giver: 'Bruno',
   objective: 'Fetch Bruno’s runway materials, then bring 600 credits for the crew.', target: 3, counter: 'crates' });
 
+QUESTS.push(
+  { id: 'ice-runway', name: "Bruno's grippy ice runway", giver: 'Bruno',
+    objective: 'Fetch grippy slabs and bring 400 credits for the ice runway.', target: 2, counter: 'grippy slab crates' },
+  { id: 'seagull-runway', name: "Bruno's seagull runway", giver: 'Bruno',
+    objective: 'Move the gulls and fetch sandbags, then bring 400 credits for the crew.', target: 2, counter: 'sandbags' },
+);
+
 const KEY = SAVE_KEYS.quests;
 const LEGACY_KEY = SAVE_KEYS.legacyQuests;
 const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));
@@ -73,7 +80,7 @@ export function createQuestLog(storage, onChange = () => {}) {
     complete: id => update(id, 'complete'),
     status: id => known.get(id),
     clearSteps(id) { if (steps.delete(id)) save(); },
-    count: id => steps.get(id)?.size ?? 0,
+    count: (id, prefix = '') => [...(steps.get(id) ?? [])].filter(step => String(step).startsWith(prefix)).length,
     hasStep: (id, step) => steps.get(id)?.has(step) ?? false,
     step(id, step) {
       if (known.get(id) !== 'active' || steps.get(id)?.has(step)) return false;

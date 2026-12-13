@@ -7,6 +7,8 @@
 import { SAVE_KEYS } from './saveGame.js';
 
 export const LORE_ENTRIES = [
+  { id: 'ice-runway', title: 'A grippy North Pole runway', text: 'Grippy slabs gave the North Pole runway a sandy new extension.' },
+  { id: 'seagull-runway', title: 'Chips and sandbags', text: 'The coastal gulls found a chip picnic and the crew held back the tide with sandbags.' },
   { id: 'long-runway', title: 'Bruno builds a long runway', text: 'Ava brought Bruno his storm-lost supplies and the crew made the volcanic runway ready for the A320.' },
   { id: 'flower-show', title: 'The Flower Show', text: 'Grandma awarded a ribbon for the five meadow blooms, including a golden rose.' },
   { id: 'lost-kitten', title: 'The Lost Kitten', text: 'A short trail through town led to a sleepy kitten curled up in a flower basket.' },
