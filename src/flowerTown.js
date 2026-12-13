@@ -415,9 +415,9 @@ export function createTownSigns() {
     [20, -83, 'Flower Town', 0],
   ]) {
     const y = z > 0 ? 3.15 : expansionHeight(x, z);
-    makeBox(group, x, y + 0.74, z, 0.14, 1.48, 0.14, 0x765138);
-    const sign = townSign(label, 2.6);
-    sign.position.set(x, y + 1.56, z + 0.1);
+    makeBox(group, x, y + 0.55, z, 0.10, 1.1, 0.10, 0x765138);
+    const sign = townSign(label, 1.78);
+    sign.position.set(x, y + 1.13, z + 0.08);
     sign.rotation.y = facing;
     group.add(sign);
   }
