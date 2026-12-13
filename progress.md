@@ -1,6 +1,6 @@
 # Christmas quality pass (WORK-143, 8 points)
 
-Done: reference standard, rebuilt town, and volcanic apron. Current: Christmas props, aircraft and finale. Next: integrated playthrough.
+Done: reference standard, rebuilt town, and volcanic apron. Done: Christmas flowers, quest props, fleet and finale effects. Current: rebase and integrated playthrough.
 
 ## Flower Island visual standard
 
@@ -15,3 +15,4 @@ Done: reference standard, rebuilt town, and volcanic apron. Current: Christmas p
 - Baseline screenshots show the old hangar already sat at the volcanic foothill, but read as a separate shed with an unmarked approach. Group it with Bruno on a marked volcanic apron.
 - Baseline town measurement: 6.38 FPS in headless SwiftShader over 15 animation frames, with 28 chunks loaded.
 - Put the hangar east of Bruno on a graded apron and signpost the existing runway boarding flow. A Citation purchase, selection and takeoff worked in Chromium.
+- Kept all aircraft handling and story phase rules while shaping the existing models and effects. Moved the kitten clues just inside both shops and put the basket clear of the post-office awning.
