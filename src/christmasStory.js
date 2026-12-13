@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createMailRun, createFlowerThief } from './catMissions.js';
+import { createMailRun, createFlowerThief, createLostKitten, createFlowerShow } from './catMissions.js';
 import { POST_COUNTER, townSign } from './flowerTown.js';
 import { expansionHeight } from './islandExpansion.js';
 

@@ -27,3 +27,5 @@ Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. 
 - The A320 uses a longer ground roll and landing roll. Parked models are scaled to fit the hangar bays.
 
 - Extensions measure 56 units and use the established east-west valley. Quest completion itself is the saved extension flag.
+
+- Home playthrough passed: walked to town, spoke to Grandma and the clan cats, completed all five stories and resumed midnight mail after reload. Zero browser errors.

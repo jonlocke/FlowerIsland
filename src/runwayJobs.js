@@ -138,12 +138,6 @@ export function createRunwayJobs({ yard, quests, wallet, flightRoot, homeRoot, r
       gulls.rotation.y += moved ? dt * 0.3 : 0;
     }
     for (const job of jobs.values()) {
-      if (job.name === 'coastal') {
-        gullNest = new THREE.Vector3(airport.x + 21, airport.runwayY, airport.z + 1);
-        gullRock = new THREE.Vector3(airport.x - 16, flightSurfaceAt(airport.x - 16, airport.z + 7).height, airport.z + 7);
-        gulls.position.copy(quests.hasStep(job.id, 'gulls') ? gullRock : gullNest);
-        flightRoot.add(gulls);
-      }
       for (const supply of job.supplies) {
         supply.group.visible = quests.status(job.id) === 'active' && !quests.hasStep(job.id, supply.step)
           && (supply.step !== 'gulls' || quests.hasStep(job.id, 'chips'));

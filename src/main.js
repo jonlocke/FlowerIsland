@@ -644,7 +644,7 @@ function finishLanding() {
     + (deliveries === 3 ? ' Darth Vader is now waiting at the airports - he wants the North Pole.' : '')
     + (vaderBonus ? ` Vader reached the North Pole! Bonus +${vaderBonus} credits, permanently unlocked.` : ''));
   if (firstIcyGift) queueVaderArrival(dest, true);
-  else if (dest.name !== 'icy' && flightMode.hasVader) {
+  else if (dest.name !== 'icy' && flightMode.hasVader && !finaleComplete) {
     queueVaderArrival(dest);
   }
 }
@@ -2805,7 +2805,7 @@ function updateCamera(dt) {
 
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
-window.__game = {
+if (DEBUG) window.__game = {
   christmasStory, questLog, fleet,
   toggleNozzles: () => aircraft.toggleVertical(),
   get nozzleMode() { return aircraft.state.vertical ? 'vertical' : 'wing-borne'; },
@@ -2957,7 +2957,12 @@ window.__game = {
     return { ...flightMode };
   },
   finaleFire: () => fireAtDeathStar(true),
-  stepFinale(dt) { updateFinale(Math.min(0.1, Math.max(0, dt)), true); },
+  stepFinale(dt) {
+    walkers.update(Math.min(0.1, Math.max(0, dt)));
+    updateFinale(Math.min(0.1, Math.max(0, dt)), true);
+  },
+  retryFinale: () => { if (finale?.phase === 'retry') finalBattleStart(); },
+  stepGateway: dt => updateGateway(dt, canopyTime.value),
   stepFlight(dt) { updateFlight(Math.min(0.1, Math.max(0, dt)), true); },
   stepWalk(x, z) {
     setThirdPerson(true);
