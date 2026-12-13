@@ -8,6 +8,7 @@
 //   - the return monolith meshes use hyphens, so they are never "ground".
 
 import * as THREE from 'three';
+import { createControlTower } from './airportArchitecture.js';
 import { detailIslandSurface } from './islandSurfaces.js';
 import { buildBranchedTrees } from './islandTrees.js';
 import { attachPierDeck, createWeatheredPier } from './islandPier.js';
@@ -19,6 +20,12 @@ const HALF_WIDTH = 105;
 const RUNWAY_VALLEY = 9;
 const COAST_PROGRESS = 0.54;
 const SKIRT_DEPTH = PLATEAU_Y / THREE.MathUtils.smoothstep(COAST_PROGRESS, 0, 1);
+const CRATER = { x: 12, z: -44, rim: 7, lavaY: 36.15 };
+export const VOLCANO_TRAIL = [
+  [23, -10, 3], [36, -14, 4.2], [44, -23, 8.6], [35, -29, 14],
+  [20, -26, 19], [7, -28, 24.2], [2, -35, 28.4], [13, -35.5, 33.2],
+  [22, -38, 38], [21, -45, 41], [18.6, -47.1, 43.5],
+];
 
 const ISLAND_SPACING = 310;
 export const FLIGHT_ISLANDS = [
@@ -32,7 +39,7 @@ const SURFACES = {
     banks: [[-181, 3, 0, 0], [-157, -8, 22, 26], [-115, -6, 37, 53], [-76, 4, 64, 44],
       [-36, 0, 62, 65], [6, 0, 62, 53], [57, 0, 50, 67], [99, 11, 43, 51], [136, 13, 27, 34],
       [165, 18, 24, 11], [190, 15, 0, 0]], pierX: 28,
-    peaks: [[-27, -46, 32, 35], [12, -44, 48, 33], [48, -39, 27, 30], [36, 53, 39, 35], [-42, 54, 28, 30]],
+    peaks: [[-27, -46, 32, 35], [48, -39, 27, 30], [36, 53, 39, 35], [-42, 54, 28, 30]],
     lakes: [[-46, 33, 16, 12, 6.2]], lakeColor: 0x446f65 },
   icy: { seed: 1.8, ridge: 0x7e929e, coast: 0xb5d0d1, seabed: 0x527c8d, summit: 0xe7eef2,
     // Two deep northern inlets and a long tongue of ice to the east.
@@ -73,6 +80,23 @@ function coastDistance(x, z, profile) {
   return Math.min(x - profile.banks[0][0], profile.banks.at(-1)[0] - x, z - north, south - z);
 }
 
+const trail = new THREE.CatmullRomCurve3(VOLCANO_TRAIL.map(([x, z, y]) => new THREE.Vector3(x, y, z)))
+  .getPoints(72);
+
+function trailGrade(x, z) {
+  let closest = 36, height = 0;
+  for (let i = 1; i < trail.length; i++) {
+    const a = trail[i - 1], b = trail[i];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const t = THREE.MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+    const d2 = (x - a.x - dx * t) ** 2 + (z - a.z - dz * t) ** 2;
+    if (d2 >= closest) continue;
+    closest = d2;
+    height = THREE.MathUtils.lerp(a.y, b.y, t);
+  }
+  return { distance: Math.sqrt(closest), height };
+}
+
 function terrainHeight(x, z, name) {
   const radius = Math.hypot(x, z);
   const profile = SURFACES[name];
@@ -92,6 +116,18 @@ function terrainHeight(x, z, name) {
   const folds = Math.sin(x * 0.32 + z * 0.27) * Math.cos(z * 0.19 - x * 0.12) * 3.1
     + Math.sin(x * 0.71 + z * 0.55) * 0.9;
   let height = base + Math.max(0, uplift + folds + 1.2) * inlet * apron * shoreFade;
+  if (name === 'volcanic') {
+    const r = Math.hypot(x - CRATER.x, z - CRATER.z);
+    const cone = r < CRATER.rim
+      ? 32 + 9 * THREE.MathUtils.smoothstep(r, 3.4, CRATER.rim)
+      : 41 * Math.max(0, (33 - r) / (33 - CRATER.rim)) ** 1.13;
+    height = THREE.MathUtils.lerp(Math.max(height, base + cone * inlet * shoreFade),
+      base + cone, 1 - THREE.MathUtils.smoothstep(r, 9, 15));
+    if (x > -5 && x < 51 && z < -9 && z > -54) {
+      const grade = trailGrade(x, z);
+      height = THREE.MathUtils.lerp(grade.height, height, THREE.MathUtils.smoothstep(grade.distance, 1.6, 5.8));
+    }
+  }
   for (const [lx, lz, width, depth, level] of profile.lakes) {
     const r = Math.hypot((x - lx) / width, (z - lz) / depth);
     if (r >= 1.55) continue;
@@ -190,7 +226,7 @@ function createIsland({ name, color }) {
   terrain.name = `flight_terrain_${name}`;
   group.add(terrain);
   const surface = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 });
-  detailIslandSurface(surface, name === 'icy' ? 'flightSnow' : 'islandTerrain');
+  detailIslandSurface(surface, { icy: 'flightSnow', volcanic: 'volcanicGround', coastal: 'coastalGround' }[name]);
   const columns = 8, rows = 4;
   const width = HALF_LENGTH * 2 / columns, depth = HALF_WIDTH * 2 / rows;
   for (let i = 0; i < columns; i++) {
@@ -208,7 +244,9 @@ function createIsland({ name, color }) {
   group.add(runway, createControlTower(name));
 
   decorate(name, group);
+  if (name === 'volcanic') addVolcano(group);
   decorateShore(name, group);
+  dressTerrain(name, group, terrain);
   addLakes(name, group);
   const profile = SURFACES[name];
   const landing = shoreBanks(profile.pierX, profile).south - 1.65;
@@ -221,7 +259,8 @@ function createIsland({ name, color }) {
 }
 
 function makeTerrainTile(name, color, width, depth, centerX, centerZ) {
-  const geo = new THREE.PlaneGeometry(width, depth, 16, 16).rotateX(-Math.PI / 2)
+  const resolution = name === 'volcanic' ? 28 : 16;
+  const geo = new THREE.PlaneGeometry(width, depth, resolution, resolution).rotateX(-Math.PI / 2)
     .translate(centerX, 0, centerZ);
   const pos = geo.attributes.position, normals = geo.attributes.normal;
   const colors = [];
@@ -247,11 +286,129 @@ function makeTerrainTile(name, color, width, depth, centerX, centerZ) {
     tint.lerp(slopeColor, rock * 0.92);
     const peak = THREE.MathUtils.smoothstep(y + band * 7, name === 'icy' ? 25 : 14, name === 'icy' ? 44 : 34);
     tint.lerp(summitColor, peak * (name === 'icy' ? normal.y * 0.9 + 0.10 : 0.92));
+    if (name === 'volcanic' && x > -5 && x < 51 && z < -9 && z > -54) {
+      const track = trailGrade(x, z).distance;
+      tint.lerp(trailColor, 1 - THREE.MathUtils.smoothstep(track, 0.9, 2.45));
+    }
     colors.push(tint.r, tint.g, tint.b);
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeBoundingBox();
   return geo;
+}
+
+const trailColor = new THREE.Color(0xb19573);
+
+function grassTuft() {
+  const points = [];
+  for (let blade = 0; blade < 8; blade++) {
+    const angle = blade * 2.399;
+    const x = Math.cos(angle), z = Math.sin(angle);
+    points.push(x * 0.065 - z * 0.028, 0, z * 0.065 + x * 0.028,
+      x * 0.065 + z * 0.028, 0, z * 0.065 - x * 0.028,
+      x * (0.20 + blade * 0.019), 0.33 + blade % 3 * 0.12, z * (0.20 + blade * 0.019));
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function dressTerrain(name, group, terrain) {
+  const profile = SURFACES[name];
+  const coast = name === 'coastal';
+  const colors = {
+    volcanic: [0x403d3b, 0x62554c, 0x83624f, 0x302c2c],
+    icy: [0x688191, 0xa2b7c3, 0xc8dce5, 0xe4eaed],
+    coastal: [0x626755, 0x7d8067, 0xa19471, 0xb0a686],
+  }[name].map(c => new THREE.Color(c));
+  const stems = [0x527041, 0x6c8538, 0xb0ad55].map(c => new THREE.Color(c));
+  const clusters = coast ? 120 : 90;
+  const capacity = clusters * 6;
+  const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1),
+    new THREE.MeshStandardMaterial({ roughness: name === 'icy' ? 0.71 : 0.96 }), capacity);
+  rocks.name = name + '-terrain-stone';
+  const grass = coast ? new THREE.InstancedMesh(grassTuft(),
+    new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), capacity) : null;
+  if (grass) grass.name = 'coastal-dune-grass';
+  const probe = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  const placement = new THREE.Object3D();
+  let rockCount = 0, grassCount = 0;
+  terrain.updateMatrixWorld(true);
+  let seed = Math.round(profile.seed * 1987);
+  const next = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (let cluster = 0; cluster < clusters; cluster++) {
+    let centerX = (next() - 0.5) * 365;
+    let centerZ = (next() - 0.5) * 132;
+    if (cluster >= 90) {
+      const [x, z, width, depth] = profile.lakes[cluster % profile.lakes.length];
+      const angle = next() * Math.PI * 2;
+      centerX = x + Math.cos(angle) * (width + 4 + next() * 6);
+      centerZ = z + Math.sin(angle) * (depth + 4 + next() * 6);
+    }
+    const scatter = 2.2 + next() * 6.5;
+    for (let j = 0; j < 6; j++) {
+      const x = centerX + (next() - 0.5) * scatter;
+      const z = centerZ + (next() - 0.5) * scatter;
+      if (Math.abs(z) < 12 || (Math.abs(x) < 14 && Math.abs(z) < 17)) continue;
+      if (coastDistance(x, z, profile) < 1.2) continue;
+      if (Math.abs(x - profile.pierX) < 4 && z > shoreBanks(x, profile).south - 8) continue;
+      if (profile.lakes.some(([lx, lz, w, d]) => Math.hypot((x - lx) / w, (z - lz) / d) < 1.14)) continue;
+      if (name === 'volcanic' && x > -6 && x < 52 && z > -55 && z < -9
+        && (trailGrade(x, z).distance < 3.4 || Math.hypot(x - CRATER.x, z - CRATER.z) < 9)) continue;
+      probe.ray.origin.set(x, 100, z);
+      const hit = probe.intersectObject(terrain, true)[0];
+      if (!hit || hit.point.y < 0.25 || hit.face.normal.y < 0.53) continue;
+      const clump = grass && hit.face.normal.y > 0.77 && j % 3 !== 0;
+      const size = clump ? 0.85 + next() * 1.05 : 0.18 + next() ** 2 * (j % 5 ? 0.88 : 1.55);
+      placement.position.copy(hit.point);
+      placement.position.y += clump ? -0.025 : size * 0.10;
+      placement.rotation.set(clump ? 0 : next() * 1.1, next() * Math.PI * 2, clump ? 0 : next() * 1.24);
+      placement.scale.set(size * 1.24, size * (clump ? 1 : 0.58), size * 0.87);
+      placement.updateMatrix();
+      if (clump) {
+        grass.setMatrixAt(grassCount, placement.matrix);
+        grass.setColorAt(grassCount++, stems[Math.floor(next() * stems.length)]);
+      } else {
+        rocks.setMatrixAt(rockCount, placement.matrix);
+        rocks.setColorAt(rockCount++, colors[Math.floor(next() * colors.length)]);
+      }
+    }
+  }
+  rocks.count = rockCount;
+  rocks.raycast = () => {};
+  group.add(rocks);
+  if (grass) {
+    grass.count = grassCount;
+    grass.raycast = () => {};
+    group.add(grass);
+  }
+}
+
+function addVolcano(group) {
+  const rockPool = new THREE.Mesh(new THREE.CircleGeometry(4.75, 44).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xd64413, emissive: 0xef3e08, emissiveIntensity: 0.72, roughness: 0.74 }));
+  detailIslandSurface(rockPool.material, 'volcanoLava');
+  rockPool.name = 'volcanic-summit-crater';
+  rockPool.position.set(CRATER.x, CRATER.lavaY, CRATER.z);
+  group.add(rockPool);
+  const terrain = group.getObjectByName('flight_terrain_volcanic');
+  terrain.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  const material = new THREE.MeshStandardMaterial({ color: 0x776d61, roughness: 0.9 });
+  for (const i of [0, 12, 24, 36, 48, 60, 70]) {
+    const p = trail[i];
+    const next = trail[Math.min(i + 1, trail.length - 1)];
+    const sideways = new THREE.Vector2(next.z - p.z, p.x - next.x).normalize().multiplyScalar(2.3);
+    ray.ray.origin.set(p.x + sideways.x, 90, p.z + sideways.y);
+    const hit = ray.intersectObject(terrain, true)[0];
+    if (!hit) continue;
+    const marker = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.57, 0.28), material);
+    marker.position.copy(hit.point);
+    marker.position.y += 0.27;
+    marker.name = 'summit-trail-marker';
+    group.add(marker);
+  }
 }
 
 function addLakes(name, group) {
@@ -321,72 +478,12 @@ function createRunway() {
   return group;
 }
 
-function createControlTower(name) {
-  const tower = new THREE.Group();
-  tower.name = 'air-traffic-control-tower-' + name;
-  tower.position.set(6.6, PLATEAU_Y, 13.8);
-  const body = new THREE.MeshStandardMaterial({ color: 0x88847a, roughness: 0.9 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x424b50, roughness: 0.86 });
-  const window = new THREE.MeshStandardMaterial({
-    color: 0x6c9ba9, roughness: 0.23, metalness: 0.22, emissive: 0x335864, emissiveIntensity: 0.40,
-  });
-  const beacon = new THREE.MeshStandardMaterial({ color: 0xff9a61, emissive: 0xff5d28, emissiveIntensity: 0.85 });
-  const part = (geometry, material, y) => {
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.y = y;
-    tower.add(mesh);
-    return mesh;
-  };
-  part(new THREE.BoxGeometry(2.45, 0.26, 2.25), body, 0.13);
-  part(new THREE.BoxGeometry(1.55, 4.84, 1.52), body, 2.63);
-  part(new THREE.BoxGeometry(0.49, 1.12, 0.045), trim, 0.78).position.z = 0.78;
-  part(new THREE.CylinderGeometry(1.69, 1.14, 0.62, 8).rotateY(Math.PI / 8), trim, 5.25);
-  part(new THREE.CylinderGeometry(1.71, 1.48, 1.24, 8).rotateY(Math.PI / 8), window, 6.12);
-  part(new THREE.CylinderGeometry(1.81, 1.84, 0.21, 8).rotateY(Math.PI / 8), trim, 6.85);
-  part(new THREE.CylinderGeometry(0.045, 0.065, 0.65, 6), trim, 7.25);
-  part(new THREE.SphereGeometry(0.10, 8, 6), beacon, 7.60);
-  for (let i = 0; i < 8; i++) {
-    const angle = Math.PI * 2 * i / 8 + Math.PI / 8;
-    const x = Math.sin(angle), z = Math.cos(angle);
-    const mullion = part(new THREE.BoxGeometry(0.085, 1.30, 0.085), trim, 6.12);
-    mullion.position.set(x * 1.62, 6.12, z * 1.62);
-    mullion.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
-      new THREE.Vector3(x * 0.23, 1.24, z * 0.23).normalize());
-  }
-  return tower;
-}
-
-/** A few low-poly props per theme (all on the plateau, clear of runway/stone). */
 function decorate(theme, group) {
-  const add = (mesh, x, z) => {
-    mesh.position.x = x;
-    mesh.position.z = z;
-    group.add(mesh);
-  };
-  const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...extra });
-
-  if (theme === 'volcanic') {
-    // dark cone with a glowing crater, east of the runway
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(4, 5, 7), lambert(0x3a2a20));
-    cone.position.y = PLATEAU_Y + 2.5;
-    add(cone, 6, 6);
-    const crater = new THREE.Mesh(
-      new THREE.ConeGeometry(1.4, 1.2, 7),
-      lambert(0x2a1a10, { emissive: 0xff5a1f, emissiveIntensity: 0.8 }),
-    );
-    crater.position.y = PLATEAU_Y + 4.8;
-    add(crater, 6, 6);
-  } else if (theme === 'icy') {
-    // pale ice spikes
-    for (const [x, z, r, h] of [[5, 5, 1.4, 5], [-5, 4, 1.1, 3.6], [3, -4.5, 0.9, 2.8]]) {
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), lambert(0xeaf6ff));
-      spike.position.y = PLATEAU_Y + h / 2;
-      add(spike, x, z);
-    }
+  if (theme === 'icy') {
     addForest(group, theme, [[-54, 21], [-57, 27], [-63, 23], [-30, 18], [-26, 20],
       [-27, 33], [-22, 36], [22, 19], [25, 34], [28, 36], [48, 39],
       [51, -24], [43, -22], [39, -24], [-26, -26], [-32, -28]]);
-  } else {
+  } else if (theme === 'coastal') {
     addForest(group, theme, [[5, 5], [-6.3, 3.2], [4, -4], [19, 17], [22, 20],
       [20, 31], [18, 37], [-49, 30], [-51, 25], [-42, 42], [-21, 41], [-19, 45],
       [39, -21], [42, -22], [46, -26], [51, -24], [-40, -18], [-44, -20]]);

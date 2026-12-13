@@ -1,21 +1,55 @@
 import { MeshDepthMaterial, RGBADepthPacking } from 'three';
 
 const patterns = {
-  islandTerrain: `
-    float grit = islandNoise(surface * 16.8) * 0.55 + islandNoise(surface * 6.4) * 0.45;
-    float broad = islandNoise(surface * 0.17 + 3.1) * 0.69 + islandNoise(surface * 1.12) * 0.31;
-    float grainFade = 1.0 - smoothstep(0.028, 0.18, max(length(dFdx(surface)), length(dFdy(surface))));
-    float stratum = islandNoise(vec2(surface.x * 0.92, surface.y * 4.1));
-    diffuseColor.rgb *= 0.79 + broad * 0.40 + (grit - 0.5) * grainFade * 0.31
-      + (stratum - 0.5) * (1.0 - face.y) * 0.20;
+  airportPanels: `
+    float seams = smoothstep(0.028, 0.078, abs(fract(surface.x * 1.8 + 0.5) - 0.5));
+    float wear = islandNoise(surface * 14.0) * 0.11 + islandNoise(surface * 4.2) * 0.09;
+    diffuseColor.rgb *= (0.82 + wear) * mix(0.62, 1.0, seams);
+  `,
+  airportStone: `
+    float aggregate = islandNoise(surface * 23.0) * 0.21;
+    float slab = smoothstep(0.018, 0.049, abs(fract(surface.x * 2.5 + 0.5) - 0.5));
+    diffuseColor.rgb *= (0.88 + aggregate) * (0.83 + slab * 0.17);
+  `,
+  volcanoLava: `
+    float crust = islandNoise(surface * 1.6) * islandNoise(surface * 3.2);
+    diffuseColor.rgb *= mix(vec3(1.0, 0.65, 0.39), vec3(0.33, 0.12, 0.035), smoothstep(0.23, 0.56, crust));
+  `,
+  volcanicGround: `
+    vec2 p = worldPoint.xz;
+    float ash = islandNoise(p * 0.078 + 8.3) * 0.68 + islandNoise(p * 0.41) * 0.32;
+    float folded = worldPoint.y * 1.48 + islandNoise(p * 0.32) * 2.5;
+    float layers = smoothstep(0.69, 0.89, sin(folded) * 0.5 + 0.5) * (1.0 - face.y);
+    float grit = islandNoise(surface * 11.0);
+    float fine = 1.0 - smoothstep(0.035, 0.19, max(length(dFdx(surface)), length(dFdy(surface))));
+    vec3 profile = mix(vec3(0.54, 0.60, 0.65), vec3(1.21, 0.98, 0.79), smoothstep(0.20, 0.73, ash));
+    diffuseColor.rgb *= profile * (0.89 + grit * fine * 0.21 - layers * 0.31);
+  `,
+  coastalGround: `
+    vec2 p = worldPoint.xz;
+    float meadow = islandNoise(p * 0.087) * 0.66 + islandNoise(p * 0.29 + 5.1) * 0.34;
+    float soil = smoothstep(0.52, 0.75, meadow) * smoothstep(0.6, 3.2, worldPoint.y);
+    float moss = 1.0 - smoothstep(0.16, 0.43, meadow + islandNoise(p * 0.71) * 0.13);
+    float freckles = islandNoise(surface * 17.0);
+    float bladeFade = 1.0 - smoothstep(0.035, 0.17, max(length(dFdx(surface)), length(dFdy(surface))));
+    float sand = 1.0 - smoothstep(0.14, 0.95, worldPoint.y);
+    vec3 greens = mix(vec3(0.65, 0.84, 0.55), vec3(1.11, 1.02, 0.77), meadow);
+    diffuseColor.rgb *= mix(greens, vec3(0.79, 0.83, 0.77), sand) * (0.93 + freckles * bladeFade * 0.19);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.21, 0.137, 0.071) * (0.78 + freckles * 0.32), soil * face.y * 0.74);
+    diffuseColor.rgb *= mix(vec3(1.0), vec3(0.69, 0.82, 0.61), moss * (1.0 - sand));
   `,
   flightSnow: `
-    float drift = islandNoise(surface * 0.33);
+    float drift = islandNoise(worldPoint.xz * 0.115) * 0.72 + islandNoise(surface * 0.46) * 0.28;
     float wind = sin(surface.x * 2.9 + surface.y * 1.3 + drift * 5.0);
     float powder = islandNoise(surface * 18.0);
     float closeSnow = 1.0 - smoothstep(0.034, 0.17, max(length(dFdx(surface)), length(dFdy(surface))));
     diffuseColor.rgb *= mix(vec3(0.77, 0.84, 0.91), vec3(1.09, 1.08, 1.05), drift)
       * (1.0 + (powder - 0.5) * closeSnow * 0.22 + wind * drift * 0.058);
+    float exposed = (1.0 - smoothstep(0.46, 0.71, face.y)) * smoothstep(0.33, 0.61, drift);
+    float ice = (1.0 - smoothstep(0.16, 2.8, worldPoint.y)) * smoothstep(0.39, 0.66, drift);
+    float outcrop = smoothstep(0.49, 0.75, islandNoise(worldPoint.xz * 0.18 + worldPoint.y * 0.12));
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.45, 0.53, 0.64), max(exposed, outcrop * exposed * 1.65));
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.68, 0.89, 1.07), ice);
   `,
   snowCanopy: `
     float flakes = islandNoise(surface * 26.0) * 0.45 + islandNoise(surface * 7.5) * 0.55;

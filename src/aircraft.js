@@ -6,6 +6,7 @@
 // +X is right. The group's origin is at the centre of the fuselage.
 
 import * as THREE from 'three';
+import { createTerminalShell } from './airportArchitecture.js';
 import { FLIGHT_BOUNDARY, FLIGHT_ISLANDS, flightSurfaceAt } from './flightWorld.js';
 
 const RED = 0xcc2222;
@@ -477,7 +478,7 @@ export function createAircraft() {
 
 /**
  * Create an airport at an island. Returns
- * { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting }.
+ * { group, terminal, runwayEnd, ticketDesk, assistant, waiting }.
  * `waiting` is the group of three seated passengers on the bench (List 4
  * item 22); toggle its visibility when boarding starts / is cancelled.
  * `waitingVader` is Darth Vader standing at the bench end (List 5 item 26),
@@ -494,46 +495,8 @@ export function createAirport(name) {
   const group = new THREE.Group();
   group.name = `airport-${name}`;
 
-  const WALL = 0x8b7355;
-  const TRIM = 0x6b5a3a;
-
-  // Terminal building: hollow box, 7 x 6 footprint, walls y 0.2..2.6
-  const terminal = new THREE.Group();
-  const floor = part(terminal, 0xd9cbb2, 7, 0.2, 6, 0, 0.1, 0);
-  floor.name = 'flight_terminal_floor'; // groundIn() counts flight_* as ground
-  // A wider opening leaves room for the body probes on diagonal approaches.
-  const doorHalfWidth = 1.1;
-  const doorTop = 2.4;
-  const wallWidth = 3 - doorHalfWidth;
-  for (const side of [-1, 1]) {
-    part(terminal, WALL, 0.2, 2.4, wallWidth, -3.4, 1.4, side * (3 + doorHalfWidth) / 2);
-    part(terminal, TRIM, 0.26, doorTop - 0.2, 0.12, -3.4, (doorTop + 0.2) / 2,
-      side * (doorHalfWidth + 0.06));
-  }
-  part(terminal, WALL, 0.2, 2.6 - doorTop, 2 * doorHalfWidth, -3.4, (2.6 + doorTop) / 2, 0);
-  const threshold = part(terminal, 0xd9cbb2, Math.hypot(1, 0.2), 0.1, 2 * doorHalfWidth, -4, 0.05, 0);
-  threshold.rotation.z = Math.atan2(0.2, 1);
-  threshold.name = 'flight_terminal_threshold';
-  // East wall, solid (the assistant stands against it)
-  part(terminal, WALL, 0.2, 2.4, 6, 3.4, 1.4, 0);
-  // North and south walls with a glass window band
-  for (const zc of [-2.9, 2.9]) {
-    part(terminal, WALL, 2, 2.4, 0.2, -2.5, 1.4, zc);
-    part(terminal, WALL, 2, 2.4, 0.2, 2.5, 1.4, zc);
-    part(terminal, WALL, 3, 0.9, 0.2, 0, 0.65, zc); // sill
-    part(terminal, WALL, 3, 0.5, 0.2, 0, 2.35, zc); // header
-    part(terminal, GLASS, 3, 1, 0.08, 0, 1.6, zc, { transparent: true, opacity: 0.5 });
-  }
-  part(terminal, TRIM, 7.8, 0.25, 6.8, 0, 2.72, 0); // roof with overhang
+  const terminal = createTerminalShell(name);
   group.add(terminal);
-
-  // Control tower, clear of the terminal footprint
-  const tower = new THREE.Group();
-  tower.position.set(4.6, 0, -4.4);
-  part(tower, 0x999999, 0.8, 3, 0.8, 0, 1.5, 0); // shaft
-  part(tower, 0x666666, 1.2, 0.8, 1.2, 0, 3.4, 0); // cab
-  part(tower, GLASS, 1.0, 0.5, 1.0, 0, 3.6, 0, { transparent: true, opacity: 0.5 }); // glass
-  group.add(tower);
 
   // Windsock, beside the runway
   const windsock = new THREE.Group();
@@ -618,5 +581,5 @@ export function createAirport(name) {
   // Runway end marker (where the plane lands)
   const runwayEnd = new THREE.Vector3(0, 3.05, 8); // offset from runway center
 
-  return { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting, waitingVader };
+  return { group, terminal, runwayEnd, ticketDesk, assistant, waiting, waitingVader };
 }

@@ -158,7 +158,10 @@ function unloadFlightWorld() {
       if (o.isMesh) {
         o.geometry.dispose();
         const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) m.dispose();
+        for (const m of mats) {
+          if (o.name === 'airport-placard') m.map?.dispose();
+          m.dispose();
+        }
       }
     });
   }
@@ -186,7 +189,7 @@ function registerFlightStone() {
 function prepareMeshes(root) {
   root.traverse((o) => {
     if (o.isMesh) {
-      o.castShadow = true;
+      o.castShadow = !o.userData.noShadow;
       o.receiveShadow = true;
     }
   });
