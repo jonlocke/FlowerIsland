@@ -1,3 +1,4 @@
+import { createHangar } from './hangar.js';
 import { createChristmasStory } from './christmasStory.js';
 import { createFlowerTown, createTownSigns } from './flowerTown.js';
 import { createIslandExpansion } from './islandExpansion.js';
@@ -140,6 +141,8 @@ let activeWorld = 'blender';
 
 // Flight world (List 3): loaded on-demand, contains three island regions
 let flightWorldData = null;
+const hangar = createHangar();
+worlds.flight.add(hangar.group);
 function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
   flightWorldData = createFlightWorld();
@@ -1529,7 +1532,10 @@ function talkTarget() {
   consider(fisherman, 'fish', FISH_TALK_RANGE);
   for (const c of clanCats) consider(c, 'clan');
   if (activeWorld === 'blender') consider(christmasStory.grandma, 'grandma');
-  if (activeWorld === 'flight') for (const a of airports) consider({ group: a.assistant }, 'ticket', 2.2);
+  if (activeWorld === 'flight') {
+    consider(hangar.mechanic, 'mechanic', 2.4);
+    for (const a of airports) consider({ group: a.assistant }, 'ticket', 2.2);
+  }
   return best;
 }
 
@@ -1540,7 +1546,9 @@ function dialogueOptions() {
       opts.push({ label: option.label, run() { dlgReply = option.reply(); renderDialogue(); } });
     }
   }
-  if (talkCat.kind === 'grandma') {
+  if (talkCat.kind === 'mechanic') {
+    opts.push({ label: 'Ask about the hangar', run() { dlgReply = 'Welcome, pilot! These are the three aircraft bays.'; renderDialogue(); } });
+  } else if (talkCat.kind === 'grandma') {
     opts.push({ label: 'Say hello', run() { dlgReply = 'Hello, love! Welcome to the post office.'; renderDialogue(); } });
   } else if (talkCat.kind === 'shop') {
     if (!hasHeadlamp) {
