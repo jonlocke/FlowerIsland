@@ -1,3 +1,4 @@
+import { createBuildersYard } from './buildersYard.js';
 import { buildFleetModel } from './jetModels.js';
 import { createFlightBank, createFleet, FLEET } from './flightBank.js';
 import { createHangar } from './hangar.js';
@@ -149,7 +150,8 @@ for (const [id, bay] of hangar.bays) {
   model.scale.setScalar(id === 'a320' ? 0.72 : 0.84);
   bay.add(model);
 }
-worlds.flight.add(hangar.group);
+const buildersYard = createBuildersYard();
+worlds.flight.add(hangar.group, buildersYard.group);
 function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
   flightWorldData = createFlightWorld();
@@ -1567,6 +1569,7 @@ function talkTarget() {
   if (activeWorld === 'blender') consider(christmasStory.grandma, 'grandma');
   if (activeWorld === 'flight') {
     consider(hangar.mechanic, 'mechanic', 2.4);
+    consider(buildersYard.bruno, 'bruno', 2.5);
     for (const a of airports) consider({ group: a.assistant }, 'ticket', 2.2);
   }
   return best;
@@ -1579,7 +1582,9 @@ function dialogueOptions() {
       opts.push({ label: option.label, run() { dlgReply = option.reply(); renderDialogue(); } });
     }
   }
-  if (talkCat.kind === 'mechanic') {
+  if (talkCat.kind === 'bruno') {
+    opts.push({ label: 'Ask about runways', run() { dlgReply = 'Hello, pilot! I build runways on all three islands.'; renderDialogue(); } });
+  } else if (talkCat.kind === 'mechanic') {
     for (const [id, model] of Object.entries(FLEET)) {
       const owned = fleet.owned.includes(id);
       const requirement = fleet.requirement(id, owned);
