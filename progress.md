@@ -34,4 +34,4 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 
 - Branch codex/xmas-ava-20261214 is stacked on PR 8 at 42388f1. The fisherman unlocks the rowboat for 50 coins. Lily patches regrow per bloom after one real-time minute. Button rides in a local seat and leaves at the chosen landing.
 - Clan renames preserve all quest IDs and migrate parcel names at load. Sandstorm has a nursery where Leafkit settles after rescue. Invite her through Sandstorm to take her boating.
-- Next: full integrated playthrough and stacked PR.
+- Integrated Chromium playthrough passed through the boat, rescue, reunion, town quests, flights, finale and reload with no console errors. Stacked on PR 8 for review.
