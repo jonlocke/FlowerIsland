@@ -1,6 +1,6 @@
 # Christmas quality pass (WORK-143, 8 points)
 
-Current: rebuild the town. Next: volcanic apron, Christmas props and aircraft, then integrated playthrough.
+Done: reference standard and rebuilt town. Current: volcanic apron. Next: Christmas props, aircraft, and integrated playthrough.
 
 ## Flower Island visual standard
 

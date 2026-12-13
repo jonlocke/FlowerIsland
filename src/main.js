@@ -141,7 +141,7 @@ scene.add(worlds.blender, worlds.code, worlds.flight);
 const islandExpansion = createIslandExpansion();
 scene.add(islandExpansion.group);
 const flowerTown = createFlowerTown();
-worlds.blender.add(flowerTown, createTownSigns());
+worlds.blender.add(flowerTown.group, createTownSigns());
 let activeWorld = 'blender';
 
 // Flight world (List 3): loaded on-demand, contains three island regions
@@ -3300,7 +3300,10 @@ renderer.setAnimationLoop(() => {
   canopyTime.value += dt;
   runwayJobs.update(dt);
   const islandTime = dayNight.getTime();
-  if (activeWorld === 'blender') christmasStory.update(player, canopyTime.value, islandTime.hours);
+  if (activeWorld === 'blender') {
+    christmasStory.update(player, canopyTime.value, islandTime.hours);
+    flowerTown.setNight(dayNight.getNight(), player);
+  }
   if (activeWorld === 'flight') builderShop.update(canopyTime.value, dayNight.getNight(), runwayJobs.isExtended('volcanic'));
   islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
   flowers.setNight(dayNight.getNight(), dt);
