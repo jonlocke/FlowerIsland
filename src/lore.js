@@ -7,6 +7,7 @@
 import { SAVE_KEYS } from './saveGame.js';
 
 export const LORE_ENTRIES = [
+  { id: 'midnight-mail', title: 'The midnight post', text: 'Ava helped Snowpaw, Storm and Thistle get every letter to its stop before dawn.' },
   { id: 'parcel', title: 'Grandma and the secret garden', text: 'Grandma and the clan cats hid a Christmas message in Secret Meadow, planted one bloom at a time.' },
   {
     id: 'story',

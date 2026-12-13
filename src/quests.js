@@ -14,6 +14,9 @@ const ORIGINAL_QUESTS = QUESTS.slice();
 QUESTS.push({ id: 'parcel', name: "Grandma's Secret Parcel", giver: 'Grandma',
   objective: "Gather the cats' map pieces and visit Secret Meadow.", target: 5, counter: 'map pieces' });
 
+QUESTS.push({ id: 'midnight-mail', name: 'Midnight Mail Run', giver: 'Snowpaw',
+  objective: 'Deliver the cats’ letters to the meadow, wood and town at night.', target: 3, counter: 'letters' });
+
 const KEY = SAVE_KEYS.quests;
 const LEGACY_KEY = SAVE_KEYS.legacyQuests;
 const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));
@@ -57,6 +60,7 @@ export function createQuestLog(storage, onChange = () => {}) {
     discover: id => update(id, 'active'),
     complete: id => update(id, 'complete'),
     status: id => known.get(id),
+    clearSteps(id) { if (steps.delete(id)) save(); },
     count: id => steps.get(id)?.size ?? 0,
     hasStep: (id, step) => steps.get(id)?.has(step) ?? false,
     step(id, step) {

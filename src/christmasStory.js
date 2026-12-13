@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createMailRun } from './catMissions.js';
 import { POST_COUNTER } from './flowerTown.js';
 import { expansionHeight } from './islandExpansion.js';
 
@@ -64,6 +65,8 @@ export function createChristmasStory({ quests, reward }) {
   const garden = plantMessage();
   group.add(grandma.group, garden);
 
+  const missions = [createMailRun({ group, quests, reward })];
+
   function options(name) {
     const list = [];
     if (name === 'Grandma' && !quests.status('parcel')) {
@@ -86,10 +89,11 @@ export function createChristmasStory({ quests, reward }) {
           : 'I kept this map piece safe for you. Here you go!';
       } });
     }
-    return list;
+    return [...list, ...missions.flatMap(mission => mission.options?.(name) ?? [])];
   }
 
-  function update(player, time) {
+  function update(player, time, hours) {
+    for (const mission of missions) mission.update?.(player, time, hours);
     grandma.update(time);
     garden.visible = quests.count('parcel') === 5;
     if (garden.visible && quests.status('parcel') === 'active'
@@ -99,5 +103,13 @@ export function createChristmasStory({ quests, reward }) {
     }
   }
 
-  return { group, grandma, options, update };
+  function interact(player) {
+    for (const mission of missions) {
+      const reply = mission.interact?.(player);
+      if (reply) return reply;
+    }
+    return null;
+  }
+
+  return { group, grandma, options, update, interact };
 }

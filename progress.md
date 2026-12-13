@@ -1,6 +1,6 @@
 # Ava's Christmas (WORK-137, 13 points)
 
-Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. Town and shops are in place. The road and signs are in place. Stage 2 flowers are complete. Grandma and the parcel quest are complete. Stage 4 cat quests are next.
+Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. Town and shops are in place. The road and signs are in place. Stage 2 flowers are complete. Grandma and the parcel quest are complete. Midnight Mail Run is in place. The flower thief is next.
 - Vader waits and boards at volcanic and coastal airports only. Build and
   browser boarding/unboarding checks passed at all three airports.
 - Full landing, gift, wrong-airport finale and reload checks are pending.
@@ -19,3 +19,5 @@ Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. 
 - Daisies and golden roses count as yellow in the original economy. Meadow species remain distinguishable for the show.
 
 - Leave the original ending tied to the seven original quests. The Christmas quests save steps alongside prior status flags.
+
+- The mail route uses named dropboxes for the cats so the original cats stay available at home.
