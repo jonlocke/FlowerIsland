@@ -3345,7 +3345,7 @@ renderer.setAnimationLoop(() => {
   const islandTime = dayNight.getTime();
   if (activeWorld === 'blender') {
     christmasStory.update(player, canopyTime.value, islandTime.hours);
-    flowerTown.setNight(dayNight.getNight(), player);
+    flowerTown.setNight(dayNight.getNight(), player, islandTime);
   }
   if (activeWorld === 'flight') builderShop.update(canopyTime.value, dayNight.getNight(), runwayJobs.isExtended('volcanic'));
   islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
