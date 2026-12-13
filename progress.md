@@ -2,6 +2,151 @@
 
 Working log so sessions don't redo work. Keep this detailed and up to date.
 
+## Session 2026-12-13 (Tess run 2, Khan WORK-130): Flower Island playtest fixes
+
+Branch tess/list5-20261211 (published 6 earlier commits at 98cf446 first).
+Working tree was clean (only untracked .qwen/ logs/). Five fixes, one commit
+each + Khan comment after each push:
+- Fix 1: night-sky seam — src/islandHorizon.js nightDetail() uses
+  atan(direction.z, direction.x) as azimuth; noise (azimuth*2.6) and stars
+  (azimuth*190.0 + fwidth) tear at +/-pi. Replace with seamless 3D-direction
+  sampling. Verify: night screenshots every 45 deg, no vertical seam.
+- Fix 2: icy world trees — replace triangular snowy firs (buildFir in
+  src/islandTrees.js) with fuller low-poly conifers (trunk, jittered tiers,
+  snow caps, variants); optionally add ice boulders (cones already removed by
+  Codex in 98cf446; check dressTerrain stones first). Instancing/merging.
+- Fix 3: src/main.js `rodRig.world.visible = true` on returning to Flower
+  Island ignores fishing state — set to fishing.phase !== 'idle'.
+- Fix 4: tree coverage on flight-world islands (icy/Iceland/UK) must be
+  20-35% of land area; measure before/after, keep airports/paths/spawn clear.
+- Fix 5: Leah's PA-24 GLB (C:\Users\jonlo\Apps\ai-game-lab\refs\
+  pa24-11p-v2.glb) replaces box placeholder in src/aircraft.js; copy to
+  public/models/pa24-11p.glb; rotate pi about Y; spin propeller; refit
+  PILOT_SEAT (finaleBoarding.js) + seatFisherman (main.js/fisherman.js);
+  keep spotlight + passengers group; fallback placeholder on load failure.
+Rules: npm.cmd run build before each commit; push each commit; never commit
+.qwen/ logs/; screenshots under .qwen/tmp/; bounded Playwright waits; no
+console errors; PR at end (body fallback tess-pr-body-20261213-fixes.md).
+Khan: post via runs\tess-khan-post.ps1 -Card WORK-130 -Body "[Tess] ..."
+after each push; final summary at end.
+
+Status: branch pushed.
+- Fix 1 DONE + verified: nightDetail() now samples seamless 3D direction
+  (noise3/cloudDensity3 for nebula, 3D direction*230 star grid); zero
+  atan/azimuth left. Build clean. Playwright night shots at 0/90/180/270
+  deg (180 = former +/-pi seam at -X) all seam-free, nebula+stars continuous,
+  0 console errors (only pre-existing Clock/ReadPixels warnings). Committed
+  + pushed + Khan comment posted.
+- Next: Fix 2 (icy world trees).
+
+## Session 2026-12-13 (night): flight-world fox boats + model refinement
+
+Goal: fox speed boats visit the flight world's 3 islands (island-to-island),
+and both boat + fox models get less blocky / more speed-boat-like.
+
+- `src/flightWorld.js`: each FLIGHT_ISLANDS entry gets `island.pier =
+  {x, z}` — open water ~5 units past each pier tip (computed from
+  `shoreBanks(profile.pierX).south - 1.65 + 9`, same landing as the pier).
+- `src/foxBoats.js` REWRITTEN:
+  - Boat geometry: extruded hull (ExtrudeGeometry, pointed bow, rounded
+    bilge, bevel) in 2 layers — red lower hull + white cabin hull + rub
+    rail stripe; raked windscreen; outboard motor (cylinder + lower unit +
+    prop shaft); wake foam plane that fades in with speed.
+  - Fox: cone ears/snout, cheek ruffs, belly, chest ruff, orange life
+    vest, 3-segment curled tail with white tip; head/tail animation refs.
+  - `createFoxBoats(count)` — unchanged Flower Island behaviour (cruise →
+    rush-to-pier → circle), now with shared animateBoat() (bob, bank into
+    turns, foam, fox lean/tail/head).
+  - NEW `createFlightFoxBoats(count)` — water y=0, states dock → circle →
+    passage: docks at `island.pier`, circles a ~250-radius ring around its
+    island, then a 14 u/s passage to a random other island's pier. Land
+    avoidance: 3-ray fan × 3 distances probed with flightSurfaceAt();
+    fallback per-step ground check; soft FLOW_BOUNDARY=620 leash.
+- `src/main.js`: imports `createFlightFoxBoats` + `flightSurfaceAt`;
+  creates `flightFoxBoats` (hidden by default); setWorld() gate
+  `flightFoxBoats.group.visible = name === 'flight'`; render loop updates
+  it when visible; new `__game.flightFoxBoats()` debug hook (state, island
+  index, onWater via flightSurfaceAt).
+- Model refinement round (same file, after first verification): fatter
+  curled tail (0.20/0.22/0.17 segments, tighter curl chain), taller raked
+  windscreen (0.3 high, -0.55 rad, y 0.74), vest recoloured 0xe67e22 ->
+  0xffa726 (safety orange reads against all three coats). Committed 77b3d8e.
+- Bow spray round (committed 97266eb): two foam-plane fins at the bow in
+  `buildBoat()` (spray group + shared sprayMat), animated in animateBoat() —
+  opacity 0 below 4.5 u/s, ramps to 0.55 at rush/passage speed, scale grows
+  with speed. Build clean; visual check inconclusive (rush is short-lived;
+  the ride-along trick — teleport onto the boat every 30 ms while state is
+  'rush' — works for getting the camera on a moving boat, but the rush ended
+  before the screenshot). Code path is trivial and console is clean.
+- `npm run build` clean; browser-verified via Playwright (?debug=1,
+  travelGateway('flight'), __game hooks): boats dock/circle/pass without
+  aground, tail + windscreen + vest confirmed in zoomed screenshots.
+- Note: working tree also carries uncommitted Codex changes (intro/,
+  src/intro/, index.html, style.css, check-windows.mjs) — user said
+  commit main.js too; commit only the files this task touched
+  (foxBoats.js, flightWorld.js, main.js) unless told otherwise.
+
+## List 5 items 28-34 + island defence (Codex batch, closeout 2026-12-12)
+
+Codex implemented items 28-34 plus the island defence mini-game (later
+formalised as item 35 "Stand Together") in the working tree; this session
+verified, documented and committed them (ece2949) and opened PR #5 for
+List 5. All items are DONE in Features-and-fixes.md.
+
+- 28 Death Star encounter cutscene (`src/main.js`): wrong-airport delivery
+  with Vader aboard queues a 15 s confrontation outside the terminal after
+  passengers disembark; overhead bubbles, Vader voiced via system speech when
+  available; input suspended; flight resumes with Ava and Dad seated.
+  `setDeathStarEncounterActive()` gates the encounter; debug hook exposed.
+- 29 Death Star combat (`src/deathStar.js`, new, 94 lines): voxel sphere +
+  seam + dish + glowing core + burst mesh; 5 hits, 80-unit range, aim dot
+  > 0.94; click/G fires (double pew, combat score); sea hit / timeout / Esc →
+  R retries at the same airport without re-paying the delivery.
+- 30 Forest outro (`playForestOutro()` in `src/main.js`): 19 s scored
+  cutscene, Ava + Dad human with Baxter on the Delamere trail; victory saved
+  on the last shot hit, so skipping still preserves completion.
+- 31 Soundtracks (`src/intro/soundtrack.js`, new): intro + outro share a
+  theme; audio stops on skip / completion / disposal.
+- 32 Purple flower (`src/flowers.js`): sells 8 (double), glows at night,
+  regrows at dawn, counts toward backpack and earnings.
+- 33 Headlamp (`src/main.js`): 80 cr at the stall, H toggles after dark,
+  SpotLight 0xfff2d0 / 33 / 16; ownership in `voxel-headlamp-owned`.
+- 34 Barrel rolls (`src/main.js`): X while airborne in the encounter, one
+  full roll per press.
+- Island defence (`src/islandDefense.js`, new, 281 lines — later formalised
+  as item 35 "Stand Together"): talk to Bramble; 3 waves vs Briar clan cats (West
+  Meadow / North Trail / Market Path); ally cats Bramble / Storm / Ember;
+  swipe / F pounce, E banner rally; 180 cr reward. HUD element
+  `#island-defense-hud` in index.html.
+- World: sea extended 10 blocks past the island (`SEA_MARGIN` in both
+  generators; world.glb regenerated, 468 KB → 1.04 MB).
+- Verification: `npm run build` clean; browser smoke test at
+  localhost:5173/?debug=1 — title card → Enter → intro → Skip → splash →
+  game, 0 console errors; HUD and "talk to Bramble" prompt visible;
+  `setDeathStarEncounterActive` / `islandDefense` hooks respond.
+- Gotcha: the intro skip only works after the title card starts
+  `playOpening()` — `introActive` is true from module load but the Skip
+  listener attaches inside `playOpening()`.
+
+## Item 27 — Vader North Pole bonus (branch tess/list5-20261211, 2026-12-12)
+
+DONE and browser-verified. Committed as c8a688f from a HEAD-based blob built
+with only the 5 item-27 edits (`git hash-object` + `git update-index
+--cacheinfo`), because the working tree also holds another session's items
+28-33 (headlamp, Death Star, forest outro, opening card, purple flowers,
+audio). Working tree untouched by the commit.
+
+- `src/main.js`: VADER_DELIVERED_KEY='voxel-vader-delivered', VADER_BONUS=500,
+  vaderDelivered state + saveVaderDelivered(); finishLanding() awards the bonus
+  once when dest is icy and passengersAboard===4 and !vaderDelivered; boarding
+  and 3-delivery messages say he wants the North Pole; landing message reports
+  the bonus; debug hooks vaderDelivered / setVaderDelivered.
+- Verified in browser: volcanic→coastal 4 aboard = +400 no bonus; coastal→icy
+  = +900 and flag set; icy→volcanic and second volcanic→icy = +400 only;
+  flag persists across reload; 0 console errors; `npm run build` clean.
+- Features-and-fixes.md item 27 moved to Done with a DONE annotation noting
+  the wrong-airport/Death Star part stays for items 28-29.
+
 ## Current goal (session 2026-12-11, List 4)
 
 Branch `main`. List 3 DONE (5 phases, commits up to dad06bb; PR pending at end
@@ -476,4 +621,95 @@ Build clean (263ms). All List 3 items complete.
   y=0.06, eyes y=0.14) — so the wide brown band across the face read as a
   moustache. Moved to y=0.21 (hairline, just below hair-top at y=0.22).
   Verified: face screenshot shows no brown strip at mouth level; build clean.
-- NEXT: PR at end of List 4 per QWEN.md.
+- PR #4 for List 4 created and merged (tess/list4-20261211).
+
+## List 5 (WORK-129) — started 2026-12-11
+
+- Item 25 plan: (a) swap A/D ground turn keys; (b) address PR review items:
+  clear flightMode.destination in cancelFlight (P2, main.js ~423), suppress
+  E ground interaction while flightMode.active (P2, main.js ~456 — E is the
+  throttle-up key and opens the co-pilot dialogue); (c) integrate intro:
+  copy ZIP src/intro/* into src/intro/, play at launch with #overlay hidden,
+  Skip Intro button keyboard-accessible, reduceFlash from
+  prefers-reduced-motion, one shared handoff (natural end / skip / load
+  failure) that disposes the intro renderer, unhides #overlay; session flag
+  so it never replays. ZIP extracted to .qwen/tmp/intro-zip.
+- Assumption: ZIP's src/cat.js + src/fisherman.js are reference-only; use the
+  game's own versions (createIntro.js imports '../cat.js'/'../fisherman.js').
+- Item 25(a) DONE (scope per item 26 note: A/D reversed in FLIGHT ONLY):
+  ground turn reverted to original (KeyA - KeyD); flight roll swapped:
+  KeyA -> roll=+1 (left), KeyD -> roll=-1 (right). Browser-verified: D ->
+  roll -1, yaw decreases (right turn); A -> roll +1. Branch tess/list5-20261211.
+- Item 25(b) DONE: cancelFlight() clears flightMode.destination; keydown E
+  skips tryInteract() when flightMode.active. Verified: select icy -> cancel
+  -> dest null -> re-board/takeoff -> select coastal OK; E in flight leaves
+  #dialogue hidden. Build clean, 0 console errors. CHANGELOG updated.
+- NEXT: item 25(c) intro integration (ZIP in .qwen/tmp/intro-zip), then items
+  26-30 (Vader story arc), each verified + committed; PR at end of list.
+- Session 2026-12-12: resuming item 25(c). Uncommitted work found:
+  src/intro/{createIntro,mountIntro,timeline}.js copied from ZIP; +66 lines in
+  index.html / src/main.js / src/style.css. Verify what's done, finish the
+  handoff (end / skip / load failure → splash, no replay per session), gate
+  input during intro, then browser-verify + build + commit.
+- Item 25(c) code complete (this session): prior wiring verified (intro files
+  byte-identical to ZIP; cat.js/fisherman.js userData.parts match createIntro
+  usage; required dialogue lines in timeline.js). Added: #overlay starts
+  class="hidden" (no splash flash before module runs; introHandoff removes
+  it); cameraCinematic() now includes introActive (mousemove/wheel no longer
+  mutate orbit cam during intro); module-level introPlayer + __game hooks
+  `intro` getter {active,done}, introSeek(t), introSkipClick(). Handoff paths:
+  natural end (tick ≥160s) / skip (button or skipRequested pre-mount) /
+  load failure (mountIntro catch) all → finish() → dispose + introHandoff →
+  splash; introDone flag = no replay per session.
+- Item 25(c) browser-verified (2026-12-12): fresh launch mounts intro
+  (canvas + captions + focused Skip Intro, overlay hidden, intro.active).
+  Input gating: synthetic mousemove(400,200)+KeyW during intro left player
+  x/z and camOrbitYaw byte-identical — guards work. (Earlier "gating failed"
+  reading was a test artifact: the intro had already ended naturally before
+  that test ran; the movement was the stuck synthetic KeyW walking behind the
+  splash + normal cinematic idle-orbit drift.) Enter on the focused Skip
+  button skips → done, overlay visible, #intro-host 0 children/0 canvases.
+  Splash click → pointer lock, overlay hidden, game runs, no replay
+  (done stays true). Natural end via introSeek(158) → tick ≥160 → splash +
+  disposal. Load failure: world.glb renamed → console "Intro unavailable" at
+  main.js:2285 catch → splash + disposal; asset restored (468,684 bytes).
+  prefers-reduced-motion wired (matchMedia → reduceFlash caps flash opacity
+  at 0.38 in mountIntro) but not emulated headless — code review only.
+  Build clean (803ms). DONE + committed 0ace746, branch pushed. Item 25
+  ticked to Done in Features-and-fixes.md, CHANGELOG + progress updated.
+- Item 26 code complete (this session): Vader unlock at 3 deliveries.
+  src/aircraft.js: 4th fuselage seat (Vader figure z −1.3, window loop i<4)
+  + `waitingVader` bench-end figure (named 'waiting-vader', visible=false)
+  returned from createAirport. src/passengerWalk.js: walker i=3 is Vader
+  (black suit/helmet/faceplate/cape); `activeCount` gates walkers —
+  start(airport, cb, count) sets it; launch/update iterate
+  walkers.slice(0, activeCount); default 3. src/main.js: DELIVERIES_KEY
+  'voxel-deliveries' in localStorage (lore.js pattern) + deliveries/
+  vaderUnlocked/saveDeliveries/refreshVaderWaiting; boardAircraft passes
+  count + sets flightMode.passengersAboard; takeoff uses
+  flightMode.passengersAboard; finishLanding increments deliveries, saves,
+  refreshes bench, pays passengersAboard × PASSENGER_PAY, unlock message at
+  3; cancelFlight untouched (never counts). Debug hooks: deliveries getter,
+  vaderUnlocked, setDeliveries(n), airports.waitingVader. Bench-Vader hidden
+  in boardAircraft and re-shown in unboardAircraft/cancelFlight (same
+  treatment as the item 22 crowd). Browser-verified 2026-12-12: deliveries=0
+  → walker 3 hidden, 3 aboard, no bench figure anywhere; takeoff+cancel keeps
+  deliveries 0; setDeliveries(2) → fly → land → deliveries 3, unlocked, bench
+  figures on; post-unlock flight: 4 aboard, 4 walkers incl. Vader, bench-Vader
+  hidden at the boarding airport, coins +400, all 4 walkers disembark at the
+  destination. 0 console errors, build clean. Committed.
+  NEXT: items 27-30 (Vader story arc); PR at end of list.
+  Test note: landing is NOT automatic — entering the gate only shows the
+  "Press L" hint; headless tests must call __game.landAircraft() after
+  setAircraftPos(dest+5, runwayY+3, dest+5) (gate = dist<20 from
+  state.destination, y<40). Also: the game boots in the village world —
+  __game.travelGateway('flight') first, airports is empty otherwise.
+- WORK-129 items 28-30 and 34: the first wrong-airport delivery with Vader
+  aboard leads to a scripted reveal and boarding shot using the flight-world
+  camera, followed by a playable encounter. The five-hit target is an arcade
+  mechanic with an aim cone and a 90-second retry window. We used the existing
+  plane, crew, passenger walkers and scored forest outro. The normal landing
+  pays first. Retrying never runs the landing or payout again. Completion is
+  stored in localStorage when the target is destroyed. After the outro, the
+  player can continue exploring Flower Island. The scripted arrival leaves
+  no enemy or flight-scene state in the village.

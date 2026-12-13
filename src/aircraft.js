@@ -6,7 +6,8 @@
 // +X is right. The group's origin is at the centre of the fuselage.
 
 import * as THREE from 'three';
-import { FLIGHT_ISLANDS, ISLAND_RADIUS } from './flightWorld.js';
+import { createTerminalShell } from './airportArchitecture.js';
+import { FLIGHT_BOUNDARY, FLIGHT_ISLANDS, flightSurfaceAt } from './flightWorld.js';
 
 const RED = 0xcc2222;
 const WHITE = 0xf0f0f0;
@@ -113,12 +114,22 @@ function buildAircraft() {
     part(pax, 0xf5d0b0, 0.15, 0.15, 0.15, 0, 0.2, 0); // head
     passengers.add(pax);
   }
+  // List 5 item 26: fourth seat - Darth Vader, revealed only when
+  // boardPassengers(4) is called (i.e. once he is unlocked).
+  const vader = new THREE.Group();
+  vader.name = 'passenger-vader';
+  vader.position.set(0, 0.15, 0.2 - 3 * 0.5);
+  part(vader, 0x111111, 0.2, 0.25, 0.15, 0, 0, 0); // suit
+  part(vader, 0x0a0a0a, 0.17, 0.17, 0.17, 0, 0.21, 0); // helmet
+  part(vader, 0x666666, 0.1, 0.1, 0.04, 0, 0.19, 0.1); // faceplate
+  part(vader, 0x1a1a1a, 0.22, 0.28, 0.03, 0, -0.02, -0.09); // cape
+  passengers.add(vader);
   passengers.visible = false; // hidden until passengers board
   group.add(passengers);
 
   // Windows: small glass rectangles along the fuselage
   const windows = new THREE.Group();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     part(windows, GLASS, 0.02, 0.15, 0.2, 0.41, 0.1, 0.2 - i * 0.5, { transparent: true, opacity: 0.5 });
     part(windows, GLASS, 0.02, 0.15, 0.2, -0.41, 0.1, 0.2 - i * 0.5, { transparent: true, opacity: 0.5 });
   }
@@ -169,16 +180,6 @@ const LANDING_RANGE = 70;
 const LENS_OFF = 0x3a3630;
 const LENS_ON = new THREE.Color(0xfff3c0);
 
-// World boundary (List 4 item 18): the ocean plane is 400×400, so the world
-// extends to ±200. When the aircraft flies beyond this radius from the origin,
-// it reorients toward the destination.
-const WORLD_BOUNDARY = 180;
-
-/** True when the point is over an island's landmass, not open water. */
-function overLand(p) {
-  return FLIGHT_ISLANDS.some((i) => Math.hypot(p.x - i.x, p.z - i.z) <= ISLAND_RADIUS);
-}
-
 /**
  * Create the aircraft with flight controls. Returns { group, state, ... }.
  * state: { airborne, throttle, pitch, roll, yaw, speed, position, destination }
@@ -192,6 +193,7 @@ export function createAircraft() {
     throttle: 0.5, // 0..1
     pitch: 0, // rad, positive = nose up
     roll: 0, // rad, positive = right bank
+    barrelRollTime: 0,
     yaw: 0, // rad, heading
     speed: MIN_SPEED,
     position: new THREE.Vector3(),
@@ -201,6 +203,7 @@ export function createAircraft() {
     landed: false,
     autoland: null, // { runwayY } while the auto-landing glide runs
     waterHitCooldown: 0, // List 4 item 15: seconds until the next ocean bounce
+    terrainHitCooldown: 0,
   };
 
   // Blue route line (created on demand). It lives in world space (added to
@@ -213,29 +216,18 @@ export function createAircraft() {
   routeLine.name = 'route-line';
   routeLine.raycast = () => {}; // never block ground or camera raycasts
 
-  const ROUTE_PTS = 32;
-  const routePts = [];
-  for (let i = 0; i <= ROUTE_PTS; i++) routePts.push(new THREE.Vector3());
+  let waypoints = [];
+  let routeStep = 0;
 
-  /** Re-shape the arc from the aircraft to the destination. Called on
-   *  route set and every frame while flying, so the line always leads the
-   *  plane onward. Arc height grows with the leg length. */
   function updateRouteGeometry() {
-    const s = group.position;
-    const d = state.destination;
-    const dx = d.x - s.x, dz = d.z - s.z;
-    const dist = Math.hypot(dx, dz) || 0.001;
-    const arcH = Math.min(12, Math.max(5, dist * 0.15));
-    const endY = 6; // approach height above the runway plateau (y = 3)
-    for (let i = 0; i <= ROUTE_PTS; i++) {
-      const t = i / ROUTE_PTS;
-      routePts[i].set(
-        s.x + dx * t,
-        s.y + (endY - s.y) * t + arcH * Math.sin(Math.PI * t),
-        s.z + dz * t,
-      );
+    while (routeStep < waypoints.length - 1 && group.position.distanceTo(waypoints[routeStep]) < 17) {
+      routeStep++;
     }
-    routeGeo.setFromPoints(routePts);
+    const points = [group.position, ...waypoints.slice(routeStep)];
+    // Keep the buffer size constant when crossing a waypoint.
+    while (points.length < 6) points.push(points.at(-1));
+    routeGeo.setFromPoints(points);
+    routeGeo.computeBoundingSphere();
   }
 
   return {
@@ -271,6 +263,20 @@ export function createAircraft() {
     /** Set the route to a destination airport (blue arc, world space). */
     setRoute(destX, destZ, destName) {
       state.destination = { x: destX, z: destZ, name: destName };
+      const start = group.position;
+      const origin = FLIGHT_ISLANDS.find(i => Math.abs(start.x - i.x) < 40 && Math.abs(start.z - i.z) < 9);
+      const direction = Math.sign(Math.sin(state.yaw)) || 1;
+      const side = Math.sign(start.x - destX) || 1;
+      routeStep = 0;
+      waypoints = [];
+      if (origin && origin.name !== destName && start.y < 37) {
+        waypoints.push(new THREE.Vector3(origin.x + direction * 65, 49, origin.z));
+      }
+      if (Math.hypot(start.x - destX, start.z - destZ) > 75) {
+        waypoints.push(new THREE.Vector3(destX + side * 112, 67, destZ),
+          new THREE.Vector3(destX + side * 57, 30, destZ));
+      }
+      waypoints.push(new THREE.Vector3(destX, 6, destZ));
       updateRouteGeometry();
       routeLine.visible = true;
       state.routeLine = routeLine;
@@ -299,7 +305,15 @@ export function createAircraft() {
      *  the runway centre and descend until touchdown. Finalised by main.js
      *  once state.landed flips in update(). */
     beginAutoland(runwayY) {
-      state.autoland = { runwayY };
+      const direction = Math.sign((state.destination?.x ?? 0) - group.position.x) || 1;
+      state.autoland = { runwayY, yaw: direction * Math.PI / 2 };
+      state.barrelRollTime = 0;
+    },
+
+    barrelRoll() {
+      if (!state.airborne || state.autoland || state.barrelRollTime > 0) return false;
+      state.barrelRollTime = 0.9;
+      return true;
     },
 
     /**
@@ -322,15 +336,17 @@ export function createAircraft() {
         const dx = dest ? group.position.x - dest.x : 0;
         const dz = dest ? group.position.z - dest.z : 0;
         const dxz = Math.hypot(dx, dz);
-        if (dxz > 0.5) {
+        if (dxz > 0.25) {
           const step = Math.min(dxz, 10 * dt);
           group.position.x -= (dx / dxz) * step;
           group.position.z -= (dz / dxz) * step;
         }
         const rate = Math.max(6, (group.position.y - targetY) * 1.2);
         group.position.y = Math.max(targetY, group.position.y - rate * dt);
+        const turn = state.autoland.yaw - state.yaw;
+        state.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * level;
         group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
-        if (dxz < 1.5 && group.position.y <= targetY + 0.05) {
+        if (dxz < 0.55 && group.position.y <= targetY + 0.05) {
           state.autoland = null;
           state.airborne = false;
           state.landed = true;
@@ -381,13 +397,17 @@ export function createAircraft() {
       // positive X and raise the right wing for positive Z - the opposite of
       // the physics signs above (positive pitch = nose up, positive roll =
       // right bank), so negate both here (List 4 item 9).
-      group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+      state.barrelRollTime = Math.max(0, state.barrelRollTime - dt);
+      const spin = state.barrelRollTime > 0
+        ? THREE.MathUtils.smoothstep(1 - state.barrelRollTime / 0.9, 0, 1) * Math.PI * 2
+        : 0;
+      group.rotation.set(-state.pitch, state.yaw, -state.roll - spin, 'YXZ');
 
       // List 4 item 18: the world has a boundary. When the aircraft flies
       // beyond WORLD_BOUNDARY from the origin, turn it back toward the
       // destination (or toward the origin if no destination is set).
       const distFromOrigin = Math.hypot(group.position.x, group.position.z);
-      if (distFromOrigin > WORLD_BOUNDARY) {
+      if (distFromOrigin > FLIGHT_BOUNDARY) {
         const target = state.destination || { x: 0, z: 0 };
         const dx = target.x - group.position.x;
         const dz = target.z - group.position.z;
@@ -403,12 +423,23 @@ export function createAircraft() {
       // List 4 item 15: the ocean is not a fly-through. Dipping into the
       // sea plane bounces the plane back airborne: nose up, bank damped.
       if (state.waterHitCooldown > 0) state.waterHitCooldown -= dt;
-      if (state.waterHitCooldown <= 0
-        && group.position.y < OCEAN_BOUNCE_Y && !overLand(group.position)) {
-        group.position.y = OCEAN_BOUNCE_Y;
-        state.pitch = 0.35; // nose up: climb away from the water
-        state.roll *= 0.3; // damp the bank so the climb is clean
-        state.waterHitCooldown = WATER_HIT_COOLDOWN;
+      if (state.terrainHitCooldown > 0) state.terrainHitCooldown -= dt;
+      const { x, z } = group.position;
+      const wingX = Math.cos(state.yaw) * 2.35;
+      const wingZ = -Math.sin(state.yaw) * 2.35;
+      let surface = flightSurfaceAt(x, z);
+      for (const side of [-1, 1]) {
+        const wing = flightSurfaceAt(x + side * wingX, z + side * wingZ);
+        if (wing.height > surface.height) surface = wing;
+      }
+      if (group.position.y < surface.height + OCEAN_BOUNCE_Y) {
+        group.position.y = surface.height + OCEAN_BOUNCE_Y;
+        if (surface.water ? state.waterHitCooldown <= 0 : state.terrainHitCooldown <= 0) {
+          state.pitch = 0.35;
+          state.roll *= 0.3;
+          if (surface.water) state.waterHitCooldown = WATER_HIT_COOLDOWN;
+          else state.terrainHitCooldown = 1.5;
+        }
       }
 
       // Check approach range. The altitude cap only filters fly-overs far
@@ -417,8 +448,7 @@ export function createAircraft() {
       if (state.destination) {
         const dx = group.position.x - state.destination.x;
         const dz = group.position.z - state.destination.z;
-        const dist = Math.sqrt(dx * dx + dz * dz);
-        if (dist < 20 && group.position.y < 40) return true; // in approach
+        if (Math.abs(dx) < 20 && Math.abs(dz) < 7 && group.position.y < 40) return true;
       }
       return false;
     },
@@ -430,6 +460,8 @@ export function createAircraft() {
       state.throttle = 0.5;
       state.pitch = 0;
       state.roll = 0;
+      state.barrelRollTime = 0;
+      state.terrainHitCooldown = 0;
       state.yaw = yaw; // reset() applies group.rotation; keep the heading in sync
       state.speed = MIN_SPEED;
       state.destination = null;
@@ -446,9 +478,11 @@ export function createAircraft() {
 
 /**
  * Create an airport at an island. Returns
- * { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting }.
+ * { group, terminal, runwayEnd, ticketDesk, assistant, waiting }.
  * `waiting` is the group of three seated passengers on the bench (List 4
  * item 22); toggle its visibility when boarding starts / is cancelled.
+ * `waitingVader` is Darth Vader standing at the bench end (List 5 item 26),
+ * hidden until the third successful delivery unlocks him.
  *
  * The terminal is a hollow, walkable building (List 4 item 4): walls with a
  * doorway on the west face (main.js rotates the group -90 deg so the doorway
@@ -461,39 +495,8 @@ export function createAirport(name) {
   const group = new THREE.Group();
   group.name = `airport-${name}`;
 
-  const WALL = 0x8b7355;
-  const TRIM = 0x6b5a3a;
-
-  // Terminal building: hollow box, 7 x 6 footprint, walls y 0.2..2.6
-  const terminal = new THREE.Group();
-  const floor = part(terminal, 0xd9cbb2, 7, 0.2, 6, 0, 0.1, 0);
-  floor.name = 'flight_terminal_floor'; // groundIn() counts flight_* as ground
-  // West wall with a 1.2 wide x 1.9 tall doorway (z -0.6..0.6, y 0.2..2.1)
-  part(terminal, WALL, 0.2, 2.4, 2.4, -3.4, 1.4, -1.8);
-  part(terminal, WALL, 0.2, 2.4, 2.4, -3.4, 1.4, 1.8);
-  part(terminal, WALL, 0.2, 0.5, 1.2, -3.4, 2.35, 0); // lintel over the door
-  part(terminal, TRIM, 0.26, 1.9, 0.12, -3.4, 1.15, -0.66); // door posts
-  part(terminal, TRIM, 0.26, 1.9, 0.12, -3.4, 1.15, 0.66);
-  // East wall, solid (the assistant stands against it)
-  part(terminal, WALL, 0.2, 2.4, 6, 3.4, 1.4, 0);
-  // North and south walls with a glass window band
-  for (const zc of [-2.9, 2.9]) {
-    part(terminal, WALL, 2, 2.4, 0.2, -2.5, 1.4, zc);
-    part(terminal, WALL, 2, 2.4, 0.2, 2.5, 1.4, zc);
-    part(terminal, WALL, 3, 0.9, 0.2, 0, 0.65, zc); // sill
-    part(terminal, WALL, 3, 0.5, 0.2, 0, 2.35, zc); // header
-    part(terminal, GLASS, 3, 1, 0.08, 0, 1.6, zc, { transparent: true, opacity: 0.5 });
-  }
-  part(terminal, TRIM, 7.8, 0.25, 6.8, 0, 2.72, 0); // roof with overhang
+  const terminal = createTerminalShell(name);
   group.add(terminal);
-
-  // Control tower, clear of the terminal footprint
-  const tower = new THREE.Group();
-  tower.position.set(4.6, 0, -4.4);
-  part(tower, 0x999999, 0.8, 3, 0.8, 0, 1.5, 0); // shaft
-  part(tower, 0x666666, 1.2, 0.8, 1.2, 0, 3.4, 0); // cab
-  part(tower, GLASS, 1.0, 0.5, 1.0, 0, 3.6, 0, { transparent: true, opacity: 0.5 }); // glass
-  group.add(tower);
 
   // Windsock, beside the runway
   const windsock = new THREE.Group();
@@ -556,8 +559,27 @@ export function createAirport(name) {
   }
   group.add(waiting);
 
+  // List 5 item 26: Darth Vader stands at the end of the bench once unlocked
+  // (three successful deliveries). main.js toggles `waitingVader`; it stays
+  // hidden until then so he is absent before the third completed flight.
+  const waitingVader = new THREE.Group();
+  waitingVader.name = 'waiting-vader';
+  waitingVader.visible = false;
+  {
+    const x = 1.9;
+    part(waitingVader, 0x111111, 0.3, 0.5, 0.24, x, 1.05, -2.42); // torso
+    part(waitingVader, 0x0a0a0a, 0.28, 0.28, 0.28, x, 1.46, -2.42); // helmet
+    part(waitingVader, 0x666666, 0.14, 0.14, 0.05, x, 1.44, -2.3); // faceplate, facing the room
+    part(waitingVader, 0x111111, 0.1, 0.45, 0.12, x - 0.08, 0.45, -2.42); // legs
+    part(waitingVader, 0x111111, 0.1, 0.45, 0.12, x + 0.08, 0.45, -2.42);
+    part(waitingVader, 0x111111, 0.08, 0.4, 0.1, x - 0.21, 1.0, -2.42); // arms
+    part(waitingVader, 0x111111, 0.08, 0.4, 0.1, x + 0.21, 1.0, -2.42);
+    part(waitingVader, 0x1a1a1a, 0.34, 0.62, 0.04, x, 1.0, -2.58); // cape
+  }
+  group.add(waitingVader);
+
   // Runway end marker (where the plane lands)
   const runwayEnd = new THREE.Vector3(0, 3.05, 8); // offset from runway center
 
-  return { group, terminal, tower, runwayEnd, ticketDesk, assistant, waiting };
+  return { group, terminal, runwayEnd, ticketDesk, assistant, waiting, waitingVader };
 }

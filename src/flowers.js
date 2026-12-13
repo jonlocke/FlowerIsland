@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 
-const COLORS = { red: 0xd94040, yellow: 0xf2c53d, blue: 0x4a7de0 };
+const COLORS = { red: 0xd94040, yellow: 0xf2c53d, blue: 0x4a7de0, purple: 0xb04dff };
 const COLOR_ORDER = ['red', 'yellow', 'blue'];
 const MAX_FLOWERS = 42;
 const PICK_RANGE = 3.5;
@@ -51,7 +51,7 @@ function hash(ix, iz) {
 export function createFlowers() {
   const group = new THREE.Group();
   group.name = 'flowers';
-  const inventory = { red: 0, yellow: 0, blue: 0, bundles: 0, coins: 0 };
+  const inventory = { red: 0, yellow: 0, blue: 0, purple: 0, bundles: 0, coins: 0 };
   let flowers = [];
   // Spawn points remembered from populate() so picked flowers can regrow at
   // dawn (item 12). slots[i] holds the flower currently on point i, or null.
@@ -86,7 +86,7 @@ export function createFlowers() {
         downRay.set(probe.set(fx, 60, fz), DOWN);
         const hit = downRay.intersectObject(grass, false)[0];
         if (!hit) continue;
-        const color = COLOR_ORDER[placed % 3];
+        const color = placed === 12 ? 'purple' : COLOR_ORDER[placed % 3];
         const rotY = hash(z, x) * Math.PI * 2;
         const f = makeFlower(color);
         f.position.set(fx, hit.point.y, fz);
@@ -187,12 +187,17 @@ export function createFlowers() {
     return true;
   }
 
-  /** Sell 1 bundle for 12 coins, else the most plentiful loose flower for 4. */
+  /** Sell one bundle or loose bloom. The special purple bloom is worth 8. */
   function sellAtStall() {
     if (inventory.bundles > 0) {
       inventory.bundles--;
       inventory.coins += 12;
       return { kind: 'bundle', coins: 12 };
+    }
+    if (inventory.purple > 0) {
+      inventory.purple--;
+      inventory.coins += 8;
+      return { kind: 'flower', color: 'purple', coins: 8 };
     }
     let best = null;
     for (const c of COLOR_ORDER) {
@@ -206,5 +211,12 @@ export function createFlowers() {
 
   function setVisible(v) { group.visible = v; }
 
-  return { group, inventory, populate, aimFlower, pick, nearest, pickNearest, respawn, craftBundle, sellAtStall, setVisible };
+  function setNight(night) {
+    headMats.purple.emissive.setHex(0xa138ff);
+    petalMats.purple.emissive.setHex(0x801adc);
+    headMats.purple.emissiveIntensity = night * 1.75;
+    petalMats.purple.emissiveIntensity = night * 0.85;
+  }
+
+  return { group, inventory, populate, aimFlower, pick, nearest, pickNearest, respawn, craftBundle, sellAtStall, setVisible, setNight };
 }

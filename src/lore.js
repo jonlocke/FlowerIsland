@@ -4,6 +4,8 @@
 // the clan cats in cat.js. Entries unlock as events happen in main.js;
 // unlocked ids persist in localStorage so the journal survives reloads.
 
+import { SAVE_KEYS } from './saveGame.js';
+
 export const LORE_ENTRIES = [
   {
     id: 'story',
@@ -29,6 +31,11 @@ export const LORE_ENTRIES = [
       'and Ember. They roam the meadows digging, licking their paws and ' +
       'chasing butterflies. A clan cat never walks alone - and now FireStar ' +
       'walks with them too. Say hello beside any of them.',
+  },
+  {
+    id: 'stand-together',
+    title: 'Stand Together',
+    text: 'Briar Clan came for the island. Bramble held the West Meadow, Storm stood on the North Trail, and Ember guarded the market path. FireStar helped defend all three banners. The clan will remember the day they stood together.',
   },
   {
     id: 'stall',
@@ -70,7 +77,7 @@ export const LORE_ENTRIES = [
   },
 ];
 
-const STORE_KEY = 'flowerIsland.journal.v1';
+const STORE_KEY = SAVE_KEYS.journal;
 const ALWAYS = ['story', 'goal']; // the "what to do" entries, from day one
 
 export function loadUnlocked() {

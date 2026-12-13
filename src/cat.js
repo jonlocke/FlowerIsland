@@ -131,6 +131,8 @@ export function createPlayerCat(palette = {}) {
   group.name = 'player-cat';
   const { parts } = group.userData;
   let cycle = 0; // leg swing phase, advances with movement
+  let stride = 0;
+  let motionTime = 0;
   let sit = 0;   // 0 = standing, 1 = fully sat
 
   // Rest transforms of the standing rig; the sit pose morphs these.
@@ -182,7 +184,8 @@ export function createPlayerCat(palette = {}) {
   function update(dt, ctx) {
     group.position.set(ctx.x, ctx.feetY, ctx.z);
     group.rotation.y = ctx.yaw;
-    const t = performance.now() * 0.001;
+    motionTime += dt;
+    const t = motionTime;
 
     const moving = ctx.speed > 0.1;
     const idleTime = ctx.idleTime ?? 0;
@@ -191,12 +194,9 @@ export function createPlayerCat(palette = {}) {
     if (sit < 0.001) sit = 0;
     const standing = 1 - sit;
 
-    if (moving && ctx.onGround) {
-      // stride rate scales with speed; running is a faster cycle
-      cycle += dt * (ctx.running ? 14 : 9);
-    } else if (ctx.onGround) {
-      // settle legs back to neutral when standing still
-      cycle *= Math.max(0, 1 - dt * 10);
+    stride = THREE.MathUtils.damp(stride, moving && ctx.onGround ? 1 : 0, 12, dt);
+    if (ctx.onGround && (moving || stride > 0.01)) {
+      cycle = (cycle + dt * (ctx.running ? 14 : 9)) % (2 * Math.PI);
     }
 
     // ---- standing <-> sitting morph
@@ -214,11 +214,10 @@ export function createPlayerCat(palette = {}) {
     pack.visible = !!ctx.bundle;
 
     // ---- legs: walk swing / jump tuck, blended into the folded sit pose
-    const swing = moving && ctx.onGround ? Math.sin(cycle) * 0.7 : 0;
+    const swing = Math.sin(cycle) * (ctx.running ? 0.78 : 0.62) * stride;
     let legTarget;
     if (!ctx.onGround) legTarget = ctx.pounce ? [-1.2, -1.2, 0.9, 0.9] : [-0.9, -0.9, 0.9, 0.9];
-    else if (moving) legTarget = [swing, -swing, -swing, swing]; // walk cycle
-    else legTarget = [0, 0, 0, 0];
+    else legTarget = [swing, -swing, -swing, swing];
     for (let i = 0; i < 4; i++) {
       const leg = legs[i];
       leg.position.lerpVectors(rest.legs[i], SIT.legPos[i], sit);
@@ -229,8 +228,9 @@ export function createPlayerCat(palette = {}) {
     // ---- body, tail, head
     if (ctx.onGround) {
       // subtle bob while walking so running feels bouncier
-      const bob = moving ? Math.abs(Math.sin(cycle)) * (ctx.running ? 0.05 : 0.02) : 0;
-      parts.body.position.y = bob * standing;
+      const bob = Math.abs(Math.sin(cycle)) * (ctx.running ? 0.05 : 0.02) * stride;
+      const breathe = (1 + Math.sin(t * 2.4)) * 0.006 * (1 - stride);
+      parts.body.position.y = bob * standing + breathe;
       // tail: gentle sway when idle, excited fast sway when running
       const rate = ctx.running ? 10 : 3;
       const amp = moving ? 0.35 : 0.18;
@@ -238,6 +238,7 @@ export function createPlayerCat(palette = {}) {
       parts.tail.rotation.x = SIT.tailRotX * sit;
     } else {
       // jump pose: tail up
+      parts.body.position.y = THREE.MathUtils.damp(parts.body.position.y, 0, 14, dt);
       parts.tail.rotation.x = THREE.MathUtils.lerp(SIT.tailRotX * sit, -0.6, standing);
     }
     // pouncing stretches the body into a lunge; otherwise level again

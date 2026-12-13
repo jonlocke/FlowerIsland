@@ -5,7 +5,100 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+- "Stand Together" island defence, item 35 (`src/islandDefense.js`, new):
+  talk to Bramble near the spawn and choose "Defend Flower Island" — an
+  opening cutscene introduces the Briar clan, then three waves (West Meadow
+  with Bramble, North Trail with Storm, Market Path with Ember) attack while
+  the ally cats fight back. Press E near each banner to rally that site's
+  ally, swipe with Mouse 1 / F to pounce rivals, and keep the shared banner
+  strength above zero; if the banners fall, talk to Bramble to retry. Victory
+  plays a clan cutscene and fanfare, unlocks the "Stand Together" journal
+  entry (`src/lore.js`) and awards a one-time 180-credit reward.
+- Barrel rolls in the Death Star fight (`src/main.js`): X performs one full
+  aerobatic roll while airborne during the encounter; the hint lists the
+  control, and retry, victory and world changes clear the gate.
+- Headlamp for sale at the Flower Island stall (`src/main.js`): costs 80
+  credits, ownership persists in localStorage (`voxel-headlamp-owned`), and H
+  toggles a warm SpotLight beam that follows FireStar — only in the Flower
+  Island world and only after dark, switching itself off at daylight.
+- A purple flower on Flower Island (`src/flowers.js`): one special bloom that
+  sells for 8 credits (double the normal price), glows at night and regrows at
+  dawn; it counts toward the backpack and earnings, while bundles still need
+  red + yellow + blue.
+- Original soundtracks for the intro and the forest outro
+  (`src/intro/soundtrack.js`, new): the two scores share a theme and follow
+  the cutscene timeline; sound is enabled when the browser blocks autoplay,
+  and skipping, completing or disposing a cutscene stops its audio.
+- Forest outro cutscene (`src/main.js`, `playForestOutro()`): immediately
+  after the Death Star is destroyed, a scored 19-second scene shows Ava and
+  Dad back in human form walking the Delamere Forest trail with Baxter —
+  Ava: "Wow, no one will ever believe what we've been through." Victory is
+  saved when the last shot hits, so skipping the film still preserves
+  completion, and the player continues exploring Flower Island afterwards.
+- Shoot down the Death Star from the plane (`src/deathStar.js`, new): the
+  encounter's voxel Death Star (hull, seam, dish with glowing core) hangs
+  within 80 units — aim the plane at the glowing target and click or press G
+  to fire (double pew, own combat score). Five hits destroy it and cut to
+  Vader shaking his raised arms before the outro. Hitting the sea, running
+  out of time or pressing Esc offers R to retry at the same airport; retries
+  never repeat the delivery payout.
+- Death Star encounter cutscene (`src/main.js`): delivering to the wrong
+  airport with Vader aboard queues a 15-second confrontation outside the
+  terminal once passengers disembark — Vader complains about the wrong
+  airport, raises both arms to summon the Death Star into the sky, and FireStar
+  says "Don't worry, Dad. I've got this" before boarding. Vader and Dad speak
+  in overhead bubbles (Vader voiced when an English system voice is
+  available); input is suspended during the scene and flight resumes with Ava
+  and Dad seated.
+- Darth Vader's North Pole bonus quest (`src/main.js`): the first landing at
+  the icy (North Pole) island with all four aboard pays the normal
+  passengersAboard × 100 plus a one-time 500-credit bonus, sets a persisted
+  story flag (`voxel-vader-delivered` in localStorage, stored separately from
+  passenger payouts), and the boarding/unlock messages now say he wants the
+  North Pole. Later 4-aboard icy arrivals pay only the normal fare. Adds
+  `__game.vaderDelivered` / `__game.setVaderDelivered` debug hooks.
+- Darth Vader is unlocked as a fourth passenger after three successful
+  passenger deliveries (`src/aircraft.js`, `src/passengerWalk.js`,
+  `src/main.js`): the delivery count persists in localStorage and cancelled
+  flights never count. Once unlocked he joins the existing waiting, boarding
+  and disembarking flow — a fourth figure on each airport bench, a fourth
+  walker to the plane and a fourth seat in the fuselage — and each delivered
+  flight pays 400 credits instead of 300.
+- The opening Three.js cutscene now plays before the splash on game launch
+  (`src/intro/`, `src/main.js`, `index.html`): the 160 s Delamere Forest
+  sequence (createIntro + mountIntro + timeline from the integration ZIP)
+  plays in a full-viewport layer while `#overlay` stays hidden, with a
+  keyboard-accessible, auto-focused Skip Intro button and flash intensity
+  capped under `prefers-reduced-motion`. Natural end, Skip Intro and a cut
+  scene load failure all share one handoff that disposes the intro renderer
+  and restores the splash; the intro never replays within a page session, and
+  gameplay, camera and pointer-lock input are gated while it plays.
+
+### Changed
+- Fox speed-boat models refined (`src/foxBoats.js`): the curled tail is
+  fatter and reads from a distance, the windscreen sits taller on the
+  gunwale at a steeper rake, and the life vest is a brighter safety orange
+  that stands out against all three fox coats (red, arctic, silver). The
+  boats also kick up two bow spray fins of foam that stay invisible at
+  cruising speed and fade in, growing with the boat, once past ~4.5 u/s —
+  so rushes to the pier and flight-world passages trail white water.
+- The sea now extends 10 blocks beyond the island in every direction
+  (`SEA_MARGIN` in `blender/make_world.py` and `scripts/make_world.mjs`,
+  `public/models/world.glb` regenerated): boats and the shoreline read
+  correctly around Flower Island instead of ending at the old world edge.
+- A/D are reversed while flying (`src/main.js`): D now rolls right and the
+  coordinated yaw turns right (previously D banked left). Ground controls are
+  unchanged — the reversal applies to flight roll only.
+
 ### Fixed
+- Cancelling a flight now clears the selected destination (`src/main.js`,
+  PR #4 review): `cancelFlight()` resets `flightMode.destination` so the next
+  takeoff can pick a new destination instead of being locked out.
+- The E key no longer opens ground dialogue while flying (`src/main.js`,
+  PR #4 review): E is the throttle-up key in flight; `tryInteract()` is
+  skipped whenever `flightMode.active`, so the co-pilot/fisherman dialogue
+  cannot pop up mid-flight and release pointer lock.
 - The girl pilot no longer has a moustache (`src/girlPilot.js`): the bangs
   strip was positioned at y = 0.04 on the head group, which is mouth height
   (nose y = 0.06, eyes y = 0.14), so the wide brown band across the face

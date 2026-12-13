@@ -1,0 +1,75 @@
+import { SAVE_KEYS } from './saveGame.js';
+
+export const QUESTS = [
+  { id: 'market', name: 'The First Goal', objective: 'Earn 500 credits to unlock the fishing rod at the market.' },
+  { id: 'fishing', name: 'A Moon-High Catch', objective: 'Buy a rod, learn from the fisherman, and catch a fish at the jetty.' },
+  { id: 'gateway', name: 'Beyond the Gateway', objective: 'Own a fishing rod and earn 1,000 lifetime credits. Ask the stallkeeper to raise the Gateway.' },
+  { id: 'flights', name: 'Island Courier', objective: 'Complete three passenger flights.' },
+  { id: 'north-pole', name: 'A Ticket to the North Pole', objective: 'Board Darth Vader and land at the Icy airport.' },
+  { id: 'death-star', name: 'Defend the Skies', objective: 'Defeat the Death Star after Vader is delivered to the wrong airport.' },
+  { id: 'stand-together', name: 'Stand Together', objective: 'Talk to Bramble and defend West Meadow, North Trail and Market Path.' },
+];
+
+const KEY = SAVE_KEYS.quests;
+const LEGACY_KEY = SAVE_KEYS.legacyQuests;
+const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));
+
+export function createQuestLog(storage, onChange = () => {}) {
+  const known = new Map();
+  let legacy = {};
+  let earnings = 0;
+  let passengerFlights = 0;
+  let endingSeen = false;
+  try { legacy = JSON.parse(storage?.getItem(LEGACY_KEY) || '{}')?.quests ?? {}; } catch { /* optional legacy data */ }
+  try {
+    const saved = JSON.parse(storage?.getItem(KEY) || 'null');
+    for (const [id, status] of Object.entries(saved?.quests ?? legacy)) {
+      if (!QUEST_BY_ID.has(id) || (status !== 'active' && status !== 'complete')) continue;
+      known.set(id, saved ? status : 'active'); // v1 did not distinguish imported flags from actual completion
+    }
+    if (Number.isSafeInteger(saved?.earnings) && saved.earnings >= 0) earnings = saved.earnings;
+    if (Number.isSafeInteger(saved?.passengerFlights) && saved.passengerFlights >= 0) passengerFlights = saved.passengerFlights;
+    endingSeen = saved?.endingSeen === true;
+  } catch { /* bad or unavailable storage */ }
+
+  function save() {
+    try {
+      storage?.setItem(KEY, JSON.stringify({ quests: Object.fromEntries(known), endingSeen, earnings, passengerFlights }));
+    } catch { /* progress remains available for the current session */ }
+    onChange();
+  }
+
+  function update(id, status) {
+    if (!QUEST_BY_ID.has(id) || known.get(id) === 'complete' || known.get(id) === status) return;
+    known.set(id, status);
+    save();
+  }
+
+  return {
+    discover: id => update(id, 'active'),
+    complete: id => update(id, 'complete'),
+    status: id => known.get(id),
+    legacyStatus: id => legacy[id],
+    recordEarnings(amount) {
+      earnings += amount;
+      save();
+      return earnings;
+    },
+    get earnings() { return earnings; },
+    recordPassengerFlight() {
+      if (passengerFlights >= 3) return;
+      passengerFlights++;
+      known.set('flights', passengerFlights === 3 ? 'complete' : 'active');
+      save();
+    },
+    get passengerFlights() { return passengerFlights; },
+    get entries() { return Array.from(known, ([id, status]) => ({ ...QUEST_BY_ID.get(id), status })); },
+    get allComplete() { return QUESTS.every(quest => known.get(quest.id) === 'complete'); },
+    get endingSeen() { return endingSeen; },
+    finishEnding() {
+      if (endingSeen || !QUESTS.every(quest => known.get(quest.id) === 'complete')) return;
+      endingSeen = true;
+      save();
+    },
+  };
+}

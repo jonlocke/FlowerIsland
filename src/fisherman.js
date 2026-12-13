@@ -35,13 +35,13 @@ const PANTS = 0x403a33;
 const BOOTS = 0x2e2620;
 const BEARD = 0xe3e3dc;
 const HAT = 0x8a2f23;     // knitted cap
+const UNIFORM = 0x263853;
+const UNIFORM_GOLD = 0xd8af51;
 const ROD_WOOD = 0x7a5a34;
 const LINE = 0xf0f0e8;
 const WATER_Y = -0.95;    // sea surface, one unit below the jetty deck
 
-/** The old fisherman. userData.parts: legL/legR, head, armR, rod, line,
- *  bobber. The rod, line and bobber are jetty gear; seatFisherman() hides
- *  them when he flies as co-pilot. */
+/** The fisherman and his alternate co-pilot uniform share a rig. */
 export function createFisherman() {
   const group = new THREE.Group();
   const parts = {};
@@ -55,12 +55,12 @@ export function createFisherman() {
     group.add(leg);
     parts[`leg${name}`] = leg;
   }
-  part(group, COAT, 0.46, 0.55, 0.3, 0, 1.02, 0);          // coat torso
-  part(group, COAT, 0.13, 0.42, 0.13, -0.3, 1.02, 0);      // left arm, down
+  const torso = part(group, COAT, 0.46, 0.55, 0.3, 0, 1.02, 0);
+  const leftSleeve = part(group, COAT, 0.13, 0.42, 0.13, -0.3, 1.02, 0);
 
   const armR = new THREE.Group();                          // right arm, raised
   armR.position.set(0.28, 1.24, 0.02);
-  part(armR, COAT, 0.13, 0.42, 0.13, 0, -0.2, 0);
+  const rightSleeve = part(armR, COAT, 0.13, 0.42, 0.13, 0, -0.2, 0);
   part(armR, SKIN, 0.11, 0.11, 0.11, 0, -0.42, 0);
   armR.rotation.x = -0.7;
   group.add(armR);
@@ -72,8 +72,23 @@ export function createFisherman() {
   part(head, BEARD, 0.28, 0.24, 0.12, 0, 0.04, 0.13);     // beard on the chin
   part(head, 0x2f2a26, 0.05, 0.05, 0.02, -0.08, 0.2, 0.145);
   part(head, 0x2f2a26, 0.05, 0.05, 0.02, 0.08, 0.2, 0.145);
-  part(head, HAT, 0.34, 0.18, 0.32, 0, 0.38, 0);          // knitted cap
-  part(head, HAT, 0.36, 0.07, 0.34, 0, 0.29, 0);
+  const knitCap = new THREE.Group();
+  part(knitCap, HAT, 0.34, 0.18, 0.32, 0, 0.38, 0);
+  part(knitCap, HAT, 0.36, 0.07, 0.34, 0, 0.29, 0);
+  const pilotCap = new THREE.Group();
+  part(pilotCap, UNIFORM, 0.37, 0.13, 0.34, 0, 0.35, 0);
+  part(pilotCap, 0x162035, 0.35, 0.055, 0.32, 0, 0.27, 0.02);
+  part(pilotCap, 0x162035, 0.31, 0.045, 0.16, 0, 0.25, 0.18);
+  part(pilotCap, UNIFORM_GOLD, 0.09, 0.055, 0.026, 0, 0.32, 0.177);
+  pilotCap.visible = false;
+  head.add(knitCap, pilotCap);
+  const insignia = new THREE.Group();
+  part(insignia, UNIFORM_GOLD, 0.11, 0.035, 0.18, -0.3, 1.24, 0);
+  part(insignia, UNIFORM_GOLD, 0.11, 0.035, 0.18, 0.3, 1.265, 0);
+  part(insignia, UNIFORM_GOLD, 0.1, 0.035, 0.022, -0.12, 1.16, 0.158);
+  insignia.visible = false;
+  group.add(insignia);
+  parts.kit = { knitCap, pilotCap, insignia, jacket: [torso, leftSleeve, rightSleeve] };
   group.add(head);
   parts.head = head;
 
@@ -96,6 +111,19 @@ export function createFisherman() {
   return group;
 }
 
+function updateFishingGear(parts) {
+  parts.rod.visible = parts.line.visible = parts.bobber.visible = !parts.copilot && !parts.seated;
+}
+
+export function dressFishermanForFlight(fisherman, copilot) {
+  const parts = fisherman.userData.parts;
+  const { knitCap, pilotCap, insignia, jacket } = parts.kit;
+  parts.copilot = copilot;
+  knitCap.visible = !copilot;
+  pilotCap.visible = insignia.visible = copilot;
+  for (const piece of jacket) piece.material.color.setHex(copilot ? UNIFORM : COAT);
+  updateFishingGear(parts);
+}
 /** Idle sway + bobber bob; t is seconds of game time. */
 export function updateFisherman(f, t) {
   const p = f.userData.parts;
@@ -129,7 +157,7 @@ export function updateCopilotAnimation(parts, t, flightActive, destinationName) 
     parts.head.rotation.x = headTilt;
   } else {
     // On ground: casual looking around, occasional point
-    parts.armR.rotation.x = -0.7 + Math.sin(t * 1.1) * 0.06;
+    parts.armR.rotation.x = (flightActive ? -0.7 : -0.12) + Math.sin(t * 1.1) * 0.06;
     parts.head.rotation.y = headTurn;
     parts.head.rotation.x = headTilt;
   }
@@ -140,9 +168,8 @@ export function updateCopilotAnimation(parts, t, flightActive, destinationName) 
  *  the group. updateCopilotAnimation() still owns armR and head in flight. */
 export function seatFisherman(f, seated) {
   const p = f.userData.parts;
-  p.rod.visible = !seated;
-  p.line.visible = !seated;
-  p.bobber.visible = !seated;
+  p.seated = seated;
+  updateFishingGear(p);
   p.legL.rotation.x = seated ? -1.2 : 0;
   p.legR.rotation.x = seated ? -1.2 : 0;
   p.armR.rotation.x = seated ? -0.9 : -0.7;
