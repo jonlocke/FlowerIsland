@@ -1,3 +1,5 @@
+import { JET_BUILDERS } from './jetModels.js';
+import { FLEET } from './flightBank.js';
 // Low-poly aircraft for the flight world (List 3 Phase 3).
 // PA-24-style prop plane with red-and-white paint scheme, registration 11P.
 // Arcade flight controls: no stalling, no flipping, forgiving for casual play.
@@ -188,6 +190,10 @@ export function createAircraft() {
   const { group, propeller, passengers, fuselage, landingSpot, lensMat } = buildAircraft();
   group.name = 'aircraft';
 
+  const original = group.children.filter(child => child.isGroup && child !== passengers);
+  const models = new Map();
+  let modelId = 'pa24';
+  let profile = FLEET.pa24;
   const state = {
     airborne: false,
     throttle: 0.5, // 0..1
@@ -236,6 +242,20 @@ export function createAircraft() {
     propeller,
     passengers,
     routeLine,
+    get modelId() { return modelId; },
+    get profile() { return profile; },
+    setModel(id) {
+      const builder = JET_BUILDERS[id];
+      modelId = builder ? id : 'pa24';
+      profile = FLEET[modelId];
+      for (const piece of original) piece.visible = modelId === 'pa24';
+      if (builder && !models.has(id)) {
+        const model = builder();
+        models.set(id, model);
+        group.add(model);
+      }
+      for (const [key, model] of models) model.visible = key === modelId;
+    },
 
     /** Fade the landing lights with the night factor n (0 = day, 1 = night).
      *  main.js drives this automatically every frame (List 4 item 16). */
@@ -245,10 +265,10 @@ export function createAircraft() {
     },
 
     /** Board passengers (called when player enters aircraft at airport). */
-    boardPassengers(count = 3) {
+    boardPassengers(count = 3, hasVader = count === 4) {
       // Show count passengers (max 3 for this model)
       for (let i = 0; i < passengers.children.length; i++) {
-        passengers.children[i].visible = i < count;
+        passengers.children[i].visible = i === 3 ? hasVader : i < count;
       }
       passengers.visible = true;
       state.passengersBoarded = true;
@@ -297,7 +317,7 @@ export function createAircraft() {
     /** Take off: set airborne, climb. */
     takeoff() {
       state.airborne = true;
-      state.speed = MAX_SPEED * 0.6;
+      state.speed = profile.speed * 0.6;
       state.pitch = 0.15; // slight nose up
     },
 
@@ -359,16 +379,16 @@ export function createAircraft() {
       state.throttle = Math.max(0, Math.min(1, state.throttle + input.throttleDelta * dt));
 
       // Speed: target based on throttle, but never stall
-      const targetSpeed = MIN_SPEED + state.throttle * (MAX_SPEED - MIN_SPEED);
-      state.speed += (targetSpeed - state.speed) * dt * 2;
-      state.speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, state.speed));
+      const targetSpeed = MIN_SPEED + state.throttle * (profile.speed - MIN_SPEED);
+      state.speed += (targetSpeed - state.speed) * dt * profile.acceleration;
+      state.speed = Math.max(MIN_SPEED, Math.min(profile.speed, state.speed));
 
       // Pitch and roll (arcade: direct control, auto-level roll when no input)
-      state.pitch += input.pitch * PITCH_RATE * dt;
+      state.pitch += input.pitch * PITCH_RATE * profile.response * dt;
       state.pitch = Math.max(-0.5, Math.min(0.5, state.pitch)); // clamp pitch
 
       if (Math.abs(input.roll) > 0.01) {
-        state.roll += input.roll * ROLL_RATE * dt;
+        state.roll += input.roll * ROLL_RATE * profile.response * dt;
         state.roll = Math.max(-1.0, Math.min(1.0, state.roll)); // clamp roll
       } else {
         // Auto-level roll
@@ -376,7 +396,7 @@ export function createAircraft() {
       }
 
       // Coordinated yaw from roll
-      state.yaw += state.roll * YAW_RATE * dt;
+      state.yaw += state.roll * YAW_RATE * profile.response * dt;
 
       // Gravity effect: gentle pull when nose is up
       if (state.pitch > 0.1) {

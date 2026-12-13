@@ -1,3 +1,4 @@
+import { buildCitation } from './jetModels.js';
 import { createFlightBank, createFleet, FLEET } from './flightBank.js';
 import { createHangar } from './hangar.js';
 import { createChristmasStory } from './christmasStory.js';
@@ -143,6 +144,7 @@ let activeWorld = 'blender';
 // Flight world (List 3): loaded on-demand, contains three island regions
 let flightWorldData = null;
 const hangar = createHangar();
+hangar.bays.get('citation').add(buildCitation());
 worlds.flight.add(hangar.group);
 function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
@@ -343,6 +345,7 @@ const flightMode = {
   landing: false, // true while the auto-landing glide runs
   currentAirport: null, // { name, x, z, runwayY }
   destination: null, // { name, x, z, runwayY }
+  hasVader: false,
   passengersAboard: 3, // List 5 item 26: 4 once Darth Vader is unlocked
 };
 
@@ -478,11 +481,11 @@ function seatCrew() {
   if (crewSeated) return;
   crewSeated = true;
   aircraft.group.add(playerGirl.group);
-  playerGirl.group.position.set(...PILOT_SEAT);
+  playerGirl.group.position.set(...(aircraft.modelId === 'pa24' ? PILOT_SEAT : [-0.19, 0, 1.68]));
   playerGirl.group.rotation.set(0, 0, 0);
   playerGirl.setSeated(true);
   aircraft.group.add(fisherman.group);
-  fisherman.group.position.set(0.16, -0.28, 0.75);
+  fisherman.group.position.set(0.16, -0.28, aircraft.modelId === 'pa24' ? 0.75 : 1.68);
   fisherman.group.rotation.set(0, 0, 0);
   seatFisherman(fisherman.group, true);
 }
@@ -517,6 +520,7 @@ function boardAircraft() {
   if (flightMode.boarding) return;
   flightMode.currentAirport = airport;
   flightMode.boarding = true;
+  aircraft.setModel(fleet.selected);
   // Position aircraft at the runway start, nose down the runway
   aircraft.reset(runwaySpawn(airport), RUNWAY_SPAWN_YAW);
   aircraft.group.visible = true;
@@ -524,15 +528,17 @@ function boardAircraft() {
   // List 4 item 12: the passengers walk out of the terminal to the plane;
   // each arrival reveals one seated figure in the fuselage. List 5 item 26:
   // once unlocked, Darth Vader walks fourth and takes the fourth seat.
-  flightMode.passengersAboard = vaderWaitsAt(airport) ? 4 : 3;
-  walkers.start(airport, (i) => aircraft.boardPassengers(i + 1), flightMode.passengersAboard);
+  flightMode.hasVader = vaderWaitsAt(airport);
+  flightMode.passengersAboard = aircraft.profile.capacity + Number(flightMode.hasVader);
+  walkers.start(airport, i => aircraft.boardPassengers(Math.min(i + 1, aircraft.profile.capacity),
+    i === 3 && flightMode.hasVader), flightMode.hasVader ? 4 : Math.min(3, aircraft.profile.capacity));
   airport.waiting.visible = false; // the bench crowd is walking to the plane
   airport.waitingVader.visible = false; // Vader walks too, once unlocked
   // Park the logical player just ahead of the nose so the boarding camera
   // frames the cockpit; movement is frozen while boarding (render loop).
   player.set(airport.x + RUNWAY_SPAWN_OFFSET + 3.5, airport.runwayY, airport.z);
   showMessage(`Boarding at ${airport.name} airport - passengers walking to the plane`
-    + (flightMode.passengersAboard === 4 ? ' - Darth Vader is aboard too; he wants the North Pole.' : ''));
+    + (flightMode.hasVader ? ' - Darth Vader is aboard too; he wants the North Pole.' : ''));
 }
 
 /** Take off from the current airport. */
@@ -541,7 +547,7 @@ function takeoff() {
   flightMode.active = true;
   flightMode.boarding = false;
   walkers.cancel();
-  aircraft.boardPassengers(flightMode.passengersAboard); // anyone still walking boards instantly
+  aircraft.boardPassengers(aircraft.profile.capacity, flightMode.hasVader); // anyone still walking boards instantly
   aircraft.takeoff();
   showMessage('Takeoff! W nose down, S nose up, A/D roll, Q/E throttle');
 }
@@ -595,8 +601,8 @@ function finishLanding() {
   // List 5 item 27: one-time bonus for delivering Vader to his wanted
   // destination, the North Pole (the icy island).
   let vaderBonus = 0;
-  const firstIcyGift = dest.name === 'icy' && flightMode.passengersAboard === 4 && !hasNorthPoleGift;
-  if (dest.name === 'icy' && flightMode.passengersAboard === 4) {
+  const firstIcyGift = dest.name === 'icy' && flightMode.hasVader && !hasNorthPoleGift;
+  if (dest.name === 'icy' && flightMode.hasVader) {
     if (!firstIcyGift) questLog.complete('north-pole');
     if (!vaderDelivered) {
       vaderDelivered = true;
@@ -616,7 +622,7 @@ function finishLanding() {
     + (deliveries === 3 ? ' Darth Vader is now waiting at the airports - he wants the North Pole.' : '')
     + (vaderBonus ? ` Vader reached the North Pole! Bonus +${vaderBonus} credits, permanently unlocked.` : ''));
   if (firstIcyGift) queueVaderArrival(dest, true);
-  else if (dest.name !== 'icy' && flightMode.passengersAboard === 4) {
+  else if (dest.name !== 'icy' && flightMode.hasVader) {
     queueVaderArrival(dest);
   }
 }
@@ -688,6 +694,7 @@ function finalBattleStart() {
   setFinaleDialogue(null);
   walkers.cancel();
   finale.model?.dispose();
+  aircraft.setModel('pa24');
   finale.model = createDeathStar(new THREE.Vector3(airport.x, airport.runwayY, airport.z));
   scene.add(finale.model.group, finale.model.beam);
   aircraft.reset(new THREE.Vector3(airport.x + 1, airport.runwayY + 18, airport.z), Math.PI / 2);
@@ -750,7 +757,8 @@ function updateFinale(dt) {
       messageLabel.textContent = '';
       return;
     }
-    finale.model = createDeathStar(new THREE.Vector3(airport.x, airport.runwayY, airport.z));
+    aircraft.setModel('pa24');
+  finale.model = createDeathStar(new THREE.Vector3(airport.x, airport.runwayY, airport.z));
     scene.add(finale.model.group, finale.model.beam);
     finale.model.group.scale.setScalar(0.03);
     finale.model.group.visible = false;
@@ -1196,8 +1204,7 @@ function setSafeOpen(v) {
 function depositAll() {
   const n = flowers.inventory.coins;
   if (n <= 0) { showMessage('No coins to deposit'); return; }
-  flowers.inventory.coins = 0;
-  savings += n;
+  flightBank.depositAll();
   showMessage(`Deposited ${n} coins into the safe`);
 }
 
@@ -1206,7 +1213,6 @@ function withdrawAll() {
   const before = flightBank.savings;
   flightBank.withdrawAll();
   showMessage(`Withdrew ${before} coins from the safe`);
-  savings = 0;
 }
 
 // ---------------------------------------------------------------- first goal
@@ -2719,12 +2725,13 @@ function updateCamera(dt) {
 // Debug handle for headless testing (Playwright browser_evaluate).
 window.__game = {
   christmasStory, questLog, fleet,
+  get aircraftProfile() { return { id: aircraft.modelId, ...aircraft.profile }; },
   get wallet() { return flowers.inventory.coins; },
   setWallet: amount => { flowers.inventory.coins = amount; },
   get expansion() { return { loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   debug: () => ({
-    idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
+    idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings: flightBank.savings,
     catYaw, camOrbitYaw, camPitch: camOrbitPitch, hunger, thirst, hours: dayNight.getTime().hours,
     spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),

@@ -1,0 +1,50 @@
+import * as THREE from 'three';
+
+const WHITE = 0xeae8df;
+const GLASS = 0x344b65;
+
+function part(group, geometry, color, x, y, z) {
+  const object = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color }));
+  object.position.set(x, y, z);
+  group.add(object);
+  return object;
+}
+
+const box = (group, color, x, y, z, w, h, d) =>
+  part(group, new THREE.BoxGeometry(w, h, d), color, x, y, z);
+const tube = (group, color, x, y, z, front, back, length) => {
+  const mesh = part(group, new THREE.CylinderGeometry(front, back, length, 10), color, x, y, z);
+  mesh.rotation.x = Math.PI / 2;
+  return mesh;
+};
+
+export function buildCitation() {
+  const group = new THREE.Group();
+  const trim = 0x428596;
+  tube(group, WHITE, 0, 0, 0, 0.53, 0.46, 4.8);
+  tube(group, WHITE, 0, 0, 2.54, 0.12, 0.53, 0.62);
+  tube(group, WHITE, 0, 0, -2.55, 0.46, 0.12, 0.7);
+  box(group, GLASS, 0, 0.48, 1.88, 0.68, 0.19, 0.55);
+  box(group, trim, 0, 0.62, -2.24, 0.15, 1.25, 0.68);
+  box(group, WHITE, 0, 1.24, -2.45, 2.35, 0.1, 0.5);
+  for (const side of [-1, 1]) {
+    box(group, WHITE, side * 1.6, -0.19, -0.15, 3.3, 0.12, 0.84).rotation.y = side * 0.28;
+    tube(group, WHITE, side * 0.72, 0.18, -1.61, 0.26, 0.2, 1.15);
+    tube(group, GLASS, side * 0.72, 0.18, -1.015, 0.19, 0.19, 0.04);
+    for (let i = 0; i < 5; i++) box(group, GLASS, side * 0.49, 0.19, 1.02 - i * 0.43, 0.055, 0.15, 0.22);
+  }
+  addGear(group, 1.35, 0.7);
+  return group;
+}
+
+function addGear(group, nose, spread) {
+  const gear = new THREE.Group();
+  gear.name = 'gear';
+  for (const [x, z] of [[0, nose], [-spread, -0.38], [spread, -0.38]]) {
+    box(gear, 0x838b91, x, -0.52, z, 0.09, 0.46, 0.1);
+    box(gear, 0x292d34, x, -0.7, z, 0.15, 0.19, 0.23);
+  }
+  group.add(gear);
+}
+
+export const JET_BUILDERS = { citation: buildCitation };
