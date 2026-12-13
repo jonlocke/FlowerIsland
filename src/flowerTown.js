@@ -64,3 +64,24 @@ export function createFlowerTown() {
   }
   return group;
 }
+
+export function createTownSigns() {
+  const group = new THREE.Group();
+  for (const [x, z, label, facing] of [
+    [18.8, 4, 'To Town', 0],
+    [19, -21, 'To the Hut', Math.PI],
+    [12, -32, 'Poppy Meadow', 0],
+    [20, -43, 'Bluebell Wood', 0],
+    [12, -61, 'Sunflower Field', 0],
+    [20, -73, 'Daisy Lawn', 0],
+    [20, -83, 'Flower Town', 0],
+  ]) {
+    const y = z > 0 ? 3.15 : expansionHeight(x, z);
+    makeBox(group, x, y + 0.74, z, 0.14, 1.48, 0.14, 0x765138);
+    const sign = townSign(label, 2.6);
+    sign.position.set(x, y + 1.56, z + 0.1);
+    sign.rotation.y = facing;
+    group.add(sign);
+  }
+  return group;
+}

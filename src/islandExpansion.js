@@ -22,6 +22,7 @@ export function createIslandExpansion() {
   const terrain = new THREE.MeshLambertMaterial({ vertexColors: true });
   const coast = new THREE.Color(0xc7b883);
   const grass = new THREE.Color(0x778c47);
+  const path = new THREE.Color(0xb99c70);
   const color = new THREE.Color();
   const connector = new THREE.Mesh(
     new THREE.PlaneGeometry(3.4, 24),
@@ -48,6 +49,7 @@ export function createIslandExpansion() {
       land ||= y > 2;
       color.copy(coast).lerp(grass, THREE.MathUtils.smoothstep(y, 2.2, 3.25));
       if (meadowAt(x, z)) color.lerp(grass, 0.15).multiplyScalar(1.10);
+      if (z >= -89 && y > 2.4) color.lerp(path, 1 - THREE.MathUtils.smoothstep(Math.abs(x - 16), 1.5, 3));
       color.multiplyScalar(0.95 + 0.05 * Math.sin(x * 0.67 + z * 0.43));
       colors.push(color.r, color.g, color.b);
     }

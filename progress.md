@@ -1,6 +1,6 @@
 # Ava's Christmas (WORK-137, 13 points)
 
-Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. Town and shops are in place. The road is next.
+Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. Town and shops are in place. The road and signs are in place. Stage 2 flowers are next.
 - Vader waits and boards at volcanic and coastal airports only. Build and
   browser boarding/unboarding checks passed at all three airports.
 - Full landing, gift, wrong-airport finale and reload checks are pending.
