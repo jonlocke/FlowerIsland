@@ -773,7 +773,7 @@ function fireAtDeathStar(debug = false) {
   showMessage('Death Star destroyed!', 2.5);
 }
 
-function updateFinale(dt) {
+function updateFinale(dt, debug = false) {
   if (!finale) return;
   const { phase, airport, model } = finale;
   if (phase === 'disembarking') {
@@ -787,7 +787,7 @@ function updateFinale(dt) {
       return;
     }
     aircraft.setModel('pa24');
-  finale.model = createDeathStar(new THREE.Vector3(airport.x, airport.runwayY, airport.z));
+    finale.model = createDeathStar(new THREE.Vector3(airport.x, airport.runwayY, airport.z));
     scene.add(finale.model.group, finale.model.beam, finale.model.bolts);
     finale.model.group.scale.setScalar(0.03);
     finale.model.group.visible = false;
@@ -798,7 +798,7 @@ function updateFinale(dt) {
     aircraft.reset(runwaySpawn(airport), RUNWAY_SPAWN_YAW);
     return;
   }
-  if (phase === 'combat' && !controls.isLocked) return;
+  if (phase === 'combat' && !controls.isLocked && !(DEBUG && debug)) return;
   finale.time += phase === 'destruction' && finale.time < 1.3 ? dt * 0.68 : dt;
   const t = finale.time;
   if (phase === 'icy-gift') {
@@ -956,10 +956,10 @@ function cancelFlight() {
 }
 
 /** Update flight mode per frame. */
-function updateFlight(dt) {
+function updateFlight(dt, debug = false) {
   if (activeWorld !== 'flight') return;
   if (finale && finale.phase !== 'combat') return;
-  if (finale?.phase === 'combat' && !controls.isLocked) return;
+  if (finale?.phase === 'combat' && !controls.isLocked && !(DEBUG && debug)) return;
 
   // Check if near an airport (for boarding hint)
   const airport = nearAirport();
@@ -1638,7 +1638,9 @@ function dialogueOptions() {
           for (const [modelId, bay] of hangar.bays) bay.visible = modelId !== fleet.selected;
           if (!flightMode.boarding && !flightMode.active) {
             aircraft.setModel(fleet.selected);
-            aircraft.reset(runwaySpawn(airports[0]), RUNWAY_SPAWN_YAW);
+            aircraft.setModel(fleet.selected);
+    for (const [id, bay] of hangar.bays) bay.visible = id !== fleet.selected;
+    aircraft.reset(runwaySpawn(airports[0]), RUNWAY_SPAWN_YAW);
           }
           renderDialogue();
         },
@@ -2259,6 +2261,8 @@ function setWorld(name) {
     flightMode.inApproach = false;
     flightMode.currentAirport = null;
     flightMode.destination = null;
+    aircraft.setModel(fleet.selected);
+    for (const [id, bay] of hangar.bays) bay.visible = id !== fleet.selected;
     aircraft.reset(runwaySpawn(airports[0]), RUNWAY_SPAWN_YAW);
   } else if (name === 'blender') {
     playerCat.group.visible = thirdPerson;
@@ -2805,6 +2809,7 @@ window.__game = {
   christmasStory, questLog, fleet,
   toggleNozzles: () => aircraft.toggleVertical(),
   get nozzleMode() { return aircraft.state.vertical ? 'vertical' : 'wing-borne'; },
+  get aircraftState() { return { ...aircraft.state, position: aircraft.group.position.clone() }; },
   get aircraftProfile() { return { id: aircraft.modelId, ...aircraft.profile }; },
   get wallet() { return flowers.inventory.coins; },
   setWallet: amount => { flowers.inventory.coins = amount; },
@@ -2952,6 +2957,21 @@ window.__game = {
     return { ...flightMode };
   },
   finaleFire: () => fireAtDeathStar(true),
+  stepFinale(dt) { updateFinale(Math.min(0.1, Math.max(0, dt)), true); },
+  stepFlight(dt) { updateFlight(Math.min(0.1, Math.max(0, dt)), true); },
+  stepWalk(x, z) {
+    setThirdPerson(true);
+    catYaw = Math.atan2(x - player.x, z - player.z);
+    if (activeWorld === 'blender') islandExpansion.update(player.x, player.z);
+    keys.add('KeyW');
+    updatePlayer(0.05);
+    keys.delete('KeyW');
+  },
+  dodgeFinale: () => aircraft.barrelRoll(),
+  get finaleTargets() {
+    const model = finale?.model;
+    return model ? { generator: model.shieldTarget, turrets: model.turretTarget, core: model.target } : null;
+  },
   get finale() {
     return { phase: finale?.phase ?? null, remaining: finale?.model?.remaining ?? null, objective: finale?.model?.objective, shield: finale?.model?.pilotShield, complete: finaleComplete };
   },
@@ -3038,7 +3058,12 @@ function updateMeter(bar, v) {
   }
 }
 
+const finaleShield = document.getElementById('finale-shield');
+
 function updateHud(dt) {
+  const combat = finale?.phase === 'combat';
+  finaleShield.hidden = !combat;
+  if (combat) finaleShield.value = finale.model.pilotShield;
   const inv = flowers.inventory;
   setLabel(flowerCountEl, String(inv.red + inv.yellow + inv.blue + inv.purple));
   setLabel(bundleCountEl, `${inv.bundles} bdl`);
@@ -3093,7 +3118,8 @@ function updateHud(dt) {
   else if (activeWorld === 'flight') {
     // Flight world hints (Phase 3)
     if (flightMode.active) {
-      if (flightMode.landing) hint = 'Autoland - gliding to the runway';
+      if (aircraft.state.vertical) hint = 'Vertical mode | E climb | Q descend | Half throttle hover | N wing-borne';
+      else if (flightMode.landing) hint = 'Autoland - gliding to the runway';
       else if (flightMode.inApproach) hint = 'L - land at destination';
       else if (!flightMode.destination) hint = '1/2/3 - select destination';
       else hint = 'W nose down, S nose up · A/D roll · Q/E throttle · 1/2/3 change destination · Esc cancel';

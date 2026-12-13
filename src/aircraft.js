@@ -528,6 +528,9 @@ export function createAircraft() {
     /** Reset for a new flight, facing the given heading (radians, 0 = +Z). */
     reset(position, yaw = 0) {
       state.airborne = false;
+      state.vertical = false;
+      state.runwayRoll = 0;
+      state.landingRoll = 0;
       state.landed = false;
       state.throttle = 0.5;
       state.pitch = 0;

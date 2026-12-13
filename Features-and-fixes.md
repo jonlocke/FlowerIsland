@@ -163,3 +163,10 @@ Done:-
 11) Sound effects: When the cat jumps a swoosh sound; when the cat swipes, an aggressive meow. When the cats converse, cat chatting sounds should be played.
 12) In the background a gentle soft melody should play.
 13. Fix for item 2 (from Jon, 9 Dec 15:03): during the idle animation the cat currently rotates with the camera. The cat should stay still and the camera should orbit around it. In third person the camera should follow the cat, and moving the mouse left/right should rotate the camera. The A and D keys should rotate (turn) the cat, not strafe it.
+
+## Ava's Christmas (WORK-137)
+
+The Christmas branch adds Flower Town, themed meadows, Grandma's parcel,
+four clan cat quests, the volcanic hangar, three flyable jets, Bruno's runway
+quests and shop, and the three-phase Death Star finale. The Icy airport is
+reserved for Vader's destination. The PR records playthrough coverage.

@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Ava's Christmas
+- Explore the northern Flower Island expansion, five meadows and Flower Town.
+- Pick five new flower species and help Grandma and the clan cats through five saved quests.
+- Fly the Citation, Harrier and A320, with saved aircraft, wallet and hut-safe savings.
+- Help Bruno extend all three runways and buy cosmetic upgrades at his yard.
+- Vader waits at volcanic and coastal airports. The finale now has shield, turret and core phases followed by AVA fireworks.
+
 ### Added
 - "Stand Together" island defence, item 35 (`src/islandDefense.js`, new):
   talk to Bramble near the spawn and choose "Defend Flower Island" — an
