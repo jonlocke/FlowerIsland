@@ -1,3 +1,4 @@
+import { createBuilderShop } from './builderShop.js';
 import { createRunwayJobs } from './runwayJobs.js';
 import { createBuildersYard } from './buildersYard.js';
 import { buildFleetModel } from './jetModels.js';
@@ -247,6 +248,7 @@ const questLog = createQuestLog(questStorage, () => {
   if (gameMenu?.panel === questsPanel) renderQuests();
 });
 const flightBank = createFlightBank(questStorage, flowers.inventory);
+const builderShop = createBuilderShop(questStorage, flowers.inventory, worlds.flight, hangar);
 const runwayJobs = createRunwayJobs({
   yard: buildersYard, quests: questLog, wallet: flowers.inventory,
   flightRoot: worlds.flight, homeRoot: worlds.blender,
@@ -1498,6 +1500,10 @@ function tryInteract() {
   if (fishing.phase !== 'idle' && nearJettyTip()) { fishingInput(); return; }
   const t = talkTarget();
   if (t) { openDialogue(t); return; }
+  if (activeWorld === 'blender') {
+    const christmasReply = christmasStory.interact(player);
+    if (christmasReply) { showMessage(christmasReply); return; }
+  }
   // learned the lesson and holding the rod: cast from the very end
   if (nearJettyTip() && hasRod && learnedFishing) { startFishing(); return; }
   const spot = computeSpot();
@@ -1599,7 +1605,7 @@ function dialogueOptions() {
     }
   }
   if (talkCat.kind === 'bruno') {
-    for (const option of runwayJobs.options()) {
+    for (const option of [...runwayJobs.options(), ...builderShop.options()]) {
       opts.push({ label: option.label, run() {
         dlgReply = option.reply();
         renderDialogue();
@@ -1906,7 +1912,13 @@ function renderQuests() {
     const progress = quest.id === 'market' ? `${Math.min(lifetimeEarned, GOAL_CREDITS)}/${GOAL_CREDITS} credits`
       : quest.id === 'gateway' ? `${Math.min(lifetimeEarned, GATEWAY_CREDITS)}/${GATEWAY_CREDITS} credits`
         : quest.id === 'flights' ? `${questLog.passengerFlights}/3 flights` : '';
-    objective.textContent = !completed && progress ? `${quest.objective} ${progress}.` : quest.objective;
+    const runway = ['long-runway', 'ice-runway', 'seagull-runway'].includes(quest.id);
+    const count = questLog.count(quest.id, runway ? 'crate-' : '');
+    const gullProgress = quest.id === 'seagull-runway' ? `${Number(questLog.hasStep(quest.id, 'gulls'))}/1 gull family moved.` : '';
+    const counter = quest.target ? `${Math.min(quest.target, count)}/${quest.target} ${quest.counter}.` : progress;
+    objective.textContent = [
+      quest.giver && `From ${quest.giver}.`, quest.objective, counter, gullProgress,
+    ].filter(Boolean).join(' ');
     heading.append(title, status);
     item.append(heading, objective);
     questList.append(item);
@@ -2928,7 +2940,7 @@ window.__game = {
     return { phase: finale?.phase ?? null, remaining: finale?.model?.remaining ?? null, complete: finaleComplete };
   },
   get islandDefense() { return { ...islandDefense.state, completed: islandDefense.completed }; },
-  runwayJobs,
+  runwayJobs, builderShop,
   get airports() {
     return airports.map((a) => ({ name: a.name, x: a.x, z: a.z, runwayY: a.runwayY, runwayLength: a.runwayLength ?? 26, extended: runwayJobs.isExtended(a.name), waiting: a.waiting.visible, waitingVader: vaderWaitsAt(a) && a.waitingVader.visible }));
   },
@@ -3214,6 +3226,11 @@ renderer.setAnimationLoop(() => {
   const turning = keys.has('KeyA') || keys.has('KeyD');
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
+  const buildAirport = activeWorld === 'flight' ? runwayJobs.building : null;
+  if (buildAirport) {
+    camera.position.set(buildAirport.x + 24, buildAirport.runwayY + 10, buildAirport.z - 13);
+    camera.lookAt(buildAirport.x + 18, buildAirport.runwayY + 0.5, buildAirport.z);
+  }
   const lightCenter = activeWorld !== 'code'
     ? flightLightAnchor.set(Math.round(player.x / 12) * 12, 0, Math.round(player.z / 12) * 12)
     : undefined;
@@ -3221,6 +3238,8 @@ renderer.setAnimationLoop(() => {
   canopyTime.value += dt;
   runwayJobs.update(dt);
   const islandTime = dayNight.getTime();
+  if (activeWorld === 'blender') christmasStory.update(player, canopyTime.value, islandTime.hours);
+  if (activeWorld === 'flight') builderShop.update(canopyTime.value, dayNight.getNight(), runwayJobs.isExtended('volcanic'));
   islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
   flowers.setNight(dayNight.getNight(), dt);
   if (!dayNight.isDarkNow() || activeWorld !== 'blender') headlampOn = false;
