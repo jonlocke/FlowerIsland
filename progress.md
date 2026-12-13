@@ -20,3 +20,8 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - The first redesigned town sweep measured 4.32 FPS at the same 28 chunks. Reduced flower geometry and disabled town point lights in daylight and at a distance after that sweep.
 - Added a short takeoff roll for standard planes while preserving the longer A320 roll, Harrier hover and the scripted finale launch.
 - Chromium verified all five Christmas quests, the post-office walk-in route, fishing, Bruno paint, Citation ground roll and takeoff, North Pole gift, finale retry, all phases and return. No console errors.
+
+## Round 2
+
+- Fresh home saves rendered the flight fixtures before the first Gateway trip. Mount the hangar and yard on the volcanic island at load time and detach them on return.
+- Next: kitten gate and shortcut, Alpine town, hills and mist, fisherman-style characters, Ava's flowers.

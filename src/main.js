@@ -137,6 +137,7 @@ const worlds = { blender: new THREE.Group(), code: new THREE.Group(), flight: ne
 worlds.blender.name = 'blender-world';
 worlds.code.name = 'code-chunk-world';
 worlds.flight.name = 'flight-world';
+worlds.code.visible = worlds.flight.visible = false;
 scene.add(worlds.blender, worlds.code, worlds.flight);
 const islandExpansion = createIslandExpansion();
 scene.add(islandExpansion.group);
@@ -153,10 +154,10 @@ for (const [id, bay] of hangar.bays) {
   bay.add(model);
 }
 const buildersYard = createBuildersYard();
-worlds.flight.add(hangar.group, buildersYard.group);
 function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
   flightWorldData = createFlightWorld();
+  flightWorldData.group.getObjectByName('island-volcanic').add(hangar.group, buildersYard.group);
   worlds.flight.add(flightWorldData.group);
   islandHorizon.addWater('flight', flightWorldData.group.getObjectByName('flight-water'), null, flightWorldData.shore);
   createAirports();
@@ -170,6 +171,8 @@ function loadFlightWorld() {
 }
 function unloadFlightWorld() {
   if (!flightWorldData) return;
+  hangar.group.removeFromParent();
+  buildersYard.group.removeFromParent();
   islandHorizon.removeWater('flight');
   flightWorldData.shore.texture.dispose();
   worlds.flight.remove(flightWorldData.group);
