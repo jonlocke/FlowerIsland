@@ -20,9 +20,29 @@ export function createDeathStar(origin) {
     new T.MeshStandardMaterial({ color: 0x242d3c }),
   );
   seam.rotation.x = Math.PI / 2;
+  const hullBands = new T.Group();
+  for (const height of [-5.2, -2.65, 2.65, 5.2]) {
+    const radius = Math.sqrt(8.5 ** 2 - height ** 2);
+    const band = new T.Mesh(new T.TorusGeometry(radius, 0.045, 5, 48), seam.material);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = height;
+    hullBands.add(band);
+  }
+  const portholes = new T.InstancedMesh(new T.BoxGeometry(0.085, 0.068, 0.23),
+    new T.MeshBasicMaterial({ color: 0xcde5e8 }), 64);
+  const port = new T.Object3D();
+  for (let i = 0; i < portholes.count; i++) {
+    const angle = i * Math.PI / 16;
+    const y = i < 32 ? 0.63 : -0.66;
+    port.position.set(Math.cos(angle) * 8.49, y, Math.sin(angle) * 8.49);
+    port.rotation.y = -angle;
+    port.updateMatrix();
+    portholes.setMatrixAt(i, port.matrix);
+  }
+  hullBands.add(portholes);
   const dish = new T.Group();
-  dish.rotation.y = -Math.PI / 2;
-  dish.rotation.x = -0.4;
+  const coreOffset = new T.Vector3(-7, 3, 0);
+  dish.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), coreOffset.clone().normalize());
   const dishRim = new T.Mesh(
     new T.CircleGeometry(2.55, 28),
     new T.MeshStandardMaterial({ color: 0x404b58, side: T.DoubleSide }),
@@ -32,10 +52,15 @@ export function createDeathStar(origin) {
     new T.TorusGeometry(1.1, 0.19, 8, 24),
     new T.MeshBasicMaterial({ color: 0x9cf8a4 }),
   );
-  core.position.z = 8.35;
-  dish.add(dishRim, core);
-  group.add(hull, seam, dish);
-  const target = group.position.clone().add(new T.Vector3(-7, 3, 0));
+  core.position.z = 8.56;
+  const rim = new T.Mesh(new T.TorusGeometry(2.52, 0.09, 6, 36), seam.material);
+  rim.position.z = 8.36;
+  const emitter = new T.Mesh(new T.OctahedronGeometry(0.56),
+    new T.MeshBasicMaterial({ color: 0xb8ffcf }));
+  emitter.position.z = 8.49;
+  dish.add(dishRim, rim, core, emitter);
+  group.add(hull, hullBands, seam, dish);
+  const target = group.position.clone().add(coreOffset);
   const shieldTarget = group.position.clone().add(new T.Vector3(-12, -2, -12));
   const island = new T.Group();
   island.position.set(-12, -3.1, -12);
@@ -46,8 +71,32 @@ export function createDeathStar(origin) {
   const generator = new T.Mesh(new T.OctahedronGeometry(1.0), new T.MeshBasicMaterial({ color: 0x79e8ff }));
   generator.position.y = 1.1;
   island.add(rock, turf, generator);
-  const shield = new T.Mesh(new T.SphereGeometry(9.15, 24, 16),
-    new T.MeshBasicMaterial({ color: 0x71c8ff, wireframe: true, transparent: true, opacity: 0.22, depthWrite: false }));
+  const shield = new T.Mesh(new T.SphereGeometry(9.15, 36, 24), new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    uniforms: { strength: { value: 0.6 }, time: { value: 0 } },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vView;
+      varying float vHeight;
+      void main() {
+        vec4 p = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = -p.xyz;
+        vHeight = position.y;
+        gl_Position = projectionMatrix * p;
+      }
+    `,
+    fragmentShader: `
+      uniform float strength, time;
+      varying vec3 vNormal, vView;
+      varying float vHeight;
+      void main() {
+        float rim = pow(1.0 - max(0.0, dot(normalize(vNormal), normalize(vView))), 2.45);
+        float ripple = pow(0.5 + 0.5 * sin(vHeight * 1.8 - time * 1.5), 14.0);
+        gl_FragColor = vec4(0.34, 0.76, 1.0, strength * (rim * 0.47 + ripple * 0.10 + 0.035));
+      }
+    `,
+  }));
   group.add(island, shield);
   const turretTarget = group.position.clone().add(new T.Vector3(-8, -2.8, 4));
   const turretBank = new T.Group();
@@ -80,6 +129,11 @@ export function createDeathStar(origin) {
   );
   burst.visible = false;
   group.add(burst);
+  const shockwave = new T.Mesh(new T.TorusGeometry(1, 0.024, 9, 64),
+    new T.MeshBasicMaterial({ color: 0xffda92, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+  shockwave.rotation.set(0.15, Math.PI / 2, 0);
+  shockwave.visible = false;
+  group.add(shockwave);
   const chain = Array.from({ length: 11 }, (_, index) => {
     const flash = new T.Mesh(new T.SphereGeometry(1, 10, 7),
       new T.MeshBasicMaterial({ color: index % 2 ? 0xff9046 : 0xffe099, transparent: true, depthWrite: false }));
@@ -179,8 +233,10 @@ export function createDeathStar(origin) {
       }
       shotTime = Math.max(0, shotTime - dt);
       shimmer = Math.max(0, shimmer - dt * 3);
-      shield.material.opacity = 0.16 + shimmer * 0.56;
+      shield.material.uniforms.strength.value = 0.64 + shimmer * 0.31;
+      shield.material.uniforms.time.value = orbitTime;
       generator.rotation.y += dt * 1.8;
+      emitter.rotation.z = orbitTime * 0.7;
       beam.visible = shotTime > 0;
       beam.material.opacity = Math.min(1, shotTime * 10);
       shell.emissive.setHex(0xa44228);
@@ -234,10 +290,13 @@ export function createDeathStar(origin) {
     },
     explode(progress) {
       const time = progress * 6.3;
-      hull.visible = seam.visible = dish.visible = time < 1.2;
+      hull.visible = hullBands.visible = seam.visible = dish.visible = time < 1.2;
       burst.visible = time >= 0.65 && time < 2.4;
       burst.scale.setScalar(1 + Math.max(0, time - 0.65) * 11);
       burst.material.opacity = T.MathUtils.clamp(1 - (time - 0.65) / 1.75, 0, 1);
+      shockwave.visible = time >= 0.8 && time < 2.85;
+      shockwave.scale.setScalar(5 + Math.max(0, time - 0.8) * 13);
+      shockwave.material.opacity = (1 - T.MathUtils.smoothstep(time, 0.95, 2.85)) * 0.7;
       chain.forEach((flash, index) => {
         const age = time - index * 0.105;
         flash.visible = age >= 0 && age < 0.8;
@@ -266,7 +325,7 @@ export function createDeathStar(origin) {
         sparks.forEach((spark, i) => {
           pose.position.copy(spark).multiplyScalar(spread);
           pose.rotation.set(time, i, time * 2);
-          pose.scale.setScalar(0.65 + 0.36 * Math.sin(time * 14 + i * 1.73));
+          pose.scale.setScalar(0.78 + 0.18 * Math.sin(time * 4 + i * 1.73));
           pose.updateMatrix();
           fireworks.setMatrixAt(i, pose.matrix);
         });
@@ -281,10 +340,12 @@ export function createDeathStar(origin) {
       group.removeFromParent();
       beamGeometry.dispose();
       beam.material.dispose();
+      const materials = new Set();
       group.traverse(node => {
         node.geometry?.dispose();
-        node.material?.dispose();
+        if (node.material) materials.add(node.material);
       });
+      for (const material of materials) material.dispose();
     },
   };
 }

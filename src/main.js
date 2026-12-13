@@ -141,7 +141,7 @@ scene.add(worlds.blender, worlds.code, worlds.flight);
 const islandExpansion = createIslandExpansion();
 scene.add(islandExpansion.group);
 const flowerTown = createFlowerTown();
-worlds.blender.add(flowerTown, createTownSigns());
+worlds.blender.add(flowerTown.group, createTownSigns());
 let activeWorld = 'blender';
 
 // Flight world (List 3): loaded on-demand, contains three island regions
@@ -565,7 +565,7 @@ function takeoff() {
   flightMode.boarding = false;
   walkers.cancel();
   aircraft.boardPassengers(aircraft.profile.capacity, flightMode.hasVader); // anyone still walking boards instantly
-  aircraft.takeoff();
+  aircraft.takeoff({ fromRunway: true });
   showMessage('Takeoff! W nose down, S nose up, A/D roll, Q/E throttle');
 }
 
@@ -1650,9 +1650,11 @@ function dialogueOptions() {
           for (const [modelId, bay] of hangar.bays) bay.visible = modelId !== fleet.selected;
           if (!flightMode.boarding && !flightMode.active) {
             aircraft.setModel(fleet.selected);
-            aircraft.setModel(fleet.selected);
-    for (const [id, bay] of hangar.bays) bay.visible = id !== fleet.selected;
-    aircraft.reset(runwaySpawn(airports[0]), RUNWAY_SPAWN_YAW);
+            const volcanic = airports.find(airport => airport.name === 'volcanic');
+            aircraft.reset(runwaySpawn(volcanic), RUNWAY_SPAWN_YAW);
+          }
+          if (fleet.selected === id && !requirement) {
+            dlgReply += ' Follow the yellow line to the runway to board.';
           }
           renderDialogue();
         },
@@ -1836,7 +1838,11 @@ function renderDialogue() {
       ? 'Those pesky foxes in their speedboats are scaring the fish again. I had a bite just before they came roaring past!'
       : talkCat.kind === 'ticket'
         ? 'The ticket agent looks up from the timetable.'
-        : `${talkCat.cat.name} blinks at you, tail curled.`);
+        : talkCat.kind === 'mechanic'
+          ? 'Welcome, pilot! Pick a plane here, then meet it on the runway.'
+          : talkCat.kind === 'grandma'
+            ? 'Hello, love. Come see what came in the post!'
+            : `${talkCat.cat.name} blinks at you, tail curled.`);
   dlgOptionsEl.innerHTML = '';
   for (const opt of dialogueOptions()) {
     const b = document.createElement('button');
@@ -1867,7 +1873,7 @@ function openDialogue(t) {
   dialogueEl.classList.remove('hidden');
 }
 
-function closeDialogue() {
+function closeDialogue(relock = true) {
   dialogueOpen = false;
   talkCat = null;
   dlgReply = null;
@@ -1875,7 +1881,7 @@ function closeDialogue() {
   // Re-capture the mouse straight away instead of re-showing the start
   // overlay; closeDialogue runs inside a click or keydown, so the
   // pointer-lock request has a user gesture behind it.
-  controls.lock();
+  if (relock) controls.lock();
 }
 
 // ---------------------------------------------------------------- journal
@@ -2563,7 +2569,7 @@ function travelGateway(to) {
   }
   chirp();
   showMessage(to === 'flight'
-    ? 'The world ripples - FireStar transforms into a girl pilot, ready for flight.'
+    ? 'Welcome, pilot! Mia is at the volcanic hangar beside Bruno.'
     : 'The world ripples - the girl pilot transforms back into FireStar, home on Flower Island.', 4);
   return true;
 }
@@ -2865,7 +2871,7 @@ if (DEBUG) window.__game = {
     const b = typeof sel === 'number' ? kids[sel] : kids.find((k) => k.textContent.includes(sel));
     if (b) b.click();
   },
-  dlgClose: closeDialogue,
+  dlgClose: () => closeDialogue(false),
   openJournal,
   closeJournal,
   get journal() {
@@ -3300,7 +3306,10 @@ renderer.setAnimationLoop(() => {
   canopyTime.value += dt;
   runwayJobs.update(dt);
   const islandTime = dayNight.getTime();
-  if (activeWorld === 'blender') christmasStory.update(player, canopyTime.value, islandTime.hours);
+  if (activeWorld === 'blender') {
+    christmasStory.update(player, canopyTime.value, islandTime.hours);
+    flowerTown.setNight(dayNight.getNight(), player);
+  }
   if (activeWorld === 'flight') builderShop.update(canopyTime.value, dayNight.getNight(), runwayJobs.isExtended('volcanic'));
   islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
   flowers.setNight(dayNight.getNight(), dt);

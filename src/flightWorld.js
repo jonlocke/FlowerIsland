@@ -21,6 +21,7 @@ const RUNWAY_VALLEY = 9;
 const COAST_PROGRESS = 0.54;
 const SKIRT_DEPTH = PLATEAU_Y / THREE.MathUtils.smoothstep(COAST_PROGRESS, 0, 1);
 const CRATER = { x: 12, z: -44, rim: 7, lavaY: 36.15 };
+export const VOLCANIC_HANGAR = { x: 20, z: -19, y: PLATEAU_Y };
 export const VOLCANO_TRAIL = [
   [23, -10, 3], [36, -14, 4.2], [44, -23, 8.6], [35, -29, 14],
   [20, -26, 19], [7, -28, 24.2], [2, -35, 28.4], [13, -35.5, 33.2],
@@ -98,7 +99,10 @@ function trailGrade(x, z) {
 }
 
 function southApronDistance(x, z) {
-  return Math.max(-30 - x, x - 11, -24 - z, z + 8, 0);
+  const yard = Math.max(0 - x, x - 11, -17 - z, z + 8, 0);
+  const hangar = Math.max(VOLCANIC_HANGAR.x - 11 - x, x - VOLCANIC_HANGAR.x - 10,
+    VOLCANIC_HANGAR.z - 6 - z, z - VOLCANIC_HANGAR.z - 9, 0);
+  return Math.min(yard, hangar);
 }
 
 function terrainHeight(x, z, name) {

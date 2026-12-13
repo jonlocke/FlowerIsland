@@ -3,10 +3,17 @@ import { createClanCat } from './cat.js';
 import { makeBox, townSign } from './flowerTown.js';
 import { expansionHeight } from './islandExpansion.js';
 
-export function storyStop(group, x, z, label, color) {
+function detail(group, geometry, color, x, y, z) {
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color }));
+  mesh.position.set(x, y, z);
+  group.add(mesh);
+  return mesh;
+}
+
+function storyStop(group, x, z, label, decorate) {
   const y = expansionHeight(x, z);
   const prop = new THREE.Group();
-  makeBox(prop, 0, 0.19, 0, 0.42, 0.38, 0.35, color);
+  decorate(prop);
   const sign = townSign(label, 2.4);
   sign.position.y = 0.95;
   prop.position.set(x, y, z);
@@ -15,12 +22,36 @@ export function storyStop(group, x, z, label, color) {
   return { prop, near: player => Math.hypot(player.x - x, player.z - z) < 2.5 };
 }
 
+function mailBox(prop) {
+  makeBox(prop, 0, 0.19, 0, 0.13, 0.38, 0.13, 0x775138);
+  makeBox(prop, 0, 0.46, 0, 0.52, 0.37, 0.39, 0xb65551);
+  makeBox(prop, 0, 0.66, 0, 0.6, 0.095, 0.45, 0xefecdf);
+  makeBox(prop, 0, 0.52, 0.202, 0.29, 0.06, 0.025, 0x493834);
+  makeBox(prop, 0, 0.421, 0.205, 0.19, 0.078, 0.026, 0xe9bd81);
+}
+
+function shopBoard(color) {
+  return prop => {
+    for (const x of [-0.24, 0.24]) makeBox(prop, x, 0.3, 0, 0.075, 0.6, 0.16, 0x805941);
+    makeBox(prop, 0, 0.41, 0.09, 0.56, 0.33, 0.09, color);
+    makeBox(prop, 0, 0.42, 0.143, 0.44, 0.23, 0.027, 0xf4deaa);
+  };
+}
+
+function basket(prop) {
+  detail(prop, new THREE.CylinderGeometry(0.47, 0.34, 0.25, 14), 0xb17c45, 0, 0.14, 0);
+  for (const y of [0.07, 0.15, 0.23]) {
+    detail(prop, new THREE.TorusGeometry(0.34 + y * 0.45, 0.029, 6, 14), 0xe4b576, 0, y, 0).rotation.x = Math.PI / 2;
+  }
+  detail(prop, new THREE.SphereGeometry(1, 10, 6).scale(0.38, 0.05, 0.36), 0x8ba9b5, 0, 0.267, 0);
+}
+
 export function createMailRun({ group, quests, reward }) {
   const id = 'midnight-mail';
   const stops = [
-    storyStop(group, 7, -30, "Snowpaw's meadow", 0xb65551),
-    storyStop(group, 34, -42, "Storm's wood", 0xb65551),
-    storyStop(group, 15, -85, "Thistle's town", 0xb65551),
+    storyStop(group, 7, -30, "Snowpaw's meadow", mailBox),
+    storyStop(group, 34, -42, "Storm's wood", mailBox),
+    storyStop(group, 15, -85, "Thistle's town", mailBox),
   ];
   let night = false;
   return {
@@ -57,15 +88,30 @@ export function createMailRun({ group, quests, reward }) {
 export function createFlowerThief({ group, quests, reward }) {
   const id = 'flower-thief';
   const clues = [
-    storyStop(group, 9, -34, 'Dropped petals', 0xce5763),
-    storyStop(group, 22, -54, 'Little paw prints', 0x84624f),
-    storyStop(group, 34, -67, 'Scout droids', 0x647686),
+    storyStop(group, 9, -34, 'Dropped petals', prop => {
+      for (let i = 0; i < 7; i++) {
+        const angle = i * 2.39996;
+        detail(prop, new THREE.SphereGeometry(1, 7, 4).scale(0.12, 0.028, 0.065), 0xd35460,
+          Math.sin(angle) * 0.31, 0.045, Math.cos(angle) * 0.31).rotation.y = angle;
+      }
+    }),
+    storyStop(group, 22, -54, 'Little paw prints', prop => {
+      for (const side of [-1, 1]) {
+        detail(prop, new THREE.SphereGeometry(1, 7, 4).scale(0.092, 0.015, 0.083), 0x635141,
+          side * 0.16, 0.03, side * 0.16);
+        for (const toe of [-1, 0, 1]) detail(prop, new THREE.SphereGeometry(0.033, 6, 4).scale(1, 0.4, 1),
+          0x635141, side * 0.16 + toe * 0.065, 0.03, side * 0.16 - 0.092 - (1 - Math.abs(toe)) * 0.024);
+      }
+    }),
+    storyStop(group, 34, -67, 'Scout droids', prop => {
+      for (const x of [-0.55, 0.55]) {
+        detail(prop, new THREE.SphereGeometry(1, 8, 5).scale(0.27, 0.23, 0.26), 0x8297aa, x, 0.36, 0);
+        detail(prop, new THREE.SphereGeometry(0.078, 8, 5), 0xbce5fa, x, 0.4, 0.245);
+        makeBox(prop, x - 0.15, 0.14, 0.01, 0.09, 0.26, 0.13, 0x5f6870);
+        makeBox(prop, x + 0.15, 0.14, 0.01, 0.09, 0.26, 0.13, 0x5f6870);
+      }
+    }),
   ];
-  const droids = clues[2].prop;
-  for (const x of [-0.65, 0.65]) {
-    makeBox(droids, x, 0.3, 0, 0.37, 0.52, 0.37, 0x8b9aab);
-    makeBox(droids, x, 0.43, 0.2, 0.24, 0.07, 0.03, 0xbce5fa);
-  }
   return {
     options(name) {
       if (name !== 'Storm' || quests.status(id) === 'complete') return [];
@@ -95,13 +141,13 @@ export function createFlowerThief({ group, quests, reward }) {
 export function createLostKitten({ group, quests, reward }) {
   const id = 'lost-kitten';
   const stops = [
-    storyStop(group, 7, -87.8, 'Ask at the bakery', 0xd59964),
-    storyStop(group, 25, -87.8, 'Ask at the toy shop', 0x83a7bb),
-    storyStop(group, 17.6, -97.7, 'Look in the basket', 0x9c7049),
+    storyStop(group, 7.65, -89.4, 'Ask at the bakery', shopBoard(0xd59964)),
+    storyStop(group, 25.65, -89.4, 'Ask at the toy shop', shopBoard(0x83a7bb)),
+    storyStop(group, 18.1, -96.65, 'Look in the basket', basket),
   ];
   const kitten = createClanCat({ name: 'Button', fur: 0xd7985f, belly: 0xf6d9af });
   kitten.group.scale.setScalar(0.46);
-  kitten.group.position.copy(stops[2].prop.position).add(new THREE.Vector3(0, 0.37, 0));
+  kitten.group.position.copy(stops[2].prop.position).add(new THREE.Vector3(0, 0.29, -0.08));
   group.add(kitten.group);
   let lastTime;
   return {
@@ -146,7 +192,15 @@ export function createLostKitten({ group, quests, reward }) {
 
 export function createFlowerShow({ group, quests, reward }) {
   const id = 'flower-show';
-  const display = storyStop(group, 19, -98, 'Flower Show', 0xd177a1);
+  const display = storyStop(group, 19, -98, 'Flower Show', prop => {
+    makeBox(prop, 0, 0.36, 0, 0.76, 0.1, 0.43, 0x9a6a45);
+    for (const x of [-0.29, 0.29]) makeBox(prop, x, 0.17, 0, 0.09, 0.34, 0.38, 0x845739);
+    for (const [i, color] of [0xcf4559, 0x7461b6, 0xf3bc43].entries()) {
+      const x = (i - 1) * 0.23;
+      detail(prop, new THREE.CylinderGeometry(0.077, 0.063, 0.13, 8), 0xd177a1, x, 0.46, 0);
+      detail(prop, new THREE.SphereGeometry(0.083, 8, 6), color, x, 0.65 + i % 2 * 0.07, 0);
+    }
+  });
   return {
     options(name) {
       if (name === 'Ember' && quests.status(id) !== 'complete') return [{ label: 'Enter the flower show', reply() {
@@ -163,7 +217,7 @@ export function createFlowerShow({ group, quests, reward }) {
     },
     update() { display.prop.visible = !!quests.status(id); },
     picked(bloom) {
-      if (bloom.position.z < -15) quests.step(id, bloom.userData.species);
+      if (bloom.position.z < -15) quests.step(id, bloom.userData.species, { beforeDiscovery: true });
     },
   };
 }
