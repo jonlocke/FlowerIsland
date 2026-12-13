@@ -774,6 +774,8 @@ function fireAtDeathStar(debug = false) {
   }
   setDeathStarEncounterActive(false);
   finale.model.clearShots();
+  aircraft.group.visible = false;
+  swoosh();
   finale.phase = 'destruction';
   finale.time = 0;
   finaleComplete = true;
@@ -3380,6 +3382,7 @@ renderer.setAnimationLoop(() => {
   if (flightFoxBoats.group.visible) flightFoxBoats.update(dt, elapsed);
   if (flightWorldData) updateForestCulling(flightWorldData.group, camera);
   frameFinale(dt);
+  if (activeWorld === 'blender') christmasStory.frame(camera);
   frameIslandDefense();
   islandHorizon.update(camera, dayNight.getNight(), activeWorld, dt, dayNight.solarDirection);
   islandHorizon.renderReflection(renderer, camera, activeWorld);

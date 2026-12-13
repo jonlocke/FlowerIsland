@@ -63,7 +63,12 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   grandma.group.position.set(POST_COUNTER.x, POST_COUNTER.y, POST_COUNTER.z);
   const group = new THREE.Group();
   const garden = plantMessage();
-  group.add(grandma.group, garden);
+  const lookout = townSign('Look at your Christmas garden', 4.5);
+  lookout.position.set(SECRET_GARDEN.x, expansionHeight(SECRET_GARDEN.x, SECRET_GARDEN.z - 8) + 1.2,
+    SECRET_GARDEN.z - 8);
+  group.add(grandma.group, garden, lookout);
+  let timeNow = 0;
+  let lookUntil = 0;
 
   const missions = [createFlowerShow({ group, quests, reward }), createLostKitten({ group, quests, reward }), createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
 
@@ -103,8 +108,10 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   function update(player, time, hours) {
     for (const mission of missions) mission.update?.(player, time, hours);
     for (const [cat, marker] of markers) marker.visible = options(cat.name).length > 0;
+    timeNow = Math.max(timeNow, time);
     grandma.update(time);
     garden.visible = quests.count('parcel') === 5;
+    lookout.visible = garden.visible;
     if (garden.visible && quests.status('parcel') === 'active'
         && Math.hypot(player.x - SECRET_GARDEN.x, player.z - SECRET_GARDEN.z) < 12) {
       quests.complete('parcel');
@@ -113,6 +120,10 @@ export function createChristmasStory({ quests, reward, clanCats }) {
   }
 
   function interact(player) {
+    if (lookout.visible && Math.hypot(player.x - lookout.position.x, player.z - lookout.position.z) < 4) {
+      lookUntil = timeNow + 5;
+      return 'The cats made this just for you!';
+    }
     for (const mission of missions) {
       const reply = mission.interact?.(player);
       if (reply) return reply;
@@ -122,6 +133,12 @@ export function createChristmasStory({ quests, reward, clanCats }) {
 
   return {
     group, grandma, options, update, interact,
+    frame(camera) {
+      if (timeNow >= lookUntil) return;
+      camera.position.set(SECRET_GARDEN.x, 24, SECRET_GARDEN.z + 1.5);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(SECRET_GARDEN.x, 5, SECRET_GARDEN.z);
+    },
     picked: bloom => missions.forEach(mission => mission.picked?.(bloom)),
   };
 }
