@@ -1,4 +1,4 @@
-import { buildCitation, buildHarrier } from './jetModels.js';
+import { buildFleetModel } from './jetModels.js';
 import { createFlightBank, createFleet, FLEET } from './flightBank.js';
 import { createHangar } from './hangar.js';
 import { createChristmasStory } from './christmasStory.js';
@@ -144,8 +144,11 @@ let activeWorld = 'blender';
 // Flight world (List 3): loaded on-demand, contains three island regions
 let flightWorldData = null;
 const hangar = createHangar();
-hangar.bays.get('citation').add(buildCitation());
-hangar.bays.get('harrier').add(buildHarrier());
+for (const [id, bay] of hangar.bays) {
+  const model = buildFleetModel(id);
+  model.scale.setScalar(id === 'a320' ? 0.72 : 0.84);
+  bay.add(model);
+}
 worlds.flight.add(hangar.group);
 function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
@@ -425,8 +428,9 @@ const flightInput = { pitch: 0, roll: 0, throttleDelta: 0 };
 const RUNWAY_SPAWN_OFFSET = -7;
 const RUNWAY_SPAWN_YAW = Math.PI / 2; // nose points toward +X (east)
 function runwaySpawn(airport) {
+  const offset = aircraft.modelId === 'a320' && airport.runwayLength > 26 ? -23 : RUNWAY_SPAWN_OFFSET;
   return new THREE.Vector3(
-    airport.x + RUNWAY_SPAWN_OFFSET,
+    airport.x + offset,
     airport.runwayY + 0.75,
     airport.z,
   );
@@ -557,7 +561,8 @@ function takeoff() {
 function selectDestination(destIndex) {
   if (!flightMode.active || flightMode.landing || finale) return;
   const dest = airports[destIndex];
-  if (!dest || dest === flightMode.currentAirport || dest === flightMode.destination) return;
+  if (!dest || dest === flightMode.destination) return;
+  if (dest === flightMode.currentAirport && aircraft.modelId !== 'a320') return;
   flightMode.destination = dest;
   flightMode.inApproach = false;
   flightMode.landingHintShown = false;
@@ -1583,6 +1588,11 @@ function dialogueOptions() {
         label: `${model.name} · ${action}${requirement ? ` · ${requirement}` : ''}`,
         run() {
           dlgReply = owned ? fleet.select(id) : fleet.buy(id);
+          for (const [modelId, bay] of hangar.bays) bay.visible = modelId !== fleet.selected;
+          if (!flightMode.boarding && !flightMode.active) {
+            aircraft.setModel(fleet.selected);
+            aircraft.reset(runwaySpawn(airports[0]), RUNWAY_SPAWN_YAW);
+          }
           renderDialogue();
         },
       });

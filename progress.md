@@ -1,6 +1,6 @@
 # Ava's Christmas (WORK-137, 13 points)
 
-Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. Town and shops are in place. The road and signs are in place. Stage 2 flowers are complete. Grandma and the parcel quest are complete. Midnight Mail Run is in place. The Flower Thief is in place. The Lost Kitten is in place. The Flower Show is in place. The flight hangar and Mia are in place. Wallet, safe savings and aircraft ownership are saved. Citation is in place. Harrier and vertical mode are in place. The A320 is next.
+Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. Town and shops are in place. The road and signs are in place. Stage 2 flowers are complete. Grandma and the parcel quest are complete. Midnight Mail Run is in place. The Flower Thief is in place. The Lost Kitten is in place. The Flower Show is in place. The flight hangar and Mia are in place. Wallet, safe savings and aircraft ownership are saved. Citation is in place. Harrier and vertical mode are in place. A320 is in place. Bruno and his yard are next.
 - Vader waits and boards at volcanic and coastal airports only. Build and
   browser boarding/unboarding checks passed at all three airports.
 - Full landing, gift, wrong-airport finale and reload checks are pending.
@@ -23,3 +23,5 @@ Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. 
 - The mail route uses named dropboxes for the cats so the original cats stay available at home.
 
 - Carry Vader independently from ordinary seat counts so any aircraft can take him to the North Pole. Use the PA-24 for the finale to match its scripted boarding and keep the battle reachable.
+
+- The A320 uses a longer ground roll and landing roll. Parked models are scaled to fit the hangar bays.

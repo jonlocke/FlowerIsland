@@ -1,4 +1,4 @@
-import { JET_BUILDERS } from './jetModels.js';
+import { JET_BUILDERS, buildFleetModel } from './jetModels.js';
 import { FLEET } from './flightBank.js';
 // Low-poly aircraft for the flight world (List 3 Phase 3).
 // PA-24-style prop plane with red-and-white paint scheme, registration 11P.
@@ -197,6 +197,8 @@ export function createAircraft() {
   const state = {
     airborne: false,
     vertical: false,
+    runwayRoll: 0,
+    landingRoll: 0,
     throttle: 0.5, // 0..1
     pitch: 0, // rad, positive = nose up
     roll: 0, // rad, positive = right bank
@@ -251,7 +253,7 @@ export function createAircraft() {
       profile = FLEET[modelId];
       for (const piece of original) piece.visible = modelId === 'pa24';
       if (builder && !models.has(id)) {
-        const model = builder();
+        const model = buildFleetModel(id);
         models.set(id, model);
         group.add(model);
       }
@@ -325,6 +327,11 @@ export function createAircraft() {
     /** Take off: set airborne, climb. */
     takeoff() {
       state.airborne = true;
+      if (modelId === 'a320') {
+        state.runwayRoll = 2.5;
+        state.speed = 1;
+        return;
+      }
       state.speed = profile.speed * 0.6;
       state.pitch = state.vertical ? 0 : 0.15;
       if (state.vertical) state.throttle = 0.85;
@@ -367,6 +374,25 @@ export function createAircraft() {
         state.speed = 0;
         group.position.y = Math.max(0.8, group.position.y + lift * dt);
         group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+        return false;
+      }
+
+      if (state.runwayRoll > 0) {
+        state.runwayRoll = Math.max(0, state.runwayRoll - dt);
+        state.speed = Math.min(17, state.speed + 6.4 * dt);
+        group.position.x += Math.sin(state.yaw) * state.speed * dt;
+        if (!state.runwayRoll) state.pitch = 0.19;
+        return false;
+      }
+      if (state.landingRoll > 0) {
+        state.landingRoll = Math.max(0, state.landingRoll - dt);
+        group.position.x += Math.sin(state.autoland.yaw) * state.landingRoll * 8 * dt;
+        if (!state.landingRoll) {
+          state.autoland = null;
+          state.airborne = false;
+          state.landed = true;
+          state.speed = 0;
+        }
         return false;
       }
 

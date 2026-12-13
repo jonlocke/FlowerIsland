@@ -1,3 +1,4 @@
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three';
 
 const WHITE = 0xeae8df;
@@ -67,4 +68,40 @@ export function buildHarrier() {
   return group;
 }
 
-export const JET_BUILDERS = { citation: buildCitation, harrier: buildHarrier };
+export function buildA320() {
+  const group = new THREE.Group();
+  const blue = 0x3a6590;
+  tube(group, WHITE, 0, 0.03, 0, 0.76, 0.68, 6.1);
+  tube(group, WHITE, 0, 0.03, 3.32, 0.16, 0.76, 0.64);
+  tube(group, WHITE, 0, 0.03, -3.37, 0.68, 0.14, 0.78);
+  box(group, GLASS, 0, 0.7, 2.71, 0.96, 0.19, 0.4);
+  box(group, blue, 0, 0.97, -2.71, 0.19, 1.83, 1.1).rotation.x = -0.29;
+  box(group, WHITE, 0, 0.37, -2.87, 2.9, 0.11, 0.74);
+  for (const side of [-1, 1]) {
+    box(group, WHITE, side * 2.02, -0.25, -0.32, 3.74, 0.14, 1.33).rotation.y = side * 0.34;
+    tube(group, blue, side * 1.45, -0.41, 0.27, 0.31, 0.25, 1.15);
+    tube(group, GLASS, side * 1.45, -0.41, 0.85, 0.24, 0.24, 0.045);
+    for (let i = 0; i < 10; i++) box(group, GLASS, side * 0.71, 0.28, 1.95 - i * 0.45, 0.06, 0.15, 0.22);
+  }
+  addGear(group, 2.16, 0.68);
+  return group;
+}
+
+export const JET_BUILDERS = { citation: buildCitation, harrier: buildHarrier, a320: buildA320 };
+
+// Available public GLBs use metres and +Z forward, with optional gear,
+// nozzles, cabin and seat nodes. Missing assets keep the code-built model.
+const optionalModels = import.meta.glob('../public/models/{citation,harrier,a320}.glb', { query: '?url', import: 'default' });
+
+export function buildFleetModel(id) {
+  const fallback = JET_BUILDERS[id]();
+  const file = optionalModels[`../public/models/${id}.glb`];
+  if (!file) return fallback;
+  const model = new THREE.Group();
+  model.add(fallback);
+  file().then(url => new GLTFLoader().loadAsync(url)).then(({ scene }) => {
+    model.remove(fallback);
+    model.add(scene);
+  }).catch(() => { /* Keep the primitive aircraft. */ });
+  return model;
+}
