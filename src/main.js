@@ -1,3 +1,4 @@
+import { createFlightBank, createFleet, FLEET } from './flightBank.js';
 import { createHangar } from './hangar.js';
 import { createChristmasStory } from './christmasStory.js';
 import { createFlowerTown, createTownSigns } from './flowerTown.js';
@@ -234,6 +235,14 @@ let questStorage;
 try { questStorage = localStorage; } catch { /* optional storage */ }
 const questLog = createQuestLog(questStorage, () => {
   if (gameMenu?.panel === questsPanel) renderQuests();
+});
+const flightBank = createFlightBank(questStorage, flowers.inventory);
+const fleet = createFleet(questStorage, flowers.inventory, (id, selecting) => {
+  if (selecting) return null;
+  if (id === 'citation' && deliveries < 3) return 'Complete three passenger flights to unlock the Citation.';
+  if (id === 'harrier' && !fleet.owned.includes('citation')) return 'Own the Citation first to unlock the Harrier.';
+  if (id === 'a320' && questLog.status('north-pole') !== 'complete') return 'Finish the North Pole delivery to unlock the A320.';
+  return null;
 });
 const christmasStory = createChristmasStory({
   quests: questLog,
@@ -1166,7 +1175,7 @@ function nearStall() {
 // ---------------------------------------------------------------- hut safe
 // Savings account: deposit/withdraw coins at the safe inside the hut.
 // While the panel is open, 1 deposits and 2 withdraws; E closes it.
-let savings = 0;
+
 let safeOpen = false;
 const savingsCountEl = document.getElementById('savings-count');
 const safePanel = document.getElementById('safe-panel');
@@ -1175,7 +1184,7 @@ const spWithdraw = document.getElementById('sp-withdraw');
 
 function updateSafePanel() {
   spDeposit.textContent = `1 - deposit all ${flowers.inventory.coins} coins`;
-  spWithdraw.textContent = `2 - withdraw all ${savings} coins`;
+  spWithdraw.textContent = `2 - withdraw all ${flightBank.savings} coins`;
 }
 
 function setSafeOpen(v) {
@@ -1193,9 +1202,10 @@ function depositAll() {
 }
 
 function withdrawAll() {
-  if (savings <= 0) { showMessage('The safe holds no coins'); return; }
-  flowers.inventory.coins += savings;
-  showMessage(`Withdrew ${savings} coins from the safe`);
+  if (flightBank.savings <= 0) { showMessage('The safe holds no coins'); return; }
+  const before = flightBank.savings;
+  flightBank.withdrawAll();
+  showMessage(`Withdrew ${before} coins from the safe`);
   savings = 0;
 }
 
@@ -1547,7 +1557,18 @@ function dialogueOptions() {
     }
   }
   if (talkCat.kind === 'mechanic') {
-    opts.push({ label: 'Ask about the hangar', run() { dlgReply = 'Welcome, pilot! These are the three aircraft bays.'; renderDialogue(); } });
+    for (const [id, model] of Object.entries(FLEET)) {
+      const owned = fleet.owned.includes(id);
+      const requirement = fleet.requirement(id, owned);
+      const action = fleet.selected === id ? 'Selected' : owned ? 'Fly this one' : `Buy for ${model.price} credits`;
+      opts.push({
+        label: `${model.name} · ${action}${requirement ? ` · ${requirement}` : ''}`,
+        run() {
+          dlgReply = owned ? fleet.select(id) : fleet.buy(id);
+          renderDialogue();
+        },
+      });
+    }
   } else if (talkCat.kind === 'grandma') {
     opts.push({ label: 'Say hello', run() { dlgReply = 'Hello, love! Welcome to the post office.'; renderDialogue(); } });
   } else if (talkCat.kind === 'shop') {
@@ -2697,7 +2718,9 @@ function updateCamera(dt) {
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
 window.__game = {
-  christmasStory, questLog,
+  christmasStory, questLog, fleet,
+  get wallet() { return flowers.inventory.coins; },
+  setWallet: amount => { flowers.inventory.coins = amount; },
   get expansion() { return { loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   debug: () => ({
@@ -2932,7 +2955,7 @@ function updateHud(dt) {
   setLabel(bundleCountEl, `${inv.bundles} bdl`);
   setLabel(coinCountEl, String(inv.coins));
   setLabel(fishCountEl, String(fishCount));
-  setLabel(savingsCountEl, String(savings));
+  setLabel(savingsCountEl, String(flightBank.savings));
   setLabel(goalTextEl, hasRod
     ? (gatewayRaised ? 'gateway open'
       : lifetimeEarned >= GATEWAY_CREDITS ? 'gateway at stall!'

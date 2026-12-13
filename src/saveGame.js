@@ -1,4 +1,6 @@
 export const SAVE_KEYS = {
+  wallet: 'voxel-wallet',
+  aircraft: 'voxel-aircraft',
   journal: 'flowerIsland.journal.v1',
   legacyQuests: 'voxel-quest-log-v1',
   quests: 'voxel-quest-log-v2',
