@@ -1,6 +1,6 @@
 # Ava's Christmas (WORK-137, 13 points)
 
-Stage 0 complete. Stage 1 terrain and chunking is next.
+Stage 0 and Stage 1 terrain complete. Named meadows are next.
 - Vader waits and boards at volcanic and coastal airports only. Build and
   browser boarding/unboarding checks passed at all three airports.
 - Full landing, gift, wrong-airport finale and reload checks are pending.
@@ -10,3 +10,6 @@ Stage 0 complete. Stage 1 terrain and chunking is next.
 - Expand to about 50 times the land area, with terrain streamed in chunks.
 - Ava is knocked back and retries when her shield runs out.
 - Use code-built primitive aircraft models.
+
+- Put the expansion north of home with a boardwalk connection to preserve the jetty shore.
+- SwiftShader position sweep: 5.0 FPS (300 ms worst) before and 5.6 FPS (500 ms worst) after. The road did not yet exist.

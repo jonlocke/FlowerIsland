@@ -1,3 +1,4 @@
+import { createIslandExpansion } from './islandExpansion.js';
 // Voxel Starter - three.js first-person walk-around.
 //
 // Three worlds:
@@ -129,6 +130,8 @@ worlds.blender.name = 'blender-world';
 worlds.code.name = 'code-chunk-world';
 worlds.flight.name = 'flight-world';
 scene.add(worlds.blender, worlds.code, worlds.flight);
+const islandExpansion = createIslandExpansion();
+scene.add(islandExpansion.group);
 let activeWorld = 'blender';
 
 // Flight world (List 3): loaded on-demand, contains three island regions
@@ -2077,13 +2080,14 @@ function setWorld(name) {
   activeWorld = name;
   dressFishermanForFlight(fisherman.group, name === 'flight');
   worlds.blender.visible = name === 'blender';
+  islandExpansion.group.visible = worlds.blender.visible;
   worlds.code.visible = name === 'code';
   worlds.flight.visible = name === 'flight';
   flowers.setVisible(name === 'blender');
   // The flight world is much larger: widen the fog there so neighbouring
   // islands are visible across the water.
-  scene.fog.near = name === 'flight' ? 175 : 40;
-  scene.fog.far = name === 'flight' ? 780 : 110;
+  scene.fog.near = name === 'flight' ? 175 : 48;
+  scene.fog.far = name === 'flight' ? 780 : 82;
   camera.far = name === 'flight' ? 1050 : 300;
   camera.updateProjectionMatrix();
   walkers.cancel(); // no walk survives a world switch
@@ -2165,6 +2169,10 @@ function surfaceHit(x, z, fromY, maxDist = 200) {
   ray.set(new THREE.Vector3(x, fromY, z), DOWN);
   ray.far = maxDist;
   const hits = ray.intersectObject(activeRoot(), true);
+  if (activeWorld === 'blender') {
+    const [terrain] = ray.intersectObjects(islandExpansion.collisionMeshes(x, z), false);
+    if (terrain && (!hits.length || terrain.distance < hits[0].distance)) return terrain;
+  }
   return hits.length ? hits[0] : null;
 }
 
@@ -2455,6 +2463,9 @@ function blocked(pos, dir, dist) {
       ray.set(sideOrigin, dir);
       ray.far = dist + PLAYER_RADIUS;
       if (ray.intersectObject(activeRoot(), true).length) return true;
+      if (activeWorld === 'blender' && ray.intersectObjects(
+        islandExpansion.collisionMeshes(sideOrigin.x, sideOrigin.z, ray.far), false,
+      ).length) return true;
     }
   }
   return false;
@@ -2652,6 +2663,7 @@ function updateCamera(dt) {
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
 window.__game = {
+  get expansion() { return { loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings,
@@ -3074,6 +3086,7 @@ renderer.setAnimationLoop(() => {
   }
   if (introActive || gameMenu || tryQuestEnding()) return;
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
+  if (activeWorld === 'blender') islandExpansion.update(player.x, player.z);
   // Boarding freezes the player at the nose (the crew are seated in the
   // cockpit); flying hands the player position to the aircraft below.
   if (!flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);
@@ -3082,7 +3095,7 @@ renderer.setAnimationLoop(() => {
   const turning = keys.has('KeyA') || keys.has('KeyD');
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
-  const lightCenter = activeWorld === 'flight'
+  const lightCenter = activeWorld !== 'code'
     ? flightLightAnchor.set(Math.round(player.x / 12) * 12, 0, Math.round(player.z / 12) * 12)
     : undefined;
   dayNight.update(dt, lightCenter);
