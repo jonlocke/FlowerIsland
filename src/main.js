@@ -729,7 +729,7 @@ function finalBattleStart() {
   finale.time = 0;
   keys.clear();
   setDeathStarEncounterActive(true);
-  showMessage('Line up the glowing target and fire!', 4);
+  showMessage('Fire at the glowing generator on the flying island first!', 4);
   if (!controls.isLocked) overlay.classList.remove('hidden');
 }
 
@@ -752,6 +752,9 @@ function fireAtDeathStar() {
   if (!result) return;
   laserPew();
   if (result === 'miss') return;
+  if (result === 'shielded') { showMessage('The shield is holding. Aim for the generator!'); return; }
+  if (result === 'generator-hit') { showMessage('Generator hit! One more.'); return; }
+  if (result === 'generator-down') { showMessage('Shield down! Aim at the green core.'); return; }
   if (finale.model.remaining) {
     showMessage(`Hit! ${finale.model.remaining} more to go`);
     return;
