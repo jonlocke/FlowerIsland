@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { meadowAt } from './islandMeadows.js';
 
 const CHUNK_SIZE = 32;
 const GRID_STEP = 2;
@@ -45,6 +46,7 @@ export function createIslandExpansion() {
       positions.setY(i, y);
       land ||= y > 2;
       color.copy(coast).lerp(grass, THREE.MathUtils.smoothstep(y, 2.2, 3.25));
+      if (meadowAt(x, z)) color.lerp(grass, 0.15).multiplyScalar(1.10);
       color.multiplyScalar(0.95 + 0.05 * Math.sin(x * 0.67 + z * 0.43));
       colors.push(color.r, color.g, color.b);
     }
