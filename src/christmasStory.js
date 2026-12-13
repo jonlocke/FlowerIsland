@@ -17,10 +17,22 @@ export function makeTownPerson(name, clothes, hair = 0xd8d1c7) {
   part(new THREE.CylinderGeometry(0.29, 0.39, 0.82, 8), clothes, 0, 0.78, 0);
   part(new THREE.SphereGeometry(0.26, 10, 8), 0xd6a17b, 0, 1.45, 0.035);
   part(new THREE.SphereGeometry(0.23, 8, 6), hair, 0, 1.58, -0.045);
+  const grandma = name === 'Grandma';
+  const scarf = grandma ? 0xe7bf73 : name.startsWith('Mia') ? 0xe7a655 : 0xe9c583;
+  part(new THREE.TorusGeometry(0.18, 0.045, 6, 12), scarf, 0, 1.22, 0.015).rotation.x = Math.PI / 2;
+  part(new THREE.BoxGeometry(0.11, 0.22, 0.042), scarf, 0.06, 1.11, 0.208).rotation.z = -0.21;
+  part(new THREE.SphereGeometry(0.049, 8, 5), 0xd6a17b, 0, 1.435, 0.282);
+  if (grandma) {
+    part(new THREE.SphereGeometry(0.127, 9, 6), hair, 0, 1.65, -0.198);
+    const rims = 0x6d5341;
+    for (const x of [-0.09, 0.09]) part(new THREE.TorusGeometry(0.063, 0.013, 6, 12), rims, x, 1.48, 0.27);
+    part(new THREE.BoxGeometry(0.076, 0.016, 0.019), rims, 0, 1.48, 0.28);
+  }
   for (const side of [-1, 1]) {
     part(new THREE.SphereGeometry(0.024, 6, 4), 0x33282b, side * 0.09, 1.48, 0.267);
     part(new THREE.CapsuleGeometry(0.074, 0.37, 3, 6), clothes, side * 0.32, 0.84, 0.07)
       .rotation.z = side * 0.2;
+    part(new THREE.SphereGeometry(0.077, 8, 6), 0xd6a17b, side * 0.355, 0.625, 0.07);
     part(new THREE.BoxGeometry(0.19, 0.29, 0.25), 0x513b42, side * 0.15, 0.17, 0.06);
   }
   group.add(body);
@@ -43,7 +55,7 @@ function plantMessage() {
       if (pixels[(z * 96 + x) * 4 + 3] > 150) points.push([x, z]);
     }
   }
-  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 6, 4),
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 4).scale(0.15, 0.085, 0.123),
     new THREE.MeshLambertMaterial({ color: 0xffffff }), points.length);
   const pose = new THREE.Object3D();
   const color = new THREE.Color();
@@ -51,6 +63,7 @@ function plantMessage() {
     const px = SECRET_GARDEN.x + (x - 48) * 0.235;
     const pz = SECRET_GARDEN.z + (z - 15) * 0.235;
     pose.position.set(px, expansionHeight(px, pz) + 0.16, pz);
+    pose.rotation.y = index * 2.39996;
     pose.updateMatrix();
     mesh.setMatrixAt(index, pose.matrix);
     mesh.setColorAt(index, color.setHex(z > 15 ? 0xf5c247 : (index % 3 ? 0xdf547b : 0xf9d4df)));
@@ -85,7 +98,7 @@ export function createChristmasStory({ quests, reward, clanCats }) {
     if (name === 'Grandma' && !quests.status('parcel')) {
       list.push({ label: 'Is there any post for me?', reply: () => {
         quests.discover('parcel');
-        return 'A parcel for the bravest girl on Flower Island! Inside is a torn map. Each clan cat has a piece.';
+        return 'A parcel for you, love! Inside is a map. Each clan cat has a piece.';
       } });
     }
     if (name === 'Grandma' && quests.status('parcel') === 'active') {

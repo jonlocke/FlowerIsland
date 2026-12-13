@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ### Ava's Christmas
 - Rebuilt Flower Town with snowy shops, a cottage for Grandma, and an illuminated Christmas square.
 - Find Mia at the signed flight hangar beside Bruno on the volcanic island and board your selected aircraft on the runway.
+- Refined meadow flowers, quest clues and the PA-24, Citation, Harrier and A320 models.
 - Explore the northern Flower Island expansion, five meadows and Flower Town.
 - Pick five new flower species and help Grandma and the clan cats through five saved quests.
 - Fly the Citation, Harrier and A320, with saved aircraft, wallet and hut-safe savings.

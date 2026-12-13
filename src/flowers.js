@@ -49,7 +49,10 @@ function flowerGeometry(species) {
     const data = new Float32Array(geometry.attributes.position.count * 3);
     for (let i = 0; i < data.length; i += 3) rgb.toArray(data, i);
     geometry.setAttribute('color', new THREE.BufferAttribute(data, 3));
-    parts.push(geometry.index ? geometry.toNonIndexed() : geometry);
+    if (geometry.index) {
+      parts.push(geometry.toNonIndexed());
+      geometry.dispose();
+    } else parts.push(geometry);
   }
   add(new THREE.CylinderGeometry(0.015, 0.022, height, 5).translate(0, height / 2, 0), 0x477637);
   for (const direction of [-1, 1]) {
@@ -60,22 +63,37 @@ function flowerGeometry(species) {
     for (let i = 0; i < 4; i++) {
       const x = i * 0.065;
       const y = height - i * i * 0.014;
-      add(new THREE.SphereGeometry(1, 6, 4).scale(0.074, 0.04, 0.025).translate(x, y, 0), 0x477637);
-      add(new THREE.CylinderGeometry(0.025, 0.07, 0.095, 7).rotateZ(i * -0.18).translate(x, y - 0.05, 0), hex);
+      add(new THREE.SphereGeometry(1, 6, 4).scale(0.075, 0.022, 0.022).translate(x, y, 0), 0x477637);
+      const bell = new THREE.LatheGeometry([
+        [0, 0.055], [0.026, 0.045], [0.039, 0.012], [0.044, -0.025],
+        [0.064, -0.051], [0.049, -0.052], [0.03, -0.017], [0, 0.017],
+      ].map(([r, h]) => new THREE.Vector2(r, h)).reverse(), 9);
+      add(bell.rotateZ(i * 0.19).translate(x, y - 0.052, 0), hex);
     }
   } else {
     const rings = species === 'rose' ? 3 : 1;
     for (let ring = 0; ring < rings; ring++) {
       for (let i = 0; i < petals; i++) {
         const angle = (i + ring * 0.4) / petals * Math.PI * 2;
-        const radius = 0.105 - ring * 0.022;
+        const radius = species === 'sunflower' ? 0.145 : 0.105 - ring * 0.022;
         const shade = new THREE.Color(hex).multiplyScalar(0.87 + 0.13 * (i % 3) / 2);
-        add(new THREE.SphereGeometry(1, 6, 3).scale(0.093, 0.022, species === 'poppy' ? 0.095 : 0.048)
+        const length = species === 'sunflower' ? 0.105 : 0.093;
+        const width = species === 'poppy' ? 0.095 : species === 'daisy' ? 0.031 : 0.048;
+        add(new THREE.SphereGeometry(1, 8, 5).scale(length, 0.022, width)
           .rotateZ(species === 'poppy' ? 0.6 : ring * 0.3).translate(radius, height + ring * 0.026, 0)
           .rotateY(angle), shade);
       }
     }
-    add(new THREE.SphereGeometry(1, 8, 4).scale(0.082, 0.042, 0.082).translate(0, height + 0.033, 0), center);
+    const disk = species === 'sunflower' ? 0.116 : 0.069;
+    add(new THREE.SphereGeometry(1, 12, 6).scale(disk, 0.042, disk).translate(0, height + 0.027, 0), center);
+    if (species === 'daisy' || species === 'sunflower' || species === 'poppy') {
+      for (let i = 0; i < 11; i++) {
+        const angle = i * 2.39996;
+        const radius = disk * 0.86 * Math.sqrt(i / 11);
+        add(new THREE.IcosahedronGeometry(0.012, 0).translate(Math.cos(angle) * radius,
+          height + 0.068 - radius * 0.22, Math.sin(angle) * radius), species === 'poppy' ? 0x776851 : hex);
+      }
+    }
   }
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
