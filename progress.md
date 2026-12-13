@@ -33,7 +33,14 @@ and both boat + fox models get less blocky / more speed-boat-like.
 - Model refinement round (same file, after first verification): fatter
   curled tail (0.20/0.22/0.17 segments, tighter curl chain), taller raked
   windscreen (0.3 high, -0.55 rad, y 0.74), vest recoloured 0xe67e22 ->
-  0xffa726 (safety orange reads against all three coats).
+  0xffa726 (safety orange reads against all three coats). Committed 77b3d8e.
+- Bow spray round (committed 05799c7): two foam-plane fins at the bow in
+  `buildBoat()` (spray group + shared sprayMat), animated in animateBoat() —
+  opacity 0 below 4.5 u/s, ramps to 0.55 at rush/passage speed, scale grows
+  with speed. Build clean; visual check inconclusive (rush is short-lived;
+  the ride-along trick — teleport onto the boat every 30 ms while state is
+  'rush' — works for getting the camera on a moving boat, but the rush ended
+  before the screenshot). Code path is trivial and console is clean.
 - `npm run build` clean; browser-verified via Playwright (?debug=1,
   travelGateway('flight'), __game hooks): boats dock/circle/pass without
   aground, tail + windscreen + vest confirmed in zoomed screenshots.
