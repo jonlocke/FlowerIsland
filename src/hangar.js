@@ -63,7 +63,7 @@ export function createHangar() {
     for (const y of [0.5, 1.65, 2.82]) box(doorX, y, 4.27, 0.6, 0.07, 0.07, steel);
   }
   const sign = townSign('Volcanic Flight Hangar', 6.4);
-  sign.position.set(0, 3.69, 4.62);
+  sign.position.set(0, 3.69, 4.94);
   group.add(sign);
 
   const apronSign = townSign('Hangar & Mia →', 3.15);

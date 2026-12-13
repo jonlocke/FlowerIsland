@@ -1,4 +1,4 @@
-import { JET_BUILDERS, buildFleetModel } from './jetModels.js';
+import { JET_BUILDERS, airframeGeometry, buildFleetModel, wingGeometry } from './jetModels.js';
 import { FLEET } from './flightBank.js';
 // Low-poly aircraft for the flight world (List 3 Phase 3).
 // PA-24-style prop plane with red-and-white paint scheme, registration 11P.
@@ -39,12 +39,17 @@ function buildAircraft() {
   const group = new THREE.Group();
   group.name = 'aircraft';
 
-  // Fuselage: elongated box, white with red stripe
+  // Rounded cowling and tapered tail, with space for the existing crew.
   const fuselage = new THREE.Group();
   group.add(fuselage);
-  part(fuselage, WHITE, 0.8, 0.7, 3.2, 0, 0, 0); // main body
-  part(fuselage, RED, 0.82, 0.25, 3.22, 0, 0.15, 0); // red stripe
-  part(fuselage, DARK, 0.6, 0.5, 0.4, 0, -0.1, 1.8); // nose cone
+  const body = new THREE.Mesh(airframeGeometry([[-1.9, 0], [-1.7, 0.16], [-1.12, 0.33],
+    [-0.45, 0.43], [1.01, 0.43], [1.43, 0.36], [1.8, 0.28], [1.98, 0.14], [2, 0]]), mat(WHITE));
+  body.scale.y = 0.77;
+  fuselage.add(body);
+  for (const side of [-1, 1]) {
+    part(fuselage, RED, 0.038, 0.10, 1.83, side * 0.418, -0.06, 0.24);
+    part(fuselage, WHITE, 0.045, 0.047, 1.78, side * 0.38, 0.19, 0.34);
+  }
 
   // Cockpit: open flight deck with two seats and a windscreen (List 4 item
   // 10). The old closed glass canopy (0.4 tall) could not contain a seated
@@ -59,19 +64,24 @@ function buildAircraft() {
   part(cockpit, DARK, 0.28, 0.34, 0.08, 0.16, 0.22, -0.24); // right backrest
   fuselage.add(cockpit);
 
-  // Wings: straight, white with red tips
+  // Tapered wings with separate enamel tips.
   const wings = new THREE.Group();
   wings.position.set(0, -0.1, 0);
-  part(wings, WHITE, 5.5, 0.12, 1.0, 0, 0, 0); // main wing
-  part(wings, RED, 0.4, 0.14, 1.02, -2.55, 0, 0); // left tip
-  part(wings, RED, 0.4, 0.14, 1.02, 2.55, 0, 0); // right tip
+  for (const side of [-1, 1]) {
+    const panel = (outline, color, depth) => new THREE.Mesh(
+      wingGeometry(outline.map(([x, z]) => [x * side, z]), depth), mat(color));
+    wings.add(panel([[0, 0.51], [2.46, 0.27], [2.46, -0.32], [0, -0.64]], WHITE, 0.09));
+    wings.add(panel([[2.46, 0.27], [2.72, 0.18], [2.75, -0.23], [2.46, -0.32]], RED, 0.085));
+  }
   group.add(wings);
 
   // Tail: vertical stabilizer + horizontal stabilizer
   const tail = new THREE.Group();
   tail.position.set(0, 0.2, -1.4);
-  part(tail, WHITE, 0.12, 0.8, 0.6, 0, 0.4, 0); // vertical fin
-  part(tail, RED, 0.14, 0.3, 0.62, 0, 0.6, 0); // fin tip
+  const fin = new THREE.Mesh(wingGeometry([[0, 0.44], [0.77, -0.08], [0.77, -0.39],
+    [0, -0.51]], 0.095), mat(RED));
+  fin.rotation.z = Math.PI / 2;
+  tail.add(fin);
   part(tail, WHITE, 1.8, 0.1, 0.5, 0, 0, 0); // horizontal stab
   group.add(tail);
 
@@ -87,9 +97,13 @@ function buildAircraft() {
   const gear = new THREE.Group();
   part(gear, DARK, 0.15, 0.4, 0.15, -0.5, -0.55, 0.3); // left strut
   part(gear, DARK, 0.15, 0.4, 0.15, 0.5, -0.55, 0.3); // right strut
-  part(gear, 0x1a1a1a, 0.25, 0.25, 0.1, -0.5, -0.75, 0.3); // left wheel
-  part(gear, 0x1a1a1a, 0.25, 0.25, 0.1, 0.5, -0.75, 0.3); // right wheel
-  part(gear, DARK, 0.1, 0.3, 0.1, 0, -0.5, -1.2); // tail skid
+  part(gear, DARK, 0.08, 0.33, 0.1, 0, -0.49, 1.31);
+  for (const [x, z] of [[-0.5, 0.3], [0.5, 0.3], [0, 1.31]]) {
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.11, 12), mat(DARK));
+    tire.rotation.z = Math.PI / 2;
+    tire.position.set(x, -0.64, z);
+    gear.add(tire);
+  }
   group.add(gear);
 
   // Registration: "11P" on the fuselage side (simple boxes)
