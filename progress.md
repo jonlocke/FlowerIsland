@@ -29,3 +29,8 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - Jon's Alpine reference informs the clock tower, half-timber buildings, curved lanes, snowy firs and dense roofs. Meadow ridges rise around the flat town and keep the bridge approach graded.
 - Ava's flower collection saves individual sites and awards credits on first discovery. Regular flowers regrow at dawn. Pine replenishes food and water meters, Sun adds a warm sparkle, Tark gains a protective ring, and the lily needs the jetty rowboat.
 - Jon's follow-up uses a shared softened terrain field and blended normals on Flower Island, with smoother, noisy transitions in meadow, village and flight terrain. Round two terrain sweep: 4.58 to 4.60 FPS with 27 chunks in SwiftShader.
+
+## Round 3
+
+- Branch codex/xmas-ava-20261214 is stacked on PR 8 at 42388f1. The fisherman unlocks the rowboat for 50 coins. Lily patches regrow per bloom after one real-time minute. Button rides in a local seat and leaves at the chosen landing.
+- Next: clan renames and save migration, then Sandstorm's nursery and family dialogue.

@@ -257,6 +257,9 @@ const questLog = createQuestLog(questStorage, () => {
 const flightBank = createFlightBank(questStorage, flowers.inventory);
 const rowingBoat = createRowingBoat();
 scene.add(rowingBoat.group);
+const BOAT_PRICE = 50;
+let boatOwned = false;
+try { boatOwned = questStorage?.getItem(SAVE_KEYS.rowingBoat) === '1'; } catch { /* optional storage */ }
 const avaFlowers = createAvaFlowers({
   scene, storage: questStorage,
   reward(credits) {
@@ -1563,7 +1566,8 @@ function tryInteract() {
   const avaReply = avaFlowers.interact(player, activeWorld, rowingBoat.aboard);
   if (avaReply) { showMessage(avaReply, 4); return; }
   if (activeWorld === 'blender') {
-    const boatReply = rowingBoat.interact(player);
+    const boatReply = boatOwned ? rowingBoat.interact(player, boatLanding)
+      : rowingBoat.hint(player, boatLanding) && `Ask the old fisherman about the rowing boat (${BOAT_PRICE} coins).`;
     if (boatReply) {
       velocity.set(0, 0, 0);
       showMessage(boatReply, 4);
@@ -1794,6 +1798,20 @@ function dialogueOptions() {
       },
     });
   } else if (talkCat.kind === 'fish') {
+    if (activeWorld === 'blender' && !boatOwned) opts.push({
+      label: `Buy the rowing boat (${BOAT_PRICE} coins)`,
+      run() {
+        if (flowers.inventory.coins < BOAT_PRICE) {
+          dlgReply = `It costs ${BOAT_PRICE} coins, kit. Come back when you have enough.`;
+        } else {
+          flowers.inventory.coins -= BOAT_PRICE;
+          boatOwned = true;
+          try { questStorage?.setItem(SAVE_KEYS.rowingBoat, '1'); } catch { /* session still owns it */ }
+          dlgReply = 'All yours! Board from the side of the jetty and row with W, A, S and D.';
+        }
+        renderDialogue();
+      },
+    });
     if (!hasRod) {
       opts.push({
         label: 'How do I catch fish?',
@@ -2397,12 +2415,12 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 function activeRoot() { return worlds[activeWorld]; }
 
 /** First surface hit below (or slightly above) `fromY` at x,z, or null. */
-function surfaceHit(x, z, fromY, maxDist = 200) {
+function surfaceHit(x, z, fromY, maxDist = 200, includeBridge = true) {
   ray.set(new THREE.Vector3(x, fromY, z), DOWN);
   ray.far = maxDist;
   const hits = ray.intersectObject(activeRoot(), true);
   if (activeWorld === 'blender' && townScenery.parent) {
-    const [terrain] = ray.intersectObjects(islandExpansion.collisionMeshes(x, z), false);
+    const [terrain] = ray.intersectObjects(islandExpansion.collisionMeshes(x, z, 0, includeBridge), false);
     if (terrain && (!hits.length || terrain.distance < hits[0].distance)) return terrain;
   }
   return hits.length ? hits[0] : null;
@@ -2805,11 +2823,22 @@ function updatePlayer(dt) {
   if (player.y < -30) respawn();
 }
 
+function boatLanding(x, z) {
+  const hit = surfaceHit(x, z, WATER_TOP + 2.2);
+  if (!hit || isWaterHit(hit.object) || hit.point.y < WATER_TOP + 0.15 || hit.face.normal.y < 0.43) return null;
+  return hit.point.y;
+}
+
 function updateRowing(dt, time) {
+  const heading = rowingBoat.heading;
   rowingBoat.update(dt, time, keys, player, (x, z) => {
-    const surface = surfaceHit(x, z, 12);
-    return !surface || isWaterHit(surface.object) || surface.point.y <= WATER_TOP;
+    const surface = surfaceHit(x, z, 100, 200, false);
+    return !surface || isWaterHit(surface.object) || surface.point.y <= WATER_TOP + 0.02;
   });
+  if (rowingBoat.aboard) {
+    if (!thirdPerson) camera.rotateOnWorldAxis(UP, rowingBoat.heading - heading);
+    catYaw = rowingBoat.heading;
+  }
 }
 
 // ---------------------------------------------------------------- camera
@@ -2904,8 +2933,11 @@ function updateCamera(dt) {
 if (DEBUG) window.__game = {
   christmasStory, questLog, fleet,
   get avaCollection() { return avaFlowers.collection; },
-  get rowing() { return { aboard: rowingBoat.aboard, position: rowingBoat.group.position.toArray() }; },
+  get rowing() { return { owned: boatOwned, aboard: rowingBoat.aboard, heading: rowingBoat.heading,
+    position: rowingBoat.group.position.toArray() }; },
   stepRowing: dt => updateRowing(Math.min(0.1, Math.max(0, dt)), canopyTime.value),
+  stepAvaFlowers: seconds => avaFlowers.update(0, canopyTime.value, dayNight.getNight(),
+    activeWorld, player, performance.now() / 1000 + seconds),
   toggleNozzles: () => aircraft.toggleVertical(),
   get nozzleMode() { return aircraft.state.vertical ? 'vertical' : 'wing-borne'; },
   get aircraftState() { return { ...aircraft.state, position: aircraft.group.position.clone() }; },
@@ -3224,7 +3256,9 @@ function updateHud(dt) {
   else if (!flightMode.active && !flightMode.boarding
     && (hint = avaFlowers.hint(player, activeWorld, rowingBoat.aboard))) { /* flower action */ }
   else if (activeWorld === 'blender' && fishing.phase === 'idle'
-    && (hint = rowingBoat.hint(player))) { /* boat action */ }
+    && (hint = rowingBoat.hint(player, boatLanding))) {
+    if (!boatOwned) hint = `E - ask about the rowing boat (${BOAT_PRICE} coins)`;
+  }
   else if (nearGateway()) hint = 'Step into the black stone to cross worlds';
   else if (activeWorld === 'flight') {
     // Flight world hints (Phase 3)
@@ -3394,7 +3428,7 @@ renderer.setAnimationLoop(() => {
   const islandTime = dayNight.getTime();
   avaFlowers.update(dt, canopyTime.value, dayNight.getNight(), activeWorld, player);
   if (activeWorld === 'blender') {
-    christmasStory.update(player, canopyTime.value, islandTime.hours);
+    christmasStory.update(player, canopyTime.value, islandTime.hours, rowingBoat.aboard ? rowingBoat.rig : null);
     flowerTown.setNight(dayNight.getNight(), player, islandTime);
   }
   if (activeWorld === 'flight') {

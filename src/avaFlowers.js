@@ -11,6 +11,15 @@ const FLOWERS = {
   lily: { name: 'Water Lily', description: 'Get by boat.', credits: 26 },
 };
 
+const LILY_REGROW_SECONDS = 60;
+const LILY_PATCHES = [
+  ['jetty', 20.5, 38.1], ['west', 12, 40.1], ['southwest', -1.6, 32.9],
+  ['west-bank', -4.3, 19.2], ['west-point', -3.5, 7.1], ['northwest', 4.5, -3.6],
+  ['north', 25.8, -4.7], ['east-point', 35.9, 4.3], ['east-bank', 37.6, 16.4],
+  ['southeast', 34.4, 31.7], ['north-coast-west', -101, -120],
+  ['north-coast-east', 134, -119], ['north-coast-tip', 16, -231],
+];
+
 const SITES = [
   ['home-tark', 'tark', 'blender', 8, 7],
   ['volcano-tark', 'tark', 'flight', 18.6, -47.1],
@@ -21,8 +30,9 @@ const SITES = [
   ['sun-home', 'sun', 'blender', 11, 23.3],
   ['sun-volcano', 'sun', 'flight', 38, -14],
   ['sun-ridge', 'sun', 'flight', 39, -26],
-  ['jetty-lily', 'lily', 'blender', 20.5, 38.1],
-  ['west-lily', 'lily', 'blender', 12, 40.1],
+  ...LILY_PATCHES.flatMap(([name, x, z], patch) => [[0, 0], [1.25, 0.8], [-0.94, -1.05]]
+    .map(([dx, dz], i) => [`${name}-lily${i ? '-' + i : ''}`, 'lily', 'blender',
+      x + dx, z + dz * (patch % 2 ? -1 : 1)])),
 ];
 
 const STEM = 0x416331;
@@ -140,6 +150,7 @@ export function createAvaFlowers({ scene, storage, reward, refresh }) {
   try { saved = JSON.parse(storage?.getItem(SAVE_KEYS.avaFlowers) ?? '{}') ?? {}; } catch { /* optional save */ }
   const discovered = new Set(Array.isArray(saved.discovered) ? saved.discovered : []);
   const harvested = new Set();
+  const lilyReady = new Map();
   const groups = { blender: new THREE.Group(), flight: new THREE.Group() };
   groups.blender.name = "Ava's Flower Island flowers";
   groups.flight.name = "Ava's volcanic flowers";
@@ -179,6 +190,14 @@ export function createAvaFlowers({ scene, storage, reward, refresh }) {
   let effectWorld;
   let currentNight = 0;
 
+  function regrowLilies(now) {
+    for (const [id, ready] of lilyReady) {
+      if (now < ready) continue;
+      harvested.delete(id);
+      lilyReady.delete(id);
+    }
+  }
+
   function persist() {
     try { storage?.setItem(SAVE_KEYS.avaFlowers, JSON.stringify({ discovered: [...discovered] })); }
     catch { /* optional save */ }
@@ -216,6 +235,7 @@ export function createAvaFlowers({ scene, storage, reward, refresh }) {
       return `You protected a Tark Flower! (${sites.filter(s => s.ring && discovered.has(s.id)).length}/2)`;
     }
     harvested.add(id);
+    if (kind === 'lily') lilyReady.set(id, performance.now() / 1000 + LILY_REGROW_SECONDS);
     site.group.visible = false;
     if (kind === 'pine' || kind === 'sun') {
       effect = kind === 'sun' ? 3 : 1.65;
@@ -244,8 +264,11 @@ export function createAvaFlowers({ scene, storage, reward, refresh }) {
       return Object.entries(FLOWERS).map(([kind, { name, description }]) =>
         [name, sites.filter(site => site.kind === kind && discovered.has(site.id)).length, description]);
     },
-    regrow() { harvested.clear(); },
-    update(dt, time, night, world, player) {
+    regrow() {
+      for (const id of harvested) if (!lilyReady.has(id)) harvested.delete(id);
+    },
+    update(dt, time, night, world, player, now = performance.now() / 1000) {
+      regrowLilies(now);
       currentNight = night;
       groups.blender.visible = world === 'blender';
       groups.flight.visible = world === 'flight';

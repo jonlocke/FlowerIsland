@@ -6,7 +6,7 @@ function hullGeometry() {
     [0.12, 0.65, 1.31],
     [0.39, 0.78, 1.48],
     [0.39, 0.68, 1.35],
-    [0.16, 0.51, 1.18],
+    [0.23, 0.54, 1.18],
   ];
   const vertices = [];
   const indices = [];
@@ -23,6 +23,11 @@ function hullGeometry() {
       indices.push(top - n, next - n, top, top, next - n, next);
     }
   }
+  // Cap the inside floor above the highest wave. The old open hull let the
+  // sea plane show through its floor when the boat bobbed down.
+  const floor = vertices.length / 3;
+  vertices.push(0, 0.23, 0);
+  for (let i = 0; i < n; i++) indices.push(floor, 4 * n + (i + 1) % n, 4 * n + i);
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geom.setIndex(indices);
@@ -34,6 +39,7 @@ export function createRowingBoat() {
   const group = new THREE.Group();
   group.name = "Fisherman's rowing boat";
   const rig = new THREE.Group();
+  rig.name = 'Rowboat seats';
   const hull = new THREE.Mesh(hullGeometry(), new THREE.MeshLambertMaterial({
     color: 0x865538, side: THREE.DoubleSide, flatShading: true,
   }));
@@ -44,8 +50,8 @@ export function createRowingBoat() {
     mesh.position.set(x, y, z);
     return mesh;
   };
-  rig.add(hull, box(0.91, 0.05, 1.87, wood, 0, 0.14, 0));
-  for (const z of [-0.66, 0.66]) rig.add(box(1.13, 0.10, 0.31, trim, 0, 0.29, z));
+  rig.add(hull, box(0.91, 0.05, 1.87, wood, 0, 0.25, 0));
+  for (const z of [-0.66, 0.66]) rig.add(box(1.13, 0.10, 0.31, trim, 0, 0.33, z));
   const oars = [-1, 1].map(side => {
     const oar = new THREE.Group();
     oar.position.set(side * 0.64, 0.39, -0.15);
@@ -56,15 +62,24 @@ export function createRowingBoat() {
   });
   group.add(rig);
   const dock = new THREE.Vector3(16, 3, 31);
+  const berth = new THREE.Vector2(1.7, 2.92);
   let aboard = false;
   const position = group.position;
   let yaw = 0;
   let stroke = 0;
+  let atJetty = true;
+  const probes = [[0, 0], [0, 1.52], [0, -1.52], [-0.8, 0], [0.8, 0],
+    [-0.54, 0.88], [0.54, 0.88], [-0.54, -0.88], [0.54, -0.88]];
+  const shore = new THREE.Vector3();
+  let hintTime = 0;
+  let nextHint = 0;
+  let shoreNearby = false;
 
   function park() {
-    position.set(dock.x + 1.3, 1.91, dock.z + 1.85);
+    position.set(dock.x + berth.x, 1.99, dock.z + berth.y);
     yaw = 0;
     group.rotation.y = yaw;
+    atJetty = true;
   }
   park();
 
@@ -74,46 +89,81 @@ export function createRowingBoat() {
   }
 
   function moored() {
-    return Math.hypot(position.x - dock.x - 1.3, position.z - dock.z - 1.85) < 1.9;
+    return Math.hypot(position.x - dock.x - berth.x, position.z - dock.z - berth.y) < 1.75;
+  }
+
+  function landing(ground) {
+    if (moored()) return shore.set(dock.x + 0.7, dock.y, dock.z - 0.36);
+    for (const r of [1.5, 1.95, 2.45, 2.95, 3.45, 3.75]) {
+      for (let i = 0; i < 12; i++) {
+        const a = yaw + i * Math.PI / 6;
+        const x = position.x + Math.sin(a) * r;
+        const z = position.z + Math.cos(a) * r;
+        const y = ground(x, z);
+        if (y != null) return shore.set(x, y, z);
+      }
+    }
+    return null;
+  }
+
+  function nearBoat(player) {
+    return atJetty ? nearDock(player) : Math.hypot(player.x - position.x, player.z - position.z) <= 3.8
+      && Math.abs(player.y - position.y) < 2.25;
+  }
+
+  function canFloat(x, z, heading, water) {
+    if (x < -145 || x > 178 || z < -265 || z > 105) return false;
+    const s = Math.sin(heading), c = Math.cos(heading);
+    return probes.every(([a, b]) => water(x + a * c + b * s, z + b * c - a * s));
   }
 
   return {
-    group,
+    group, rig,
     get aboard() { return aboard; },
+    get heading() { return yaw; },
     place(jetty) { dock.copy(jetty); park(); },
-    reset() { aboard = false; park(); },
-    hint(player) {
-      return aboard ? (moored() ? 'E - step onto the jetty · WASD - row' : 'WASD - row back to the jetty')
-        : nearDock(player) ? 'E - row to the water lilies' : null;
-    },
-    interact(player) {
-      if (aboard) {
-        if (!moored()) return 'Row back to the jetty to hop out.';
-        aboard = false;
-        park();
-        player.copy(dock);
-        player.z -= 0.36;
-        return 'Back at the jetty.';
+    reset() { aboard = false; },
+    hint(player, ground) {
+      if (!aboard) return nearBoat(player) ? 'E - board the rowing boat' : null;
+      if (hintTime >= nextHint) {
+        shoreNearby = !!landing(ground);
+        nextHint = hintTime + 0.22;
       }
-      if (!nearDock(player)) return null;
+      return shoreNearby ? 'E - step ashore · WASD - row' : 'WASD - row toward a shore';
+    },
+    interact(player, ground) {
+      if (aboard) {
+        const exit = landing(ground);
+        if (!exit) return 'Row a little closer to shore to hop out.';
+        aboard = false;
+        atJetty = moored();
+        player.copy(exit);
+        return atJetty ? 'Back at the jetty.' : 'You pulled up beside the shore.';
+      }
+      if (!nearBoat(player)) return null;
       aboard = true;
-      player.set(position.x, 2.23, position.z);
+      nextHint = 0;
+      player.set(position.x, position.y + 0.30 + rig.position.y, position.z);
       return 'Row with W and S. Steer with A and D.';
     },
     update(dt, time, keys, player, water) {
+      hintTime = time;
       rig.position.y = Math.sin(time * 1.7) * 0.045;
       if (!aboard) return;
       const turn = Number(keys.has('KeyA')) - Number(keys.has('KeyD'));
       const thrust = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
-      yaw += turn * dt * 1.65;
-      const x = position.x + Math.sin(yaw) * thrust * dt * 3.5;
-      const z = position.z + Math.cos(yaw) * thrust * dt * 3.5;
-      if (Math.hypot(x - dock.x, z - dock.z) < 34 && z >= dock.z + 1.30 && water(x, z)) {
+      const heading = yaw + turn * dt * 1.65;
+      const x = position.x + Math.sin(heading) * thrust * dt * 4.6;
+      const z = position.z + Math.cos(heading) * thrust * dt * 4.6;
+      if ((turn || thrust) && canFloat(x, z, heading, water)) {
         position.x = x;
         position.z = z;
+        yaw = heading;
+      } else if (turn && canFloat(position.x, position.z, heading, water)) {
+        yaw = heading;
       }
       group.rotation.y = yaw;
-      player.set(position.x, 2.23 + rig.position.y, position.z);
+      player.set(position.x, position.y + 0.30 + rig.position.y, position.z);
       stroke += dt * (thrust || turn ? 6.4 : 1.2);
       for (const [i, oar] of oars.entries()) {
         oar.rotation.y = Math.sin(stroke + i * Math.PI) * (thrust || turn ? 0.58 : 0.07);

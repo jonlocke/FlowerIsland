@@ -89,8 +89,8 @@ export function createChristmasStory({ quests, reward, clanCats }) {
     return [...list, ...missions.flatMap(mission => mission.options?.(name) ?? [])];
   }
 
-  function update(player, time, hours) {
-    kitten.update(player, time);
+  function update(player, time, hours, boatSeat) {
+    kitten.update(player, time, boatSeat);
     for (const [cat, marker] of markers) marker.visible = options(cat.name).length > 0;
     if (!townUnlocked()) return;
     for (const mission of missions) mission.update?.(player, time, hours);

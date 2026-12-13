@@ -162,7 +162,7 @@ export function createLostKitten({ group, quests, reward }) {
         return 'Button is missing! Look for her ribbon west of the jetty.';
       } }];
     },
-    update(player, time) {
+    update(player, time, boatSeat) {
       const dt = THREE.MathUtils.clamp(time - (lastTime ?? time), 0, 0.05);
       lastTime = time;
       const done = quests.status(id) === 'complete';
@@ -170,6 +170,18 @@ export function createLostKitten({ group, quests, reward }) {
       kitten.group.visible = done || stops[2].prop.visible;
       if (!done) return;
       const pos = kitten.group.position;
+      if (boatSeat) {
+        if (kitten.group.parent !== boatSeat) boatSeat.add(kitten.group);
+        pos.set(0.1, 0.38, 0.66);
+        kitten.group.rotation.y = Math.PI;
+        return;
+      }
+      if (kitten.group.parent !== group) {
+        group.add(kitten.group);
+        pos.copy(player);
+        pos.x -= 0.27;
+        return;
+      }
       const dx = player.x - pos.x;
       const dz = player.z - pos.z;
       const dist = Math.hypot(dx, dz);

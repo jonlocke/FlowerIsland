@@ -151,8 +151,8 @@ export function createIslandExpansion() {
     if (next) chunks.set(next.key, build(next.cx, next.cz));
   }
 
-  function collisionMeshes(x, z, reach = 0) {
-    const nearby = [connector];
+  function collisionMeshes(x, z, reach = 0, includeBridge = true) {
+    const nearby = includeBridge ? [connector] : [];
     for (let cz = Math.floor((z - reach) / CHUNK_SIZE); cz <= Math.floor((z + reach) / CHUNK_SIZE); cz++) {
       for (let cx = Math.floor((x - reach) / CHUNK_SIZE); cx <= Math.floor((x + reach) / CHUNK_SIZE); cx++) {
         const mesh = chunks.get(`${cx},${cz}`);
