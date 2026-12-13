@@ -11,6 +11,17 @@ const LEAF_COLORS = [0x24492a, 0x325a2e, 0x426b31, 0x527c38, 0x63893f].map(color
 const FIR_COLORS = [0x173934, 0x214638, 0x2a5242, 0x38634b, 0x47735a].map(color => new T.Color(color));
 const SNOW_CAP = new T.Color(0xdce9ef);
 
+// Silhouette presets for the icy-world conifers: tier count, how fast the
+// branches shrink with height, vertical spacing, branch droop, arm count,
+// overall girth and trunk height. Combined with per-tree size + hash jitter
+// so no two firs read as the same triangle.
+const FIR_VARIANTS = [
+  { tiers: 6, reach0: 1.95, falloff: 0.24, gap: 0.74, droop: 0.30, arms: 6, girth: 1.00, trunkH: 6.6 },
+  { tiers: 5, reach0: 2.40, falloff: 0.31, gap: 0.90, droop: 0.46, arms: 7, girth: 1.16, trunkH: 6.1 },
+  { tiers: 7, reach0: 1.60, falloff: 0.19, gap: 0.60, droop: 0.22, arms: 5, girth: 0.86, trunkH: 7.1 },
+  { tiers: 6, reach0: 2.15, falloff: 0.27, gap: 0.70, droop: 0.40, arms: 6, girth: 1.06, trunkH: 6.3 },
+];
+
 function hash(x, y, z) {
   let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177);
   n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -94,32 +105,42 @@ function drawCrown(lobes, seed, output, snow) {
 }
 
 function buildFir(root, tree, trunks, crowns) {
-  const size = [1, 0.92, 1.12, 0.84][tree % 4];
+  const v = FIR_VARIANTS[tree % FIR_VARIANTS.length];
+  const size = [1, 0.94, 1.10, 0.86, 1.04][tree % 5] * v.girth;
   const twist = tree * 1.43;
-  const at = (x, y, z) => root.clone().add(new T.Vector3(x * size, y * size, z * size));
-  trunks.push(limb([at(0, -0.20, 0), at(0.04, 1.4, 0), at(-0.04, 3.4, 0.04),
-    at(0.08, 5.3, -0.08), at(0.12, 6.45, -0.10)], [0.30, 0.22, 0.13, 0.07, 0.022].map(r => r * size)));
   const lobes = [];
-  const lobe = (x, y, z, width, height) => lobes.push({ center: at(x, y, z), width: width * size, height: height * size });
-  for (let tier = 0; tier < 5; tier++) {
-    const y = 1.95 + tier * 0.79;
-    const reach = 1.82 - tier * 0.31;
-    lobe(0, y + 0.25, 0, reach * 0.69, 0.48);
-    for (let j = 0; j < 6; j++) {
-      const angle = twist + j * Math.PI / 3 + tier * 0.49;
+  const at = (x, y, z) => root.clone().add(new T.Vector3(x * size, y * size, z * size));
+  const lobe = (x, y, z, width, height) =>
+    lobes.push({ center: at(x, y, z), width: width * size, height: height * size });
+
+  const trunkH = v.trunkH;
+  trunks.push(limb([at(0, -0.20, 0), at(0.04, trunkH * 0.22, 0), at(-0.04, trunkH * 0.55, 0.04),
+    at(0.08, trunkH * 0.82, -0.08), at(0.12, trunkH, -0.10)],
+  [0.30, 0.22, 0.13, 0.07, 0.022].map(r => r * size)));
+
+  const firstTier = 1.9;
+  for (let tier = 0; tier < v.tiers; tier++) {
+    const y = firstTier + tier * v.gap + (hash(tier, tree, 7) - 0.5) * 0.18;
+    const reach = Math.max(0.55, v.reach0 - tier * v.falloff) * (0.88 + 0.24 * hash(tier, tree, 3));
+    // Dense core so the crown reads as a solid mass, not separate spikes.
+    lobe(0, y + 0.24, 0, reach * 0.78, 0.52);
+    for (let j = 0; j < v.arms; j++) {
+      const angle = twist + j * (Math.PI * 2 / v.arms) + tier * 0.5 + (hash(j, tier, tree) - 0.5) * 0.34;
       const x = Math.cos(angle), z = Math.sin(angle);
-      const variation = 0.92 + 0.14 * hash(j, tier, tree);
-      const length = reach * variation;
-      const drop = 0.30 - tier * 0.035;
-      trunks.push(limb([at(0, y + 0.05, 0), at(x * length * 0.57, y - drop * 0.52, z * length * 0.57),
+      const length = reach * (0.88 + 0.24 * hash(j, tier, tree + 1));
+      const drop = v.droop * (0.8 + 0.4 * hash(j, tier, tree + 2));
+      trunks.push(limb([at(0, y + 0.05, 0), at(x * length * 0.55, y - drop * 0.5, z * length * 0.55),
         at(x * length, y - drop, z * length)], [0.105, 0.055, 0.018].map(r => r * size)));
-      lobe(x * length * 0.62, y + 0.085, z * length * 0.62, reach * 0.37, 0.31);
-      lobe(x * length * 0.89, y - drop * 0.47, z * length * 0.89, reach * 0.24, 0.24);
+      // Three overlapping lobes down each branch fill it out into a fuller bough.
+      lobe(x * length * 0.42, y + 0.12, z * length * 0.42, reach * 0.44, 0.36);
+      lobe(x * length * 0.74, y - drop * 0.28, z * length * 0.74, reach * 0.38, 0.32);
+      lobe(x * length * 0.99, y - drop * 0.72, z * length * 0.99, reach * 0.27, 0.26);
     }
   }
-  lobe(0.05, 5.55, -0.05, 0.55, 0.67);
-  lobe(0.09, 6.01, -0.07, 0.36, 0.48);
-  lobe(0.12, 6.39, -0.10, 0.20, 0.31);
+  const spire = firstTier + (v.tiers - 1) * v.gap;
+  lobe(0.05, spire + 0.62, -0.05, 0.56, 0.68);
+  lobe(0.09, spire + 1.10, -0.07, 0.37, 0.50);
+  lobe(0.12, spire + 1.52, -0.10, 0.21, 0.32);
   drawCrown(lobes, tree * 13, crowns, true);
 }
 

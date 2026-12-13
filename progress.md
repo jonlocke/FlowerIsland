@@ -36,8 +36,19 @@ Status: branch pushed.
   atan/azimuth left. Build clean. Playwright night shots at 0/90/180/270
   deg (180 = former +/-pi seam at -X) all seam-free, nebula+stars continuous,
   0 console errors (only pre-existing Clock/ReadPixels warnings). Committed
-  + pushed + Khan comment posted.
-- Next: Fix 2 (icy world trees).
+  bb7f8ad + pushed + Khan comment 359 posted.
+- Fix 2 DONE + verified: buildFir() rewritten with FIR_VARIANTS (4 silhouette
+  presets: tiers/reach0/falloff/gap/droop/arms/girth/trunkH) + per-tree size
+  and hash jitter; 3 overlapping lobes per branch arm (was 2), wider core
+  lobe, spire lobes from computed height. drawCrown(snow=true) unchanged so
+  FIR_COLORS + SNOW_CAP still apply. Build clean; Playwright day shot at icy
+  hill (280,~16,326) shows varied fuller firs (broad droop vs narrow spire,
+  snow-dusted whorls) vs old single-cone look. Gotchas: third-person idle
+  orbit drifts camOrbitYaw while idle — pin it with a rAF loop calling
+  __game.setOrbit(yaw,pitch) (save/restore hook via window.__origSetOrbit);
+  lookAt() is overwritten each frame in third person; game clock runs fast so
+  setHours(12.5) immediately before the screenshot.
+- Next: Fix 3 (fishing line visible after flight).
 
 ## Session 2026-12-13 (night): flight-world fox boats + model refinement
 
