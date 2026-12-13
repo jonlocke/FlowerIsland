@@ -36,15 +36,33 @@ const skyFragment = `
       + noise(p * 4.17) * 0.14 + noise(p * 8.31) * 0.07;
   }
 
+  float hash3(vec3 p) {
+    return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+  }
+
+  float noise3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    vec3 blend = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hash3(i), hash3(i + vec3(1.0, 0.0, 0.0)), blend.x),
+          mix(hash3(i + vec3(0.0, 1.0, 0.0)), hash3(i + vec3(1.0, 1.0, 0.0)), blend.x), blend.y),
+      mix(mix(hash3(i + vec3(0.0, 0.0, 1.0)), hash3(i + vec3(1.0, 0.0, 1.0)), blend.x),
+          mix(hash3(i + vec3(0.0, 1.0, 1.0)), hash3(i + vec3(1.0, 1.0, 1.0)), blend.x), blend.y),
+      blend.z);
+  }
+
+  float cloudDensity3(vec3 p) {
+    return noise3(p) * 0.52 + noise3(p * 2.03) * 0.27
+      + noise3(p * 4.17) * 0.14 + noise3(p * 8.31) * 0.07;
+  }
+
   vec3 nightDetail(vec3 direction) {
     float height = direction.y;
-    float azimuth = atan(direction.z, direction.x);
     float arc = dot(direction, normalize(vec3(0.23, 0.83, 0.51)));
-    vec2 strand = vec2(azimuth * 2.6, arc * 8.0);
-    float curl = noise(strand * 1.2 + vec2(9.4, 6.0));
-    float band = exp(-abs(strand.y + (curl - 0.5) * 1.5) * 0.82);
-    float dust = cloudDensity(strand * vec2(1.45, 1.3) + 4.0);
-    float lanes = cloudDensity(strand * vec2(2.8, 2.1) + vec2(0.0, 13.0));
+    float curl = noise3(direction * 3.1 + vec3(9.4, 6.0, 2.2));
+    float band = exp(-abs(arc * 8.0 + (curl - 0.5) * 1.5) * 0.82);
+    float dust = cloudDensity3(direction * 3.8 + vec3(4.0, 1.0, 7.0));
+    float lanes = cloudDensity3(direction * 7.4 + vec3(0.0, 13.0, 5.0));
     float knots = pow(clamp(dust * 1.38 - lanes * 0.18, 0.0, 1.0), 3.8);
     vec3 coolGas = vec3(0.12, 0.27, 0.62);
     vec3 warmGas = vec3(0.68, 0.17, 0.29);
@@ -52,13 +70,13 @@ const skyFragment = `
     nebula = nebula * knots * band * 0.83;
     nebula += vec3(1.0, 0.67, 0.39) * pow(knots, 2.9) * band * band * 0.71;
 
-    vec2 grid = vec2(azimuth * 190.0, asin(clamp(height, 0.0, 1.0)) * 237.0);
-    vec2 cell = floor(grid);
-    float seed = hash(cell);
-    vec2 center = vec2(hash(cell + 3.1), hash(cell + 19.9)) * 0.66 + 0.17;
-    vec2 delta = fract(grid) - center;
+    vec3 grid = direction * 230.0;
+    vec3 cell = floor(grid);
+    float seed = hash3(cell);
+    vec3 center = vec3(hash3(cell + 3.1), hash3(cell + 19.9), hash3(cell + 7.3)) * 0.66 + 0.17;
+    vec3 delta = fract(grid) - center;
     float radius = length(delta);
-    float pixel = max(fwidth(grid.x), fwidth(grid.y));
+    float pixel = max(max(fwidth(grid.x), fwidth(grid.y)), fwidth(grid.z));
     float spark = 1.0 - smoothstep(0.035, 0.105 + min(0.16, pixel * 0.12), radius);
     spark *= step(0.964 - 0.17 * band * dust, seed);
     spark *= (1.0 - smoothstep(0.55, 1.20, pixel)) * (0.64 + 0.36 * sin(time * 1.1 + seed * 90.0));

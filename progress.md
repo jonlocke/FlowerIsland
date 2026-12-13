@@ -2,6 +2,43 @@
 
 Working log so sessions don't redo work. Keep this detailed and up to date.
 
+## Session 2026-12-13 (Tess run 2, Khan WORK-130): Flower Island playtest fixes
+
+Branch tess/list5-20261211 (published 6 earlier commits at 98cf446 first).
+Working tree was clean (only untracked .qwen/ logs/). Five fixes, one commit
+each + Khan comment after each push:
+- Fix 1: night-sky seam — src/islandHorizon.js nightDetail() uses
+  atan(direction.z, direction.x) as azimuth; noise (azimuth*2.6) and stars
+  (azimuth*190.0 + fwidth) tear at +/-pi. Replace with seamless 3D-direction
+  sampling. Verify: night screenshots every 45 deg, no vertical seam.
+- Fix 2: icy world trees — replace triangular snowy firs (buildFir in
+  src/islandTrees.js) with fuller low-poly conifers (trunk, jittered tiers,
+  snow caps, variants); optionally add ice boulders (cones already removed by
+  Codex in 98cf446; check dressTerrain stones first). Instancing/merging.
+- Fix 3: src/main.js `rodRig.world.visible = true` on returning to Flower
+  Island ignores fishing state — set to fishing.phase !== 'idle'.
+- Fix 4: tree coverage on flight-world islands (icy/Iceland/UK) must be
+  20-35% of land area; measure before/after, keep airports/paths/spawn clear.
+- Fix 5: Leah's PA-24 GLB (C:\Users\jonlo\Apps\ai-game-lab\refs\
+  pa24-11p-v2.glb) replaces box placeholder in src/aircraft.js; copy to
+  public/models/pa24-11p.glb; rotate pi about Y; spin propeller; refit
+  PILOT_SEAT (finaleBoarding.js) + seatFisherman (main.js/fisherman.js);
+  keep spotlight + passengers group; fallback placeholder on load failure.
+Rules: npm.cmd run build before each commit; push each commit; never commit
+.qwen/ logs/; screenshots under .qwen/tmp/; bounded Playwright waits; no
+console errors; PR at end (body fallback tess-pr-body-20261213-fixes.md).
+Khan: post via runs\tess-khan-post.ps1 -Card WORK-130 -Body "[Tess] ..."
+after each push; final summary at end.
+
+Status: branch pushed.
+- Fix 1 DONE + verified: nightDetail() now samples seamless 3D direction
+  (noise3/cloudDensity3 for nebula, 3D direction*230 star grid); zero
+  atan/azimuth left. Build clean. Playwright night shots at 0/90/180/270
+  deg (180 = former +/-pi seam at -X) all seam-free, nebula+stars continuous,
+  0 console errors (only pre-existing Clock/ReadPixels warnings). Committed
+  + pushed + Khan comment posted.
+- Next: Fix 2 (icy world trees).
+
 ## Session 2026-12-13 (night): flight-world fox boats + model refinement
 
 Goal: fox speed boats visit the flight world's 3 islands (island-to-island),
