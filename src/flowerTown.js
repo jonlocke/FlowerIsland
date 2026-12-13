@@ -89,7 +89,11 @@ export function createFlowerTown() {
   const snow = 0xe8eef4;
   const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
   const panes = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffaf56 });
-  const festive = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffd591 });
+  const festive = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff });
+  festive.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;');
+  };
   const glass = batch(group, panes, false);
   const bulbs = batch(group, festive, false);
   const ornament = (x, y, z, size, color) =>
@@ -243,10 +247,14 @@ export function createFlowerTown() {
   });
 
   return { group, setNight(night, player) {
-    group.visible = Math.hypot(player.x - TOWN.x, player.z - TOWN.z) < 110;
+    const distance = Math.hypot(player.x - TOWN.x, player.z - TOWN.z);
+    group.visible = distance < 110;
     panes.emissiveIntensity = 0.025 + night * 0.85;
     festive.emissiveIntensity = 0.1 + night * 0.73;
-    for (const light of lamps) light.intensity = night * 12;
+    for (const light of lamps) {
+      light.visible = distance < 34 && night > 0.02;
+      light.intensity = night * 12;
+    }
   } };
 }
 

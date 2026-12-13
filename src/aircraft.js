@@ -337,11 +337,11 @@ export function createAircraft() {
     },
 
     /** Take off: set airborne, climb. */
-    takeoff() {
+    takeoff({ fromRunway = false } = {}) {
       state.airborne = true;
-      if (modelId === 'a320') {
-        state.runwayRoll = 2.5;
-        state.speed = 1;
+      if (modelId === 'a320' || (fromRunway && !state.vertical)) {
+        state.runwayRoll = modelId === 'a320' ? 2.5 : 0.85;
+        state.speed = modelId === 'a320' ? 1 : 5;
         return;
       }
       state.speed = profile.speed * 0.6;

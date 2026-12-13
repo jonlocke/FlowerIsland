@@ -217,7 +217,7 @@ export function createFlowerShow({ group, quests, reward }) {
     },
     update() { display.prop.visible = !!quests.status(id); },
     picked(bloom) {
-      if (bloom.position.z < -15) quests.step(id, bloom.userData.species);
+      if (bloom.position.z < -15) quests.step(id, bloom.userData.species, { beforeDiscovery: true });
     },
   };
 }

@@ -565,7 +565,7 @@ function takeoff() {
   flightMode.boarding = false;
   walkers.cancel();
   aircraft.boardPassengers(aircraft.profile.capacity, flightMode.hasVader); // anyone still walking boards instantly
-  aircraft.takeoff();
+  aircraft.takeoff({ fromRunway: true });
   showMessage('Takeoff! W nose down, S nose up, A/D roll, Q/E throttle');
 }
 
@@ -1873,7 +1873,7 @@ function openDialogue(t) {
   dialogueEl.classList.remove('hidden');
 }
 
-function closeDialogue() {
+function closeDialogue(relock = true) {
   dialogueOpen = false;
   talkCat = null;
   dlgReply = null;
@@ -1881,7 +1881,7 @@ function closeDialogue() {
   // Re-capture the mouse straight away instead of re-showing the start
   // overlay; closeDialogue runs inside a click or keydown, so the
   // pointer-lock request has a user gesture behind it.
-  controls.lock();
+  if (relock) controls.lock();
 }
 
 // ---------------------------------------------------------------- journal
@@ -2871,7 +2871,7 @@ if (DEBUG) window.__game = {
     const b = typeof sel === 'number' ? kids[sel] : kids.find((k) => k.textContent.includes(sel));
     if (b) b.click();
   },
-  dlgClose: closeDialogue,
+  dlgClose: () => closeDialogue(false),
   openJournal,
   closeJournal,
   get journal() {

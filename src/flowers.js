@@ -79,7 +79,7 @@ function flowerGeometry(species) {
         const shade = new THREE.Color(hex).multiplyScalar(0.87 + 0.13 * (i % 3) / 2);
         const length = species === 'sunflower' ? 0.105 : 0.093;
         const width = species === 'poppy' ? 0.095 : species === 'daisy' ? 0.031 : 0.048;
-        add(new THREE.SphereGeometry(1, 8, 5).scale(length, 0.022, width)
+        add(new THREE.SphereGeometry(1, 6, 4).scale(length, 0.022, width)
           .rotateZ(species === 'poppy' ? 0.6 : ring * 0.3).translate(radius, height + ring * 0.026, 0)
           .rotateY(angle), shade);
       }
@@ -87,9 +87,9 @@ function flowerGeometry(species) {
     const disk = species === 'sunflower' ? 0.116 : 0.069;
     add(new THREE.SphereGeometry(1, 12, 6).scale(disk, 0.042, disk).translate(0, height + 0.027, 0), center);
     if (species === 'daisy' || species === 'sunflower' || species === 'poppy') {
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 5; i++) {
         const angle = i * 2.39996;
-        const radius = disk * 0.86 * Math.sqrt(i / 11);
+        const radius = disk * 0.86 * Math.sqrt(i / 5);
         add(new THREE.IcosahedronGeometry(0.012, 0).translate(Math.cos(angle) * radius,
           height + 0.068 - radius * 0.22, Math.sin(angle) * radius), species === 'poppy' ? 0x776851 : hex);
       }

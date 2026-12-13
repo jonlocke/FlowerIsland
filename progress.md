@@ -1,6 +1,6 @@
 # Christmas quality pass (WORK-143, 8 points)
 
-Done: reference standard, rebuilt town, and volcanic apron. Done: Christmas flowers, quest props, fleet and finale effects. Current: rebase and integrated playthrough.
+Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. Integrated playthrough passed. Current: publish and verify PR.
 
 ## Flower Island visual standard
 
@@ -16,3 +16,7 @@ Done: reference standard, rebuilt town, and volcanic apron. Done: Christmas flow
 - Baseline town measurement: 6.38 FPS in headless SwiftShader over 15 animation frames, with 28 chunks loaded.
 - Put the hangar east of Bruno on a graded apron and signpost the existing runway boarding flow. A Citation purchase, selection and takeoff worked in Chromium.
 - Kept all aircraft handling and story phase rules while shaping the existing models and effects. Moved the kitten clues just inside both shops and put the basket clear of the post-office awning.
+- Count meadow flowers picked before entering the Flower Show. The parcel playthrough picked the only golden rose before the show opened.
+- The first redesigned town sweep measured 4.32 FPS at the same 28 chunks. Reduced flower geometry and disabled town point lights in daylight and at a distance after that sweep.
+- Added a short takeoff roll for standard planes while preserving the longer A320 roll, Harrier hover and the scripted finale launch.
+- Chromium verified all five Christmas quests, the post-office walk-in route, fishing, Bruno paint, Citation ground roll and takeoff, North Pole gift, finale retry, all phases and return. No console errors.

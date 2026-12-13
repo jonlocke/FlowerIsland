@@ -82,8 +82,10 @@ export function createQuestLog(storage, onChange = () => {}) {
     clearSteps(id) { if (steps.delete(id)) save(); },
     count: (id, prefix = '') => [...(steps.get(id) ?? [])].filter(step => String(step).startsWith(prefix)).length,
     hasStep: (id, step) => steps.get(id)?.has(step) ?? false,
-    step(id, step) {
-      if (known.get(id) !== 'active' || steps.get(id)?.has(step)) return false;
+    step(id, step, { beforeDiscovery = false } = {}) {
+      const status = known.get(id);
+      const canTrack = status === 'active' || (beforeDiscovery && !status && QUEST_BY_ID.has(id));
+      if (!canTrack || steps.get(id)?.has(step)) return false;
       if (!steps.has(id)) steps.set(id, new Set());
       steps.get(id).add(step);
       save();
