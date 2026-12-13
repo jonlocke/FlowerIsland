@@ -80,6 +80,36 @@ export function createDeathStar(origin) {
   );
   burst.visible = false;
   group.add(burst);
+  const chain = Array.from({ length: 11 }, (_, index) => {
+    const flash = new T.Mesh(new T.SphereGeometry(1, 10, 7),
+      new T.MeshBasicMaterial({ color: index % 2 ? 0xff9046 : 0xffe099, transparent: true, depthWrite: false }));
+    const angle = index * 2.39996;
+    flash.position.set(-3 + 5.9 * Math.cos(angle), Math.sin(angle * 1.6) * 6.5, 7.2 * Math.sin(angle));
+    flash.visible = false;
+    group.add(flash);
+    return flash;
+  });
+  const debris = new T.InstancedMesh(new T.DodecahedronGeometry(0.49, 0), shell, 70);
+  debris.frustumCulled = false;
+  debris.visible = false;
+  group.add(debris);
+  const pose = new T.Object3D();
+  const letters = [
+    ['01110', '11011', '10001', '11111', '10001', '10001', '10001'],
+    ['10001', '10001', '10001', '10001', '01010', '01010', '00100'],
+    ['01110', '11011', '10001', '11111', '10001', '10001', '10001'],
+  ];
+  const sparks = [];
+  letters.forEach((letter, i) => letter.forEach((row, y) => [...row].forEach((bit, x) => {
+    if (bit === '1') sparks.push(new T.Vector3(0, 11 - y * 1.47, (i * 6 + x - 8) * 1.49));
+  })));
+  const fireworks = new T.InstancedMesh(new T.OctahedronGeometry(0.36),
+    new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }), sparks.length);
+  fireworks.frustumCulled = false;
+  fireworks.visible = false;
+  const sparkColors = [0xffad72, 0xfbe683, 0xffa6d3, 0xc0e9ff].map(color => new T.Color(color));
+  sparks.forEach((_, i) => fireworks.setColorAt(i, sparkColors[i % sparkColors.length]));
+  group.add(fireworks);
   const beamGeometry = new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]);
   const beam = new T.Line(beamGeometry, new T.LineBasicMaterial({ color: 0x7fffea, transparent: true }));
   beam.frustumCulled = false;
@@ -122,7 +152,7 @@ export function createDeathStar(origin) {
       if (aligned) hits++;
       return aligned ? 'hit' : 'miss';
     },
-    update(dt, aircraft = null) {
+    update(dt) {
       orbitTime += dt;
       drones.visible = hits < HITS;
       for (const [i, drone] of drones.children.entries()) {
@@ -186,10 +216,45 @@ export function createDeathStar(origin) {
       }
     },
     explode(progress) {
-      hull.visible = seam.visible = dish.visible = progress < 0.38;
-      burst.visible = true;
-      burst.scale.setScalar(1 + 24 * progress);
-      burst.material.opacity = 1 - progress;
+      const time = progress * 6.3;
+      hull.visible = seam.visible = dish.visible = time < 1.2;
+      burst.visible = time >= 0.65 && time < 2.4;
+      burst.scale.setScalar(1 + Math.max(0, time - 0.65) * 11);
+      burst.material.opacity = T.MathUtils.clamp(1 - (time - 0.65) / 1.75, 0, 1);
+      chain.forEach((flash, index) => {
+        const age = time - index * 0.105;
+        flash.visible = age >= 0 && age < 0.8;
+        flash.material.opacity = Math.max(0, 1 - age / 0.8);
+        flash.scale.setScalar(0.4 + Math.max(0, age) * 8);
+      });
+      debris.visible = time >= 0.3 && time < 4.15;
+      if (debris.visible) {
+        const age = Math.max(0, time - 0.3);
+        for (let i = 0; i < debris.count; i++) {
+          const angle = i * 2.39996;
+          const y = 1 - i * 2 / debris.count;
+          const radius = 6 + age * (3 + i % 8);
+          pose.position.set(Math.cos(angle) * radius, y * radius - age * age * 0.8, Math.sin(angle) * radius);
+          pose.rotation.set(age * i, age * 2, age + i);
+          pose.scale.setScalar((0.35 + (i % 7) * 0.18) * Math.max(0.05, 1 - age / 4));
+          pose.updateMatrix();
+          debris.setMatrixAt(i, pose.matrix);
+        }
+        debris.instanceMatrix.needsUpdate = true;
+      }
+      fireworks.visible = time > 2.55;
+      if (fireworks.visible) {
+        const spread = T.MathUtils.smoothstep(time, 2.55, 3.65);
+        fireworks.material.opacity = 1 - T.MathUtils.smoothstep(time, 5.65, 6.35);
+        sparks.forEach((spark, i) => {
+          pose.position.copy(spark).multiplyScalar(spread);
+          pose.rotation.set(time, i, time * 2);
+          pose.scale.setScalar(0.65 + 0.36 * Math.sin(time * 14 + i * 1.73));
+          pose.updateMatrix();
+          fireworks.setMatrixAt(i, pose.matrix);
+        });
+        fireworks.instanceMatrix.needsUpdate = true;
+      }
     },
     dispose() {
       bolts.removeFromParent();

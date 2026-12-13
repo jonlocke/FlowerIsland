@@ -799,7 +799,7 @@ function updateFinale(dt) {
     return;
   }
   if (phase === 'combat' && !controls.isLocked) return;
-  finale.time += dt;
+  finale.time += phase === 'destruction' && finale.time < 1.3 ? dt * 0.68 : dt;
   const t = finale.time;
   if (phase === 'icy-gift') {
     const cue = ICY_GIFT_LINES.find(([start, end]) => t >= start && t < end) ?? null;
@@ -839,8 +839,8 @@ function updateFinale(dt) {
     }
     if (t > 90 || aircraft.state.waterHitCooldown > 0 || model.pilotShield === 0) finalBattleRetry();
   } else if (phase === 'destruction') {
-    model.explode(Math.min(1, t / 2.35));
-    if (t < 2.35) return;
+    model.explode(Math.min(1, t / 6.3));
+    if (t < 6.3) return;
     finale.phase = 'vader-reaction';
     finale.time = 0;
     messageTimer = 0;
@@ -918,8 +918,11 @@ function frameFinale(dt) {
   } else if (finale?.phase === 'destruction') {
     const { time, model } = finale;
     const location = model.group.position;
-    camera.position.set(location.x - 30, location.y + 6 + time, location.z + 10);
-    camera.lookAt(location);
+    const shake = Math.max(0, 1.5 - time) * 0.34;
+    const fireworksRise = THREE.MathUtils.smoothstep(time, 2.2, 3.6);
+    camera.position.set(location.x - 32 - fireworksRise * 6, location.y + 4.5 + Math.sin(time * 41) * shake,
+      location.z + (1 - fireworksRise) * 7 + Math.cos(time * 33) * shake);
+    camera.lookAt(location.x, location.y + fireworksRise * 5.5, location.z);
   } else if (finale?.phase === 'vader-reaction') {
     const { time, cast } = finale;
     const { x, y, z } = cast.vader;
