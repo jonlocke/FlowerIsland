@@ -1,3 +1,4 @@
+import { createChristmasStory } from './christmasStory.js';
 import { createFlowerTown, createTownSigns } from './flowerTown.js';
 import { createIslandExpansion } from './islandExpansion.js';
 // Voxel Starter - three.js first-person walk-around.
@@ -231,6 +232,16 @@ try { questStorage = localStorage; } catch { /* optional storage */ }
 const questLog = createQuestLog(questStorage, () => {
   if (gameMenu?.panel === questsPanel) renderQuests();
 });
+const christmasStory = createChristmasStory({
+  quests: questLog,
+  reward(coins, lore, message) {
+    flowers.inventory.coins += coins;
+    earnCredits(coins);
+    unlockLore(lore);
+    showMessage(message, 5);
+  },
+});
+islandExpansion.group.add(christmasStory.group);
 let gameMenu = null;
 let gameMenuResumeLock = false;
 let hasNorthPoleGift = false;
@@ -1513,13 +1524,21 @@ function talkTarget() {
   consider(stallCat, 'shop');
   consider(fisherman, 'fish', FISH_TALK_RANGE);
   for (const c of clanCats) consider(c, 'clan');
+  if (activeWorld === 'blender') consider(christmasStory.grandma, 'grandma');
   if (activeWorld === 'flight') for (const a of airports) consider({ group: a.assistant }, 'ticket', 2.2);
   return best;
 }
 
 function dialogueOptions() {
   const opts = [];
-  if (talkCat.kind === 'shop') {
+  if (talkCat.kind === 'grandma' || talkCat.kind === 'clan') {
+    for (const option of christmasStory.options(talkCat.cat.name)) {
+      opts.push({ label: option.label, run() { dlgReply = option.reply(); renderDialogue(); } });
+    }
+  }
+  if (talkCat.kind === 'grandma') {
+    opts.push({ label: 'Say hello', run() { dlgReply = 'Hello, love! Welcome to the post office.'; renderDialogue(); } });
+  } else if (talkCat.kind === 'shop') {
     if (!hasHeadlamp) {
       opts.push({
         label: `Buy headlamp (${HEADLAMP_PRICE})`,
@@ -2666,6 +2685,7 @@ function updateCamera(dt) {
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
 window.__game = {
+  christmasStory, questLog,
   get expansion() { return { loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   debug: () => ({
