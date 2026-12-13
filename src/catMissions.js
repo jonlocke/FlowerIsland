@@ -143,3 +143,27 @@ export function createLostKitten({ group, quests, reward }) {
     },
   };
 }
+
+export function createFlowerShow({ group, quests, reward }) {
+  const id = 'flower-show';
+  const display = storyStop(group, 19, -98, 'Flower Show', 0xd177a1);
+  return {
+    options(name) {
+      if (name === 'Ember' && quests.status(id) !== 'complete') return [{ label: 'Enter the flower show', reply() {
+        quests.discover(id);
+        return 'Grandma is judging! Pick a poppy, bluebell, sunflower, daisy and golden rose from the meadows.';
+      } }];
+      if (name === 'Grandma' && quests.status(id) === 'active') return [{ label: 'Show Grandma your flowers', reply() {
+        if (quests.count(id) !== 5) return 'Five meadow blooms make a lovely display. Keep looking, love!';
+        quests.complete(id);
+        reward(200, id, 'Grandma pinned a ribbon on your winning display!');
+        return 'What beautiful colours! First prize is yours.';
+      } }];
+      return [];
+    },
+    update() { display.prop.visible = !!quests.status(id); },
+    picked(bloom) {
+      if (bloom.position.z < -15) quests.step(id, bloom.userData.species);
+    },
+  };
+}

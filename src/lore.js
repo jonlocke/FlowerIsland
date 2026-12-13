@@ -7,6 +7,7 @@
 import { SAVE_KEYS } from './saveGame.js';
 
 export const LORE_ENTRIES = [
+  { id: 'flower-show', title: 'The Flower Show', text: 'Grandma awarded a ribbon for the five meadow blooms, including a golden rose.' },
   { id: 'lost-kitten', title: 'The Lost Kitten', text: 'A short trail through town led to a sleepy kitten curled up in a flower basket.' },
   { id: 'flower-thief', title: 'The Flower Thief', text: 'The missing flowers led to little scout droids gathering energy for the station in the sky.' },
   { id: 'midnight-mail', title: 'The midnight post', text: 'Ava helped Snowpaw, Storm and Thistle get every letter to its stop before dawn.' },

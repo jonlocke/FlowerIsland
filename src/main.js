@@ -234,6 +234,7 @@ const questLog = createQuestLog(questStorage, () => {
 });
 const christmasStory = createChristmasStory({
   quests: questLog,
+  clanCats,
   reward(coins, lore, message) {
     flowers.inventory.coins += coins;
     earnCredits(coins);
@@ -1461,7 +1462,10 @@ function tryInteract() {
   const color = thirdPerson
     ? flowers.pickNearest(eye)
     : flowers.pick(eye, camera.getWorldDirection(viewDir));
-  if (color) showMessage(`Picked a ${color} flower`);
+  if (color) {
+    christmasStory.picked(flowers.lastPicked);
+    showMessage(`Picked a ${color} flower`);
+  }
 }
 
 function tryCraft() {

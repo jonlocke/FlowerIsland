@@ -23,6 +23,9 @@ QUESTS.push({ id: 'flower-thief', name: 'The Flower Thief', giver: 'Storm',
 QUESTS.push({ id: 'lost-kitten', name: 'The Lost Kitten', giver: 'Thistle',
   objective: 'Ask around the town shops and check the flower basket.', target: 3, counter: 'shop clues' });
 
+QUESTS.push({ id: 'flower-show', name: 'The Flower Show', giver: 'Ember',
+  objective: 'Pick one bloom from each meadow and show Grandma your collection.', target: 5, counter: 'meadow blooms' });
+
 const KEY = SAVE_KEYS.quests;
 const LEGACY_KEY = SAVE_KEYS.legacyQuests;
 const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createMailRun, createFlowerThief } from './catMissions.js';
-import { POST_COUNTER } from './flowerTown.js';
+import { POST_COUNTER, townSign } from './flowerTown.js';
 import { expansionHeight } from './islandExpansion.js';
 
 export const SECRET_GARDEN = { x: -26, z: -94 };
@@ -58,14 +58,22 @@ function plantMessage() {
   return mesh;
 }
 
-export function createChristmasStory({ quests, reward }) {
+export function createChristmasStory({ quests, reward, clanCats }) {
   const grandma = makeTownPerson('Grandma', 0x8b64a7);
   grandma.group.position.set(POST_COUNTER.x, POST_COUNTER.y, POST_COUNTER.z);
   const group = new THREE.Group();
   const garden = plantMessage();
   group.add(grandma.group, garden);
 
-  const missions = [createLostKitten({ group, quests, reward }), createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
+  const missions = [createFlowerShow({ group, quests, reward }), createLostKitten({ group, quests, reward }), createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
+
+  const markers = clanCats.map(cat => {
+    const marker = townSign('!', 0.75);
+    marker.scale.y = 3;
+    marker.position.set(0, 2.1, 0);
+    cat.group.add(marker);
+    return [cat, marker];
+  });
 
   function options(name) {
     const list = [];
@@ -94,6 +102,7 @@ export function createChristmasStory({ quests, reward }) {
 
   function update(player, time, hours) {
     for (const mission of missions) mission.update?.(player, time, hours);
+    for (const [cat, marker] of markers) marker.visible = options(cat.name).length > 0;
     grandma.update(time);
     garden.visible = quests.count('parcel') === 5;
     if (garden.visible && quests.status('parcel') === 'active'
@@ -111,5 +120,8 @@ export function createChristmasStory({ quests, reward }) {
     return null;
   }
 
-  return { group, grandma, options, update, interact };
+  return {
+    group, grandma, options, update, interact,
+    picked: bloom => missions.forEach(mission => mission.picked?.(bloom)),
+  };
 }
