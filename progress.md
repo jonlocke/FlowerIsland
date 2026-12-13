@@ -29,3 +29,4 @@ Stage 0 and Stage 1 terrain complete. Five named meadow locations are in place. 
 - Extensions measure 56 units and use the established east-west valley. Quest completion itself is the saved extension flag.
 
 - Home playthrough passed: walked to town, spoke to Grandma and the clan cats, completed all five stories and resumed midnight mail after reload. Zero browser errors.
+- Corrected a browser-found failure where finale shots reached the core before advancing shield and turret phases. Phase verification is in progress.

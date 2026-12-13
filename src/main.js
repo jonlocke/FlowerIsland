@@ -608,6 +608,16 @@ function finishLanding() {
   // into the destination terminal instead of staying seated in the fuselage.
   aircraft.disembarkPassengers();
   walkers.startExit(dest);
+  // An apron hover ends as a normal touchdown without delivering this flight's passengers.
+  if (aircraft.state.vertical && dest === flightMode.currentAirport) {
+    player.set(dest.x, dest.runwayY, dest.z);
+    unseatCrew();
+    fisherman.group.position.set(dest.x + 1.6, dest.runwayY, dest.z + 1.6);
+    refreshVaderWaiting();
+    flightMode.destination = null;
+    showMessage('Harrier touchdown. Your passengers are back at the terminal.');
+    return;
+  }
   // List 5 item 26: a delivered flight counts towards the Darth Vader
   // unlock (cancelled flights return via cancelFlight and never get here).
   deliveries += 1;
@@ -2963,6 +2973,9 @@ if (DEBUG) window.__game = {
   },
   retryFinale: () => { if (finale?.phase === 'retry') finalBattleStart(); },
   stepGateway: dt => updateGateway(dt, canopyTime.value),
+  stepFishing: dt => updateFishing(dt, canopyTime.value),
+  get defenseActors() { return { banner: islandDefense.banner, rivals: islandDefense.rivals }; },
+  stepDefense: dt => islandDefense.update(dt),
   stepFlight(dt) { updateFlight(Math.min(0.1, Math.max(0, dt)), true); },
   stepWalk(x, z) {
     setThirdPerson(true);

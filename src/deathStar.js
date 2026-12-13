@@ -149,8 +149,25 @@ export function createDeathStar(origin) {
       vertices.needsUpdate = true;
       shotTime = 0.22;
       beam.visible = true;
-      if (aligned) hits++;
-      return aligned ? 'hit' : 'miss';
+      if (blocked) {
+        shimmer = 1;
+        return 'shielded';
+      }
+      if (!aligned) return 'miss';
+      if (shielded) {
+        shieldHits++;
+        if (shieldHits < SHIELD_HITS) return 'generator-hit';
+        island.visible = shield.visible = false;
+        return 'generator-down';
+      }
+      if (turrets) {
+        turretHits++;
+        if (turretHits < TURRET_HITS) return 'turret-hit';
+        turretBank.visible = false;
+        return 'turrets-down';
+      }
+      hits++;
+      return 'hit';
     },
     update(dt) {
       orbitTime += dt;

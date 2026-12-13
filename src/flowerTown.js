@@ -54,8 +54,9 @@ export function createFlowerTown() {
     }
     const roof = new THREE.Mesh(new THREE.CylinderGeometry(3.45, 3.45, 4.7, 3),
       new THREE.MeshLambertMaterial({ color: 0x744c51 }));
-    roof.rotation.x = Math.PI / 2;
-    roof.position.set(x, base + 3.17, z);
+    roof.rotation.x = -Math.PI / 2;
+    roof.scale.z = 0.43;
+    roof.position.set(x, base + 3.93, z);
     group.add(roof);
     const sign = townSign(name);
     sign.position.set(x, base + 2.83, z + 2.19);
