@@ -31,7 +31,7 @@ import { createGirlPilot } from './girlPilot.js';
 import { createHouse, detailBuildingMaterial } from './house.js';
 import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod, dressFishermanForFlight, seatFisherman } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
-import { createFlightWorld, FLIGHT_ISLANDS, flightSurfaceAt } from './flightWorld.js';
+import { createFlightWorld, FLIGHT_ISLANDS, flightSurfaceAt, updateForestCulling } from './flightWorld.js';
 import { createAircraft, createAirport } from './aircraft.js';
 import { createPassengerWalkers } from './passengerWalk.js';
 import { createFoxBoats, createFlightFoxBoats } from './foxBoats.js';
@@ -3165,6 +3165,7 @@ renderer.setAnimationLoop(() => {
   for (const cat of clanCats) cat.update(dt, player);
   if (foxBoats.group.visible) foxBoats.update(dt, elapsed);
   if (flightFoxBoats.group.visible) flightFoxBoats.update(dt, elapsed);
+  if (flightWorldData) updateForestCulling(flightWorldData.group, camera);
   frameFinale(dt);
   frameIslandDefense();
   islandHorizon.update(camera, dayNight.getNight(), activeWorld, dt, dayNight.solarDirection);

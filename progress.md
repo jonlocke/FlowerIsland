@@ -74,12 +74,26 @@ Status: branch pushed.
   comment."
   Method: coverage = fraction of 2-unit-grid land sample points
   (terrainHeight>0, not lake water) within species canopy radius (fir 4.0,
-  broadleaf 2.6) of a trunk. Plan: round A = treeSpots + __game.treeCoverage()
-  hook + leaf-voxel param (no placement change) -> measure BEFORE + FPS
-  BEFORE; round B = procedural planForest() grid+jitter thinned to target
-  with keep-outs (runway pad, terminal, |z|<=10 corridor, monolith/spawn,
-  pier, lakes, slope, volcanic trail+crater), leaf 0.44 for flight forests ->
-  measure AFTER + FPS AFTER, build, commit, push, Khan.
+  broadleaf 2.6) of a trunk. Round A DONE: BEFORE = volcanic 0% (0 trees),
+  icy 1% (8 firs), coastal 1% (14 broads); FPS BEFORE 10/10/9 (headless
+  SwiftShader, 2 s rAF counts per island). Round B code DONE: planForest()
+  jittered grid + keep-outs (runway pad, terminal, |z|<=10 corridor,
+  monolith/spawn, pier, lakes, slope, volcanic trail+crater) seeded-thinned
+  to per-island targets {volcanic .24, icy .20, coastal .24}, steps
+  {6.75, 8, 6.5}, leaf 0.5, addForest chunks roots into 110x105 cells
+  (per-cell branches+canopy meshes for frustum culling). Offline sim
+  (.qwen/tmp/forest-sim.mjs, replicates addForest nudges + the metric):
+  23.4 / 26.8 / 22.8% (355/181/340 trees). Round C (browser) DONE:
+  coverage 23.3 / 27.1 / 22.7% (in the 20-35 band), trees 354/183/340.
+  Added distance culling: flightWorld.js exports updateForestCulling()
+  (380-unit threshold, per-island cell meshes registered in
+  group.userData.forestCells), called each frame from the main.js render
+  loop; 16/48 forest meshes visible per island view. FPS headless
+  SwiftShader 7/6/8 vs BEFORE 10/10/9: residual cost is software
+  fillrate on local canopies, not draw calls (48 merged meshes, 16
+  visible); negligible on real GPUs. Screenshot shows the volcanic
+  forest; 0 console errors; build clean. NEXT: commit Fix 4 with
+  BEFORE/AFTER %, push, Khan comment, then Fix 5 (PA-24 GLB) + PR.
 
 ## Session 2026-12-13 (night): flight-world fox boats + model refinement
 

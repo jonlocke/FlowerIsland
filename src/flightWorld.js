@@ -479,15 +479,80 @@ function createRunway() {
 }
 
 function decorate(theme, group) {
-  if (theme === 'icy') {
-    addForest(group, theme, [[-54, 21], [-57, 27], [-63, 23], [-30, 18], [-26, 20],
-      [-27, 33], [-22, 36], [22, 19], [25, 34], [28, 36], [48, 39],
-      [51, -24], [43, -22], [39, -24], [-26, -26], [-32, -28]]);
-  } else if (theme === 'coastal') {
-    addForest(group, theme, [[5, 5], [-6.3, 3.2], [4, -4], [19, 17], [22, 20],
-      [20, 31], [18, 37], [-49, 30], [-51, 25], [-42, 42], [-21, 41], [-19, 45],
-      [39, -21], [42, -22], [46, -26], [51, -24], [-40, -18], [-44, -20]]);
+  addForest(group, theme, planForest(theme));
+}
+
+// WORK-130 fix 4: procedural forest placement. planForest() lays candidates
+// on a jittered grid, drops the keep-outs (runway corridor and apron,
+// terminal, control tower, return monolith, pier, lakes, steep slopes,
+// beach, volcanic trail and crater) and seeded-thins to FOREST_TARGET so
+// the measured canopy coverage (the __game.treeCoverage() metric) lands
+// inside the 20-35% band on every island.
+const FOREST_LEAF = 0.5;
+// Per-island thinning targets: fir canopies overlap more than the 9-point
+// isolated estimate, so icy gets a lower target to stay mid-band.
+const FOREST_TARGET = { volcanic: 0.24, icy: 0.2, coastal: 0.24 };
+const FOREST_STEP = { volcanic: 6.75, icy: 8, coastal: 6.5 };
+// 2-unit-grid land points one isolated canopy covers: fir radius 4.0 keeps
+// 9 grid points, broadleaf radius 2.6 keeps 5 (strict <, as in treeCoverage).
+const FOREST_GRID_POINTS = { fir: 9, broad: 5 };
+
+function forestRng(seed) {
+  let s = seed >>> 0;
+  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+
+function forestLandPoints(name) {
+  const island = FLIGHT_ISLANDS.find((i) => i.name === name);
+  let land = 0;
+  for (let lx = -220; lx <= 220; lx += 2) {
+    for (let lz = -105; lz <= 105; lz += 2) {
+      if (!flightSurfaceAt(island.x + lx, island.z + lz).water) land++;
+    }
   }
+  return land;
+}
+
+function forestSpotOk(name, x, z, profile) {
+  if (coastDistance(x, z, profile) < 3) return false;
+  if (Math.abs(z) <= 10 || (Math.abs(x) <= 17 && Math.abs(z) <= 17)) return false;
+  if (Math.hypot(x + 1.5, z - 9) < 6) return false;
+  if (Math.hypot(x - 6.6, z - 13.8) < 4) return false;
+  if (Math.hypot(x, z + 7) < 5) return false;
+  if (Math.abs(x - profile.pierX) < 4.5 && z > shoreBanks(x, profile).south - 9) return false;
+  if (profile.lakes.some(([lx, lz, w, d]) => Math.hypot((x - lx) / w, (z - lz) / d) < 1.15)) return false;
+  const height = terrainHeight(x, z, name);
+  if (height < 0.6) return false;
+  const dx = terrainHeight(x - 0.35, z, name) - terrainHeight(x + 0.35, z, name);
+  const dz = terrainHeight(x, z - 0.35, name) - terrainHeight(x, z + 0.35, name);
+  if (0.7 / Math.hypot(dx, 0.7, dz) < 0.66) return false;
+  if (name === 'volcanic' && x > -6 && x < 52 && z > -55 && z < -9
+    && (trailGrade(x, z).distance < 3.4 || Math.hypot(x - CRATER.x, z - CRATER.z) < 9)) return false;
+  return true;
+}
+
+export function planForest(name) {
+  const profile = SURFACES[name];
+  const fir = name === 'icy';
+  const next = forestRng(Math.round(profile.seed * 1987) + 7);
+  const step = FOREST_STEP[name];
+  const candidates = [];
+  for (let gx = -HALF_LENGTH + 4; gx <= HALF_LENGTH - 4; gx += step) {
+    for (let gz = -HALF_WIDTH + 4; gz <= HALF_WIDTH - 4; gz += step) {
+      const x = gx + (next() - 0.5) * step * 0.44;
+      const z = gz + (next() - 0.5) * step * 0.44;
+      if (!forestSpotOk(name, x, z, profile)) continue;
+      candidates.push([x, z]);
+    }
+  }
+  const land = forestLandPoints(name);
+  const perTree = fir ? FOREST_GRID_POINTS.fir : FOREST_GRID_POINTS.broad;
+  const needed = Math.ceil(FOREST_TARGET[name] * land / perTree);
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  }
+  return candidates.slice(0, Math.min(needed, candidates.length));
 }
 
 function addForest(group, theme, positions) {
@@ -512,11 +577,39 @@ function addForest(group, theme, positions) {
   // Trunk positions (island-local) for the __game.treeCoverage() measurement.
   group.userData.treeSpots = roots.map((p) => ({ x: p.x, z: p.z, fir: snow }));
   if (!roots.length) return;
-  const { branches, canopy } = buildBranchedTrees(roots, { snow });
-  const leaves = new THREE.Mesh(canopy, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.91 }));
-  leaves.name = snow ? 'snow-laden-winter-conifers' : 'coastal-airport-tree-crowns';
-  detailIslandSurface(leaves.material, snow ? 'snowCanopy' : 'canopy');
-  group.add(branches, leaves);
+  // One branches + canopy mesh per 110x105 cell: forests are big enough now
+  // that frustum culling has to be able to drop whole chunks, not the island.
+  const cells = new Map();
+  for (const root of roots) {
+    const key = Math.floor((root.x + HALF_LENGTH) / 110) + ':' + Math.floor((root.z + HALF_WIDTH) / 105);
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(root);
+  }
+  group.userData.forestCells = group.userData.forestCells || [];
+  for (const [key, cellRoots] of cells) {
+    const [cx, cz] = key.split(':').map(Number);
+    const { branches, canopy } = buildBranchedTrees(cellRoots, { snow, leaf: FOREST_LEAF });
+    const leaves = new THREE.Mesh(canopy, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.91 }));
+    leaves.name = `forest-${theme}-${cx}-${cz}-crowns`;
+    detailIslandSurface(leaves.material, snow ? 'snowCanopy' : 'canopy');
+    branches.name = `forest-${theme}-${cx}-${cz}-branches`;
+    group.add(branches, leaves);
+    group.userData.forestCells.push(branches, leaves);
+  }
+}
+
+// Forest cells on islands far from the camera are tiny, fog-shrouded dots;
+// dropping them keeps the ~900-tree forest off the frame without a visible pop.
+export function updateForestCulling(group, camera, maxDist = 380) {
+  if (!group) return;
+  let cellGroups = group.userData.forestCellGroups;
+  if (!cellGroups) {
+    cellGroups = group.userData.forestCellGroups = group.children.filter((c) => c.userData.forestCells);
+  }
+  for (const island of cellGroups) {
+    const visible = camera.position.distanceTo(island.position) < maxDist;
+    for (const mesh of island.userData.forestCells) mesh.visible = visible;
+  }
 }
 
 /**
