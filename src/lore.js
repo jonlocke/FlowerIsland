@@ -7,6 +7,14 @@
 import { SAVE_KEYS } from './saveGame.js';
 
 export const LORE_ENTRIES = [
+  { id: 'ice-runway', title: 'A grippy North Pole runway', text: 'Grippy slabs gave the North Pole runway a sandy new extension.' },
+  { id: 'seagull-runway', title: 'Chips and sandbags', text: 'The coastal gulls found a chip picnic and the crew held back the tide with sandbags.' },
+  { id: 'long-runway', title: 'Bruno builds a long runway', text: 'Ava brought Bruno his storm-lost supplies and the crew made the volcanic runway ready for the A320.' },
+  { id: 'flower-show', title: 'The Flower Show', text: 'Grandma awarded a ribbon for the five meadow blooms, including a golden rose.' },
+  { id: 'lost-kitten', title: 'The Lost Kitten', text: 'A short trail through town led to a sleepy kitten curled up in a flower basket.' },
+  { id: 'flower-thief', title: 'The Flower Thief', text: 'The missing flowers led to little scout droids gathering energy for the station in the sky.' },
+  { id: 'midnight-mail', title: 'The midnight post', text: 'Ava helped Snowpaw, Storm and Thistle get every letter to its stop before dawn.' },
+  { id: 'parcel', title: 'Grandma and the secret garden', text: 'Grandma and the clan cats hid a Christmas message in Secret Meadow, planted one bloom at a time.' },
   {
     id: 'story',
     title: 'The island',

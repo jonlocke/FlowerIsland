@@ -1,3 +1,5 @@
+import { JET_BUILDERS, buildFleetModel } from './jetModels.js';
+import { FLEET } from './flightBank.js';
 // Low-poly aircraft for the flight world (List 3 Phase 3).
 // PA-24-style prop plane with red-and-white paint scheme, registration 11P.
 // Arcade flight controls: no stalling, no flipping, forgiving for casual play.
@@ -159,9 +161,7 @@ function buildAircraft() {
 }
 
 // Flight physics constants (arcade-style, forgiving)
-const MAX_SPEED = 25; // units per second
 const MIN_SPEED = 8; // no stalling: speed never drops below this
-const ACCEL = 8;
 const PITCH_RATE = 1.2; // rad/s
 const ROLL_RATE = 2.0; // rad/s
 const YAW_RATE = 0.4; // coordinated turn
@@ -188,8 +188,15 @@ export function createAircraft() {
   const { group, propeller, passengers, fuselage, landingSpot, lensMat } = buildAircraft();
   group.name = 'aircraft';
 
+  const original = group.children.filter(child => child.isGroup && child !== passengers);
+  const models = new Map();
+  let modelId = 'pa24';
+  let profile = FLEET.pa24;
   const state = {
     airborne: false,
+    vertical: false,
+    runwayRoll: 0,
+    landingRoll: 0,
     throttle: 0.5, // 0..1
     pitch: 0, // rad, positive = nose up
     roll: 0, // rad, positive = right bank
@@ -236,6 +243,20 @@ export function createAircraft() {
     propeller,
     passengers,
     routeLine,
+    get modelId() { return modelId; },
+    get profile() { return profile; },
+    setModel(id) {
+      const builder = JET_BUILDERS[id];
+      modelId = builder ? id : 'pa24';
+      profile = FLEET[modelId];
+      for (const piece of original) piece.visible = modelId === 'pa24';
+      if (builder && !models.has(id)) {
+        const model = buildFleetModel(id);
+        models.set(id, model);
+        group.add(model);
+      }
+      for (const [key, model] of models) model.visible = key === modelId;
+    },
 
     /** Fade the landing lights with the night factor n (0 = day, 1 = night).
      *  main.js drives this automatically every frame (List 4 item 16). */
@@ -245,10 +266,10 @@ export function createAircraft() {
     },
 
     /** Board passengers (called when player enters aircraft at airport). */
-    boardPassengers(count = 3) {
+    boardPassengers(count = 3, hasVader = count === 4) {
       // Show count passengers (max 3 for this model)
       for (let i = 0; i < passengers.children.length; i++) {
-        passengers.children[i].visible = i < count;
+        passengers.children[i].visible = i === 3 ? hasVader : i < count;
       }
       passengers.visible = true;
       state.passengersBoarded = true;
@@ -294,11 +315,24 @@ export function createAircraft() {
       state.routeLine = null;
     },
 
+    toggleVertical() {
+      if (modelId !== 'harrier' || state.autoland) return false;
+      state.vertical = !state.vertical;
+      state.throttle = 0.5;
+      return true;
+    },
+
     /** Take off: set airborne, climb. */
     takeoff() {
       state.airborne = true;
-      state.speed = MAX_SPEED * 0.6;
-      state.pitch = 0.15; // slight nose up
+      if (modelId === 'a320') {
+        state.runwayRoll = 2.5;
+        state.speed = 1;
+        return;
+      }
+      state.speed = profile.speed * 0.6;
+      state.pitch = state.vertical ? 0 : 0.15;
+      if (state.vertical) state.throttle = 0.85;
     },
 
     /** Engage the auto-landing glide (List 4 item 9): level out, glide to
@@ -323,7 +357,42 @@ export function createAircraft() {
     update(dt, input) {
       group.userData.spinProp(dt);
 
+      const nozzles = models.get('harrier')?.getObjectByName('nozzles');
+      if (nozzles) {
+        for (const nozzle of nozzles.children) {
+          nozzle.rotation.x = THREE.MathUtils.lerp(nozzle.rotation.x, state.vertical ? 0 : Math.PI / 2, dt * 6);
+        }
+      }
       if (!state.airborne) return false;
+      if (state.vertical && !state.autoland) {
+        state.throttle = THREE.MathUtils.clamp(state.throttle + input.throttleDelta * dt, 0, 1);
+        const lift = Math.abs(state.throttle - 0.5) < 0.055 ? 0 : (state.throttle - 0.5) * 6;
+        state.pitch *= 1 - Math.min(1, dt * 5);
+        state.roll *= 1 - Math.min(1, dt * 5);
+        state.speed = 0;
+        group.position.y = Math.max(0.8, group.position.y + lift * dt);
+        group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
+        return false;
+      }
+
+      if (state.runwayRoll > 0) {
+        state.runwayRoll = Math.max(0, state.runwayRoll - dt);
+        state.speed = Math.min(17, state.speed + 6.4 * dt);
+        group.position.x += Math.sin(state.yaw) * state.speed * dt;
+        if (!state.runwayRoll) state.pitch = 0.19;
+        return false;
+      }
+      if (state.landingRoll > 0) {
+        state.landingRoll = Math.max(0, state.landingRoll - dt);
+        group.position.x += Math.sin(state.autoland.yaw) * state.landingRoll * 8 * dt;
+        if (!state.landingRoll) {
+          state.autoland = null;
+          state.airborne = false;
+          state.landed = true;
+          state.speed = 0;
+        }
+        return false;
+      }
 
       // Auto-landing glide: level out, glide to the runway centre, descend
       // until touchdown. Player input is ignored while engaged.
@@ -347,10 +416,13 @@ export function createAircraft() {
         state.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * level;
         group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
         if (dxz < 0.55 && group.position.y <= targetY + 0.05) {
-          state.autoland = null;
-          state.airborne = false;
-          state.landed = true;
-          state.speed = 0;
+          if (modelId === 'a320') state.landingRoll = 1.75;
+          else {
+            state.autoland = null;
+            state.airborne = false;
+            state.landed = true;
+            state.speed = 0;
+          }
         }
         return false;
       }
@@ -359,16 +431,16 @@ export function createAircraft() {
       state.throttle = Math.max(0, Math.min(1, state.throttle + input.throttleDelta * dt));
 
       // Speed: target based on throttle, but never stall
-      const targetSpeed = MIN_SPEED + state.throttle * (MAX_SPEED - MIN_SPEED);
-      state.speed += (targetSpeed - state.speed) * dt * 2;
-      state.speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED, state.speed));
+      const targetSpeed = MIN_SPEED + state.throttle * (profile.speed - MIN_SPEED);
+      state.speed += (targetSpeed - state.speed) * dt * profile.acceleration;
+      state.speed = Math.max(MIN_SPEED, Math.min(profile.speed, state.speed));
 
       // Pitch and roll (arcade: direct control, auto-level roll when no input)
-      state.pitch += input.pitch * PITCH_RATE * dt;
+      state.pitch += input.pitch * PITCH_RATE * profile.response * dt;
       state.pitch = Math.max(-0.5, Math.min(0.5, state.pitch)); // clamp pitch
 
       if (Math.abs(input.roll) > 0.01) {
-        state.roll += input.roll * ROLL_RATE * dt;
+        state.roll += input.roll * ROLL_RATE * profile.response * dt;
         state.roll = Math.max(-1.0, Math.min(1.0, state.roll)); // clamp roll
       } else {
         // Auto-level roll
@@ -376,7 +448,7 @@ export function createAircraft() {
       }
 
       // Coordinated yaw from roll
-      state.yaw += state.roll * YAW_RATE * dt;
+      state.yaw += state.roll * YAW_RATE * profile.response * dt;
 
       // Gravity effect: gentle pull when nose is up
       if (state.pitch > 0.1) {
@@ -456,6 +528,9 @@ export function createAircraft() {
     /** Reset for a new flight, facing the given heading (radians, 0 = +Z). */
     reset(position, yaw = 0) {
       state.airborne = false;
+      state.vertical = false;
+      state.runwayRoll = 0;
+      state.landingRoll = 0;
       state.landed = false;
       state.throttle = 0.5;
       state.pitch = 0;

@@ -224,3 +224,14 @@ canvas { display: block; }
   border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; padding: 8px 16px;
 }
 #intro-skip[hidden] { display: none; }
+
+#finale-shield {
+  position: fixed;
+  top: 5.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(13rem, 45vw);
+  height: 1.4rem;
+  accent-color: #97d9ff;
+  pointer-events: none;
+}

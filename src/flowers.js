@@ -7,40 +7,80 @@
 // B) and coins earned by selling at the stall (handled in main.js).
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { expansionHeight } from './islandExpansion.js';
+import { MEADOWS } from './islandMeadows.js';
 
 const COLORS = { red: 0xd94040, yellow: 0xf2c53d, blue: 0x4a7de0, purple: 0xb04dff };
 const COLOR_ORDER = ['red', 'yellow', 'blue'];
 const MAX_FLOWERS = 42;
 const PICK_RANGE = 3.5;
 
-// Shared geometry + one material per colour (FPS-friendly, no per-flower allocs).
-const stemGeo = new THREE.BoxGeometry(0.08, 0.5, 0.08);
-const stemMat = new THREE.MeshLambertMaterial({ color: 0x3f8f2f });
-const headGeo = new THREE.BoxGeometry(0.2, 0.12, 0.2);
-const petalGeo = new THREE.PlaneGeometry(0.5, 0.28);
-const headMats = {}, petalMats = {};
-for (const [name, hex] of Object.entries(COLORS)) {
-  headMats[name] = new THREE.MeshLambertMaterial({ color: hex });
-  petalMats[name] = new THREE.MeshLambertMaterial({ color: hex, side: THREE.DoubleSide });
+const SPECIES = {
+  poppy: { color: 'red', petals: 5, height: 0.52, hex: 0xc93239, center: 0x342329 },
+  bluebell: { color: 'blue', petals: 4, height: 0.64, hex: 0x7165c6, center: 0x5043a8 },
+  sunflower: { color: 'yellow', petals: 13, height: 0.93, hex: 0xffd24e, center: 0x653921 },
+  daisy: { color: 'yellow', petals: 10, height: 0.40, hex: 0xfff6df, center: 0xe9b525 },
+  rose: { color: 'yellow', petals: 8, height: 0.58, hex: 0xffb533, center: 0xe5811d },
+  purple: { color: 'purple', petals: 6, height: 0.54, hex: COLORS.purple, center: 0xf2adff },
+};
+const SWAY = { value: 0 };
+const WIND = { value: 0.04 };
+const commonMaterial = new THREE.MeshLambertMaterial({ vertexColors: true });
+const glowMaterial = commonMaterial.clone();
+for (const material of [commonMaterial, glowMaterial]) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.flowerTime = SWAY;
+    shader.uniforms.flowerWind = WIND;
+    shader.vertexShader = 'uniform float flowerTime, flowerWind;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      transformed.x += transformed.y * sin(flowerTime * 1.6 + instanceMatrix[3].z * 0.7) * flowerWind;
+      transformed.z += transformed.y * cos(flowerTime * 1.25 + instanceMatrix[3].x * 0.51) * flowerWind;
+    `);
+  };
 }
 
-function makeFlower(color) {
-  const g = new THREE.Group();
-  const stem = new THREE.Mesh(stemGeo, stemMat);
-  stem.position.y = 0.25;
-  const head = new THREE.Mesh(headGeo, headMats[color]);
-  head.position.y = 0.56;
-  const p1 = new THREE.Mesh(petalGeo, petalMats[color]);
-  p1.position.y = 0.32;
-  p1.rotation.y = Math.PI / 4;
-  const p2 = new THREE.Mesh(petalGeo, petalMats[color]);
-  p2.position.y = 0.32;
-  p2.rotation.y = -Math.PI / 4;
-  g.add(stem, head, p1, p2);
-  g.userData.color = color;
-  return g;
+function flowerGeometry(species) {
+  const { petals, height, hex, center } = SPECIES[species];
+  const parts = [];
+  function add(geometry, color) {
+    const rgb = new THREE.Color(color);
+    const data = new Float32Array(geometry.attributes.position.count * 3);
+    for (let i = 0; i < data.length; i += 3) rgb.toArray(data, i);
+    geometry.setAttribute('color', new THREE.BufferAttribute(data, 3));
+    parts.push(geometry.index ? geometry.toNonIndexed() : geometry);
+  }
+  add(new THREE.CylinderGeometry(0.015, 0.022, height, 5).translate(0, height / 2, 0), 0x477637);
+  for (const direction of [-1, 1]) {
+    add(new THREE.SphereGeometry(1, 5, 3).scale(0.115, 0.018, 0.046)
+      .rotateZ(direction * 0.35).translate(direction * 0.09, height * (0.48 + direction * 0.1), 0), 0x598943);
+  }
+  if (species === 'bluebell') {
+    for (let i = 0; i < 4; i++) {
+      const x = i * 0.065;
+      const y = height - i * i * 0.014;
+      add(new THREE.SphereGeometry(1, 6, 4).scale(0.074, 0.04, 0.025).translate(x, y, 0), 0x477637);
+      add(new THREE.CylinderGeometry(0.025, 0.07, 0.095, 7).rotateZ(i * -0.18).translate(x, y - 0.05, 0), hex);
+    }
+  } else {
+    const rings = species === 'rose' ? 3 : 1;
+    for (let ring = 0; ring < rings; ring++) {
+      for (let i = 0; i < petals; i++) {
+        const angle = (i + ring * 0.4) / petals * Math.PI * 2;
+        const radius = 0.105 - ring * 0.022;
+        const shade = new THREE.Color(hex).multiplyScalar(0.87 + 0.13 * (i % 3) / 2);
+        add(new THREE.SphereGeometry(1, 6, 3).scale(0.093, 0.022, species === 'poppy' ? 0.095 : 0.048)
+          .rotateZ(species === 'poppy' ? 0.6 : ring * 0.3).translate(radius, height + ring * 0.026, 0)
+          .rotateY(angle), shade);
+      }
+    }
+    add(new THREE.SphereGeometry(1, 8, 4).scale(0.082, 0.042, 0.082).translate(0, height + 0.033, 0), center);
+  }
+  const geometry = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  return geometry;
 }
-
 // Deterministic scatter (same numbers every run), same style as make_world.mjs.
 function hash(ix, iz) {
   let h = Math.imul(ix, 374761393) + Math.imul(iz, 668265263);
@@ -52,18 +92,33 @@ export function createFlowers() {
   const group = new THREE.Group();
   group.name = 'flowers';
   const inventory = { red: 0, yellow: 0, blue: 0, purple: 0, bundles: 0, coins: 0 };
-  let flowers = [];
-  // Spawn points remembered from populate() so picked flowers can regrow at
-  // dawn (item 12). slots[i] holds the flower currently on point i, or null.
-  const spawnPoints = [];
   const slots = [];
-
+  const transform = new THREE.Object3D();
   const downRay = new THREE.Raycaster();
   downRay.far = 200;
-  const aimRay = new THREE.Raycaster();
-  aimRay.far = PICK_RANGE;
   const DOWN = new THREE.Vector3(0, -1, 0);
   const probe = new THREE.Vector3();
+  let lastPicked = null;
+
+  function plant(x, y, z, species) {
+    const size = 0.8 + hash(Math.round(x * 13), Math.round(z * 17)) * 0.42;
+    const slot = {
+      position: new THREE.Vector3(x, y, z),
+      userData: { color: SPECIES[species].color, species },
+      size, rotation: hash(Math.round(z * 17), Math.round(x * 13)) * Math.PI * 2,
+      picked: false,
+    };
+    slots.push(slot);
+  }
+
+  function updateInstance(slot) {
+    transform.position.copy(slot.position);
+    transform.scale.setScalar(slot.picked ? 0 : slot.size);
+    transform.rotation.y = slot.rotation;
+    transform.updateMatrix();
+    slot.mesh.setMatrixAt(slot.index, transform.matrix);
+    slot.mesh.instanceMatrix.needsUpdate = true;
+  }
 
   /** Scatter flowers on the grass of the loaded world.glb scene. */
   function populate(worldRoot) {
@@ -86,94 +141,88 @@ export function createFlowers() {
         downRay.set(probe.set(fx, 60, fz), DOWN);
         const hit = downRay.intersectObject(grass, false)[0];
         if (!hit) continue;
-        const color = placed === 12 ? 'purple' : COLOR_ORDER[placed % 3];
-        const rotY = hash(z, x) * Math.PI * 2;
-        const f = makeFlower(color);
-        f.position.set(fx, hit.point.y, fz);
-        f.rotation.y = rotY;
-        f.userData.slot = placed;
-        spawnPoints.push({ x: fx, y: hit.point.y, z: fz, color, rotY });
-        slots.push(f);
-        group.add(f);
-        flowers.push(f);
+        const species = placed === 12 ? 'purple' : ['poppy', 'sunflower', 'bluebell'][placed % 3];
+        plant(fx, hit.point.y, fz, species);
         placed++;
+      }
+    }
+    const patches = [];
+    for (const meadow of MEADOWS) {
+      const first = slots.length;
+      const count = meadow.id === 'rose' ? 1 : 105;
+      for (let i = 0; i < count; i++) {
+        const angle = i * 2.39996;
+        const radius = meadow.radius * Math.sqrt(i / count) * 0.86;
+        const x = meadow.x + Math.cos(angle) * radius;
+        const z = meadow.z + Math.sin(angle) * radius;
+        plant(x, expansionHeight(x, z) - 0.02, z, meadow.id);
+      }
+      patches.push(slots.slice(first));
+    }
+    patches.push(slots.slice(0, placed));
+    for (const patch of patches) {
+      for (const species of new Set(patch.map(slot => slot.userData.species))) {
+        const blooms = patch.filter(slot => slot.userData.species === species);
+        const mesh = new THREE.InstancedMesh(flowerGeometry(species),
+          species === 'purple' ? glowMaterial : commonMaterial, blooms.length);
+        group.add(mesh);
+        blooms.forEach((slot, index) => {
+          Object.assign(slot, { mesh, index });
+          updateInstance(slot);
+        });
+        mesh.computeBoundingSphere();
       }
     }
   }
 
-  /**
-   * The flower aimed at within pick range, or null. `origin` is the player's
-   * eye position and `dir` the view direction (not the camera object, so it
-   * works from both first and third person).
-   */
   function aimFlower(origin, dir) {
     if (!group.visible) return null;
-    aimRay.set(origin, dir);
-    const hits = aimRay.intersectObjects(group.children, true);
-    if (!hits.length) return null;
-    let o = hits[0].object;
-    while (o.parent && o.parent !== group) o = o.parent;
-    return flowers.includes(o) ? o : null;
-  }
-
-  /** Remove a flower from the world and add its colour to the inventory. */
-  function take(f) {
-    group.remove(f);
-    flowers = flowers.filter((x) => x !== f);
-    if (f.userData.slot !== undefined) slots[f.userData.slot] = null; // free the point for dawn regrowth
-    inventory[f.userData.color]++;
-    return f.userData.color;
-  }
-
-  /** Pick the aimed flower. Returns its colour, or null if nothing aimed. */
-  function pick(origin, dir) {
-    const f = aimFlower(origin, dir);
-    return f ? take(f) : null;
-  }
-
-  /**
-   * Nearest bloom to `origin` within reach (3D distance to the flower head),
-   * any direction. Third-person picking uses this: the camera looks down at
-   * the cat from above, so no eye-level ray reaches same-level blooms, and
-   * the cat just grabs the closest one (Codex review item 13).
-   */
-  function nearest(origin, maxDist = PICK_RANGE) {
-    if (!group.visible) return null;
-    let best = null, bestD = maxDist;
-    for (const f of flowers) {
-      const d = Math.hypot(
-        f.position.x - origin.x,
-        f.position.y + 0.5 - origin.y,
-        f.position.z - origin.z,
-      );
-      if (d < bestD) { bestD = d; best = f; }
+    let nearestHit = PICK_RANGE;
+    let best = null;
+    for (const slot of slots) {
+      if (slot.picked) continue;
+      probe.copy(slot.position);
+      probe.y += SPECIES[slot.userData.species].height * slot.size;
+      probe.sub(origin);
+      const along = probe.dot(dir);
+      if (along < 0 || along >= nearestHit || probe.lengthSq() - along * along > 0.34 ** 2) continue;
+      nearestHit = along;
+      best = slot;
     }
     return best;
   }
 
-  /** Pick the nearest flower in reach. Returns its colour, or null. */
-  function pickNearest(origin) {
-    const f = nearest(origin);
-    return f ? take(f) : null;
+  function take(slot) {
+    if (!slot) return null;
+    slot.picked = true;
+    lastPicked = slot;
+    updateInstance(slot);
+    inventory[slot.userData.color]++;
+    return slot.userData.color;
   }
 
-  /**
-   * Item 12: dawn regrowth. Re-create picked flowers at their remembered
-   * spawn points; points that still have a flower are skipped (never stack),
-   * total capped at MAX_FLOWERS. Returns how many grew back.
-   */
+  function nearest(origin, maxDist = PICK_RANGE) {
+    if (!group.visible) return null;
+    let best = null;
+    let distance = maxDist * maxDist;
+    for (const slot of slots) {
+      if (slot.picked) continue;
+      probe.copy(slot.position);
+      probe.y += SPECIES[slot.userData.species].height * slot.size;
+      const squared = probe.distanceToSquared(origin);
+      if (squared >= distance) continue;
+      best = slot;
+      distance = squared;
+    }
+    return best;
+  }
+
   function respawn() {
     let grown = 0;
-    for (let i = 0; i < slots.length && flowers.length < MAX_FLOWERS; i++) {
-      if (slots[i]) continue;
-      const p = spawnPoints[i];
-      const f = makeFlower(p.color);
-      f.position.set(p.x, p.y, p.z);
-      f.rotation.y = p.rotY;
-      f.userData.slot = i;
-      slots[i] = f;
-      group.add(f);
-      flowers.push(f);
+    for (const slot of slots) {
+      if (!slot.picked) continue;
+      slot.picked = false;
+      updateInstance(slot);
       grown++;
     }
     return grown;
@@ -211,12 +260,17 @@ export function createFlowers() {
 
   function setVisible(v) { group.visible = v; }
 
-  function setNight(night) {
-    headMats.purple.emissive.setHex(0xa138ff);
-    petalMats.purple.emissive.setHex(0x801adc);
-    headMats.purple.emissiveIntensity = night * 1.75;
-    petalMats.purple.emissiveIntensity = night * 0.85;
+  function setNight(night, dt = 0) {
+    glowMaterial.emissive.setHex(0xa138ff);
+    glowMaterial.emissiveIntensity = night * 0.94;
+    SWAY.value += dt;
+    WIND.value = 0.05 + 0.035 * Math.sin(SWAY.value * 0.65);
   }
 
-  return { group, inventory, populate, aimFlower, pick, nearest, pickNearest, respawn, craftBundle, sellAtStall, setVisible, setNight };
+  return {
+    group, inventory, populate, aimFlower, nearest, respawn, craftBundle, sellAtStall, setVisible, setNight,
+    get lastPicked() { return lastPicked; },
+    pick: (origin, dir) => take(aimFlower(origin, dir)),
+    pickNearest: origin => take(nearest(origin)),
+  };
 }
