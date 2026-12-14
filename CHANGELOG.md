@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Added touch drag camera look on the game background with simultaneous joystick movement.
+
 - Added first-gesture fullscreen and a HUD toggle with a saved opt-out, plus landscape Home Screen settings and safe-area layouts.
 
 - Suppressed game text selection, touch callouts, browser drag and double-tap zoom while preserving form editing and panel scrolling.

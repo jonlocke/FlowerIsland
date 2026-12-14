@@ -7,6 +7,9 @@
 2. iPad fullscreen: on-screen fullscreen toggle, home-screen web app (manifest display fullscreen with standalone fallback, landscape orientation, Apple/mobile web app tags, safe-area insets), and fullscreen on by default from the first tap or click alongside pointer lock, with a saved opt-out and skipping when launched from the home screen (Jon 14 Dec).
    [DONE — Added first-gesture fullscreen, a HUD toggle and saved opt-out in src/fullscreen.js, src/main.js and index.html, with safe-area layouts in src/style.css and Home Screen settings in public/manifest.webmanifest]
 
+3. On touch devices, dragging a finger on the empty background rotates the camera (yaw and pitch, same limits as mouse look), with multi-touch so one thumb can move while another finger looks; a tap without movement doesn't turn the camera; the right stick keeps working (Jon 14 Dec).
+   [DONE — Added a threshold and independent canvas pointer capture for shared camera look in src/touchControls.js]
+
 [List 12 WORK-150]
 
 1. Rebuild the villages with the shared Flower Town kit and distinct landmarks.

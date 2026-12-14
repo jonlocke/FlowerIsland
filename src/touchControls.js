@@ -105,13 +105,21 @@ export function mountTouchControls(input, canvas) {
     lookForward = y;
     if (mode === 'ground') updateGroundAxes();
   }, true);
-  let lastX, lastY;
+  let lastX, lastY, looking;
+  // A touch beginning on a control hits that element instead of the canvas.
+  // The canvas and sticks each capture their own pointer.
   const resetLook = drag(canvas, event => {
+    if (root.hidden || (mode !== 'ground' && event.clientX < innerWidth / 2)) return false;
     lastX = event.clientX;
     lastY = event.clientY;
-    return !root.hidden && mode !== 'ground' && lastX >= innerWidth / 2;
+    looking = mode !== 'ground';
+    return true;
   }, event => {
-    input.look(event.clientX - lastX, event.clientY - lastY);
+    const dx = event.clientX - lastX;
+    const dy = event.clientY - lastY;
+    if (!looking && Math.hypot(dx, dy) < 8) return;
+    looking = true;
+    input.look(dx, dy);
     lastX = event.clientX;
     lastY = event.clientY;
   }, () => {});
