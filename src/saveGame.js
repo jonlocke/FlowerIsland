@@ -1,6 +1,7 @@
 export const SAVE_KEYS = {
   buildersYard: 'voxel-builders-yard',
   wallet: 'voxel-wallet',
+  introSeen: 'flowerIsland.introSeen.v1',
   aircraft: 'voxel-aircraft',
   journal: 'flowerIsland.journal.v1',
   legacyQuests: 'voxel-quest-log-v1',

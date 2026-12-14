@@ -106,18 +106,20 @@ canvas { display: block; }
 .chip .meter-fill { height: 100%; width: 75%; background: #7ec850; transition: width 0.3s; }
 .chip .meter-fill.low { background: #e0a33c; }
 .chip .meter-fill.crit { background: #d84f4f; }
-#quests-button, #inventory-button, #fullscreen-button {
+#hud-actions {
   position: fixed; top: calc(9px + var(--safe-top)); right: calc(12px + var(--safe-right)); z-index: 11;
-  cursor: pointer; font: 650 14px system-ui, sans-serif;
+  display: flex; gap: 6px;
 }
-#inventory-button { right: calc(111px + var(--safe-right)); min-height: 30px; }
-#fullscreen-button {
-  right: calc(211px + var(--safe-right)); min-height: 30px;
+#hud-actions button {
+  min-height: 30px; cursor: pointer; font: 650 14px system-ui, sans-serif;
+}
+#settings-button, #fullscreen-button {
   min-width: 36px; justify-content: center; padding-inline: 4px;
 }
+#settings-button span { font-size: 22px; line-height: 1; }
 #fullscreen-button[hidden] { display: none; }
 #fullscreen-button[aria-pressed="true"] { background: #31443a; }
-.touch-play #fullscreen-button { min-width: var(--touch-target); min-height: var(--touch-target); }
+.touch-play :is(#settings-button, #fullscreen-button) { min-width: var(--touch-target); }
 .game-menu {
   position: fixed; inset: 0; z-index: 19;
   display: grid; place-items: center; padding: 16px;
@@ -253,13 +255,13 @@ canvas { display: block; }
 
 /* Touch controls leave the centre and the right-hand look area open. */
 .touch-play { --touch-target: clamp(48px, 7vmin, 58px); }
-.touch-play #overlay ul, .touch-play #world-label { display: none; }
+.touch-play #world-label { display: none; }
 .touch-play #overlay .panel { cursor: pointer; }
 .touch-play #hint { bottom: 8px; max-width: 40vw; font-size: 12px; text-align: center; }
 .touch-play #stats { top: 55px; max-width: calc(100vw - 24px); gap: 4px; flex-wrap: wrap; }
 .touch-play #stats .chip { padding: 3px 5px; gap: 3px; }
 .touch-play #stats .meter { width: clamp(19px, 5vw, 52px); }
-.touch-play #quests-button, .touch-play #inventory-button,
+.touch-play #hud-actions button,
 .touch-play .dlg-opt, .touch-play .game-menu button, .touch-play .jr-close,
 .touch-play #opening-menu button, .touch-play #intro-skip { min-height: var(--touch-target); }
 .touch-play #journal { box-sizing: border-box; }
@@ -322,6 +324,7 @@ canvas { display: block; }
 }
 
 #quality-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#quality-description { flex-basis: 100%; margin: 0; color: #e3dbc7; }
 #quality-select { font: inherit; }
 .touch-play #quality-select { min-height: var(--touch-target); }
 
@@ -393,3 +396,7 @@ canvas { touch-action: none; }
     color: #fff2d2; font: 600 12px system-ui, sans-serif; pointer-events: none;
   }
 }
+
+body:not(.touch-play) .touch-help, .touch-play .keyboard-help { display: none; }
+
+#touch-controls .touch-more:not(.has-context) { opacity: 0.64; }

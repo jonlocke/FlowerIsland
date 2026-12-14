@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Moved graphics quality out of Inventory into Settings, available from the HUD gear and touch Menu with the same saved preference and apply/reload behavior.
+
+- Touch hints, dialogue instructions and splash help name the on-screen controls and update when input mode changes.
+- First-person movement gets closer to scenery, and flower picking reaches low blooms just ahead.
+- Continue skips the intro on existing saves, while new games and Restart retain Skip Intro.
+- The touch ! menu shows nearby hut and stall actions, and its badge dims when only general actions are available.
+
 - The shopkeeper and unlocked T or touch Menu summons place the Gateway on clear land ahead of the cat.
 
 - Added touch drag camera look on the game background with simultaneous joystick movement.

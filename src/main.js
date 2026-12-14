@@ -72,6 +72,7 @@ import { createNorthPoleGift, NORTH_POLE_GIFT } from './northPoleGift.js';
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
 const PLAYER_RADIUS = 0.3;
+const FIRST_PERSON_RADIUS = 0.25;
 const WALK_SPEED = 5;        // units (blocks) per second
 const RUN_SPEED = 9;
 const JUMP_SPEED = 7.5;
@@ -258,6 +259,7 @@ const inventoryClose = document.getElementById('inventory-close');
 const inventoryList = document.getElementById('inventory-list');
 let questStorage;
 try { questStorage = localStorage; } catch { /* optional storage */ }
+const resumeSavedGame = hasSavedGame(questStorage);
 const questLog = createQuestLog(questStorage, () => {
   if (gameMenu?.panel === questsPanel) renderQuests();
 });
@@ -1293,12 +1295,65 @@ journalClose.className = 'jr-close';
 journalClose.textContent = 'Close journal';
 journalClose.addEventListener('click', closeJournal);
 
+const touchFlightHelp = 'Use the left stick to pitch and roll, the throttle buttons to change speed, and Land on approach.';
+const touchHintPairs = [
+  [DEFENSE_GUIDANCE, 'Tap S to swipe, P to pounce, and I at the banner to rally your ally.'],
+  ['1 deposit - 2 withdraw - E close', 'Tap Deposit, Withdraw or Close safe'],
+  ['F - take off', 'Tap Take off'],
+  ['R - retry the Death Star encounter', 'Tap Retry to try the Death Star encounter again'],
+  ['Press R to try again', 'Tap Retry to try again'],
+  ['Press J for your journal.', 'Open ! and tap Journal.'],
+  ['Press I to see it.', 'Open ! and tap Inventory to see it.'],
+  ['Press L to land', 'Tap Land'],
+  ['(R)', '(open ! and tap Buy rod)'],
+  ['Press E!', 'Tap I!'],
+  ['with E', 'by tapping I'],
+  ['Press H after dark', 'Open ! and tap Lamp after dark'],
+  ['press E', 'tap I'],
+  ['Press 1, 2 or 3', 'Tap Route 1, Route 2 or Route 3'],
+  ['F to take off', 'tap Take off'],
+  ['E to board', 'tap I to board'],
+  ['1/2/3 destination', 'tap a Route button'],
+  ['W nose down, S nose up, A/D roll, Q/E throttle, L to land', touchFlightHelp],
+  ['W nose down, S nose up, A/D roll, Q/E throttle', touchFlightHelp],
+  ['L to land', 'tap Land'],
+  ['W nose down, S nose up · A/D roll · Q/E throttle · 1/2/3 change destination · Esc cancel',
+    touchFlightHelp + ' Tap a Route button to change destination or Cancel to return.'],
+  ['Esc cancel', 'tap Cancel'],
+  ['Vertical mode | E climb | Q descend | Half throttle hover | N wing-borne',
+    'Vertical mode | Throttle up to climb | Throttle down to descend | Half throttle to hover | Harrier mode to switch back'],
+  ['E climb, Q descend', 'Throttle up to climb, Throttle down to descend'],
+  ['1/2/3 - select destination', 'Tap a Route button to select a destination'],
+  ['L - land at destination', 'Tap Land at the destination'],
+  ['| G fire | X dodge', '| Tap Fire or Barrel roll'],
+  ['E reels in early', 'tap I to reel in early'],
+  ['WASD - row toward', 'Use the left stick to row toward'],
+  ['Row with W and S. Steer with A and D.', 'Use the left stick to row and steer.'],
+  ['WASD - row', 'use the left stick to row'],
+  ['row with W, A, S and D', 'row with the left stick'],
+];
+
+function hintForMode(text) {
+  if (!touchEnabled) return text;
+  for (const [desktop, touch] of touchHintPairs) text = text.replaceAll(desktop, touch);
+  return text.replace(/\bE - /g, 'Tap I to ')
+    .replace('R - buy rod', 'Open ! and tap Buy rod');
+}
+
+let currentHint = '';
+let currentMessage = '';
+
 function updateInputModeUI() {
   document.body.classList.toggle('touch-play', touchEnabled);
   document.body.classList.toggle('phone-play', touchEnabled && phoneLayout);
   overlayPrompt.textContent = touchEnabled ? 'Tap to play' : desktopPrompt;
+  document.getElementById('splash-lore').textContent = hintForMode(SPLASH_LORE);
   if (touchEnabled) journalKeyHint.replaceWith(journalClose);
   else journalClose.replaceWith(journalKeyHint);
+  hintLabel.textContent = hintForMode(currentHint);
+  messageLabel.textContent = hintForMode(currentMessage);
+  if (safeOpen) updateSafePanel();
+  if (dialogueOpen && dlgReply) dlgLineEl.textContent = hintForMode(dlgReply);
   if (!openingMenu.hidden) updateOpeningPrompt();
 }
 overlay.addEventListener('click', () => {
@@ -1334,8 +1389,16 @@ const aimOrigin = new THREE.Vector3(); // player's eyes, for flower raycasts
 const viewDir = new THREE.Vector3();
 
 function showMessage(text, seconds = 2.5) {
-  messageLabel.textContent = text;
+  currentMessage = text;
+  messageLabel.textContent = hintForMode(text);
   messageTimer = seconds;
+}
+
+function flowerTarget() {
+  const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
+  if (thirdPerson) return flowers.nearest(eye);
+  camera.getWorldDirection(viewDir);
+  return touchEnabled ? flowers.nearest(eye, undefined, viewDir) : flowers.aimFlower(eye, viewDir);
 }
 
 function nearStall() {
@@ -1354,8 +1417,8 @@ const spDeposit = document.getElementById('sp-deposit');
 const spWithdraw = document.getElementById('sp-withdraw');
 
 function updateSafePanel() {
-  spDeposit.textContent = `1 - deposit all ${flowers.inventory.coins} coins`;
-  spWithdraw.textContent = `2 - withdraw all ${flightBank.savings} coins`;
+  spDeposit.textContent = `${touchEnabled ? 'Deposit' : '1 - deposit'} all ${flowers.inventory.coins} coins`;
+  spWithdraw.textContent = `${touchEnabled ? 'Withdraw' : '2 - withdraw'} all ${flightBank.savings} coins`;
 }
 
 function setSafeOpen(v) {
@@ -1411,6 +1474,32 @@ function earnCredits(coins) {
   lifetimeEarned = questLog.recordEarnings(coins);
   checkGoal();
 }
+function rodOnOffer() {
+  return nearStall() && goalDone && !hasRod;
+}
+
+function canSummonGateway() {
+  return activeWorld === 'blender' && !islandDefense.active &&
+    (gatewayAccess || questLog.status('gateway') === 'complete');
+}
+
+const hutTouchActions = {
+  safe: ['openSafe', 'Open safe'],
+  table: ['craft', 'Craft'],
+  bed: ['sleep', 'Sleep'],
+  food: ['eat', 'Eat'],
+  water: ['drink', 'Drink'],
+};
+
+function touchActionContext() {
+  const spot = computeSpot();
+  const nearby = [];
+  if (spot && (spot.id !== 'bed' || dayNight.isDarkNow())) nearby.push(hutTouchActions[spot.id]);
+  if (nearStall()) nearby.push(['sell', 'Sell']);
+  if (rodOnOffer()) nearby.push(['rod', 'Buy rod']);
+  return { nearby, gateway: canSummonGateway() };
+}
+
 function tryBuyRod() {
   if (hasRod) { showMessage('Firestar already has a fishing rod'); return; }
   if (!nearStall()) { showMessage('The fishing rod is for sale at the stall'); return; }
@@ -1663,12 +1752,7 @@ function tryInteract() {
     return;
   }
   if (nearStall()) { sellAll(); return; }
-  const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
-  // Third person: the camera looks down at the cat from above, so no
-  // eye-level ray reaches same-level blooms - the cat grabs the nearest one.
-  const color = thirdPerson
-    ? flowers.pickNearest(eye)
-    : flowers.pick(eye, camera.getWorldDirection(viewDir));
+  const color = flowers.take(flowerTarget());
   if (color) {
     christmasStory.picked(flowers.lastPicked);
     showMessage(`Picked a ${color} flower`);
@@ -1963,7 +2047,7 @@ function dialogueOptions() {
 function renderDialogue() {
   chirp(); // the cats answer with little mew-chirps
   dlgNameEl.textContent = talkName(talkCat);
-  dlgLineEl.textContent = dlgReply ?? (talkCat.kind === 'shop'
+  dlgLineEl.textContent = dlgReply ? hintForMode(dlgReply) : (talkCat.kind === 'shop'
     ? 'Fresh flowers, bundles too! What can I do for you?'
     : talkCat.kind === 'fish'
       ? 'Those pesky foxes in their speedboats are scaring the fish again. I had a bite just before they came roaring past!'
@@ -2025,7 +2109,6 @@ const journalEl = document.getElementById('journal');
 const jrEntriesEl = document.getElementById('jr-entries');
 let journalOpen = false;
 
-document.getElementById('splash-lore').textContent = SPLASH_LORE;
 
 function unlockLore(id) {
   if (loreUnlocked.has(id)) return;
@@ -2139,13 +2222,20 @@ function renderInventory() {
 const questMenu = { panel: questsPanel, button: questsButton, close: questsClose, render: renderQuests, key: 'quests' };
 const itemMenu = { panel: inventoryPanel, button: inventoryButton, close: inventoryClose, render: renderInventory, key: 'inventory' };
 
+const settingsMenu = {
+  panel: document.getElementById('settings-panel'),
+  button: document.getElementById('settings-button'),
+  close: document.getElementById('settings-close'),
+  key: 'settings',
+};
+
 function openGameMenu(menu) {
   if (gameMenu || introActive || dialogueOpen || journalOpen || safeOpen || islandDefense.cinematic
     || (finale && !['combat', 'retry'].includes(finale.phase))) return;
   gameMenu = menu;
   gameMenuResumeLock = controls.isLocked;
   input.clear();
-  menu.render();
+  menu.render?.();
   menu.panel.hidden = false;
   menu.button.setAttribute('aria-expanded', 'true');
   menu.close.focus();
@@ -2161,13 +2251,13 @@ function closeGameMenu() {
   else menu.button.focus();
 }
 
-for (const menu of [questMenu, itemMenu]) {
+for (const menu of [questMenu, itemMenu, settingsMenu]) {
   menu.button.addEventListener('click', () => openGameMenu(menu));
   menu.close.addEventListener('click', closeGameMenu);
 }
 
 const input = createPlayerInput(handleAction, look, zoom);
-const updateTouch = touchOverride === '0' ? null : mountTouchControls(input, renderer.domElement);
+const updateTouch = touchOverride === '0' ? null : mountTouchControls(input, renderer.domElement, touchActionContext);
 
 function switchInputMode(useTouch) {
   if (useTouch === touchEnabled) return;
@@ -2266,6 +2356,10 @@ function handleAction(action, e) {
     return;
   }
   if (action === 'journal') { openJournal(); return; }
+  if (action === 'settings') {
+    if (!e.repeat) openGameMenu(settingsMenu);
+    return;
+  }
   if (action === 'quests' || action === 'inventory') {
     if (!e.repeat) openGameMenu(action === 'quests' ? questMenu : itemMenu);
     return;
@@ -2281,10 +2375,10 @@ function handleAction(action, e) {
   }
   if (action === 'gateway' && !e.repeat) {
     const now = performance.now();
-    const devShortcut = import.meta.env.DEV && (e.touchShortcut || now - lastTap < 700);
+    const devShortcut = import.meta.env.DEV && !e.touchShortcut && now - lastTap < 700;
     if (import.meta.env.DEV) lastTap = devShortcut ? -Infinity : now;
     if (activeWorld === 'blender' && !islandDefense.active) {
-      if (devShortcut || gatewayAccess || questLog.status('gateway') === 'complete') {
+      if (devShortcut || canSummonGateway()) {
         raiseGateway({ dev: devShortcut, summon: true });
       } else if (e.touchShortcut || !import.meta.env.DEV) {
         showMessage('Earn Gateway access from the Flower Island shopkeeper first.');
@@ -2300,6 +2394,16 @@ function handleAction(action, e) {
   }
   if (action === 'slot1' && safeOpen) { depositAll(); updateSafePanel(); }
   if (action === 'slot2' && safeOpen) { withdrawAll(); updateSafePanel(); }
+  if (e.touchShortcut) {
+    const spot = computeSpot()?.id;
+    if (action === 'openSafe' && spot === 'safe') setSafeOpen(true);
+    if (action === 'sleep' && spot === 'bed') trySleep();
+    if (action === 'eat' && spot === 'food') tryEat();
+    if (action === 'drink' && spot === 'water') tryDrink();
+    if (action === 'sell' && nearStall()) sellAll();
+    if (action === 'craft' && spot !== 'table') return;
+    if (action === 'rod' && !rodOnOffer()) return;
+  }
   if (action === 'craft') tryCraft();
   if (action === 'rod') tryBuyRod();
   if (action === 'pounce') {
@@ -2327,6 +2431,7 @@ function handleAction(action, e) {
 window.addEventListener('keydown', event => {
   const action = event.code === 'KeyT' && event.shiftKey ? 'town'
     : event.code === 'Tab' ? 'tab' : bindings[event.code];
+  if (autoInputMode && action && !event.repeat) switchInputMode(false);
   input.press(action, event.code, event);
 });
 window.addEventListener('keyup', event => input.release(event.code));
@@ -2864,7 +2969,7 @@ function blocked(pos, dir, dist) {
     for (const h of [0.35, 0.95, 1.6]) {
       sideOrigin.set(pos.x + perpX * off, pos.y + h, pos.z + perpZ * off);
       ray.set(sideOrigin, dir);
-      ray.far = dist + PLAYER_RADIUS;
+      ray.far = dist + (thirdPerson ? PLAYER_RADIUS : FIRST_PERSON_RADIUS);
       if (ray.intersectObject(activeRoot(), true).length) return true;
       if (activeWorld === 'blender' && townScenery.parent && ray.intersectObjects(
         islandExpansion.collisionMeshes(sideOrigin.x, sideOrigin.z, ray.far), false,
@@ -2963,7 +3068,8 @@ function updatePlayer(dt) {
       const stepped = player.clone();
       stepped.y += STEP_HEIGHT;
       // reach far enough forward to land on top of the ledge (past the body radius)
-      const reach = Math.max(Math.abs(delta), PLAYER_RADIUS + 0.1);
+      const radius = thirdPerson ? PLAYER_RADIUS : FIRST_PERSON_RADIUS;
+      const reach = Math.max(Math.abs(delta), radius + 0.1);
       if (!blocked(stepped, dir, reach)) {
         stepped.addScaledVector(dir, reach);
         const g = groundBelow(stepped.x, stepped.z, stepped.y + 0.1, STEP_HEIGHT + 0.2);
@@ -3511,7 +3617,7 @@ function updateHud(dt) {
 
   if (messageTimer > 0) {
     messageTimer -= dt;
-    if (messageTimer <= 0) messageLabel.textContent = '';
+    if (messageTimer <= 0) messageLabel.textContent = currentMessage = '';
   }
 
   let hint = '';
@@ -3559,18 +3665,15 @@ function updateHud(dt) {
       else if (spot) hint = SPOT_HINTS[spot.id];
       else if (nearStall()) {
         hint = 'E - sell at the stall';
-        if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
+        if (rodOnOffer()) hint += ` · R - buy rod (${ROD_PRICE})`;
       }
       else {
-        const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
-        const aimed = thirdPerson
-          ? flowers.nearest(eye)
-          : flowers.aimFlower(eye, camera.getWorldDirection(viewDir));
-        if (aimed) hint = 'E - pick flower';
+        if (flowerTarget()) hint = 'E - pick flower';
       }
     }
   }
-  hintLabel.textContent = hint;
+  currentHint = hint ?? '';
+  hintLabel.textContent = hintForMode(currentHint);
 }
 
 const DEFENSE_SCENES = {
@@ -3822,6 +3925,7 @@ let introPlayer = null; // test hook: window.__game.introSeek() nears the end
 function introHandoff() {
   introActive = false;
   introDone = true;
+  try { questStorage?.setItem(SAVE_KEYS.introSeen, '1'); } catch { /* optional storage */ }
   introSkip.hidden = true;
   introHost.hidden = true;
   questLog.discover('market');
@@ -3872,13 +3976,14 @@ const openingCancel = document.getElementById('opening-cancel');
 const openingReset = document.getElementById('opening-reset');
 const saveError = document.getElementById('opening-save-error');
 
-function startIntroFromTitle(event) {
+function startIntroFromTitle(event, restarting = false) {
   if (openingCard.hidden) return;
   event?.preventDefault();
   if (event?.type === 'click') requestInitialFullscreen();
   window.speechSynthesis?.getVoices();
   window.removeEventListener('keydown', handleOpeningKey);
-  void playOpening();
+  if (resumeSavedGame && !restarting) introHandoff();
+  else void playOpening();
   openingCard.hidden = true;
   document.body.classList.remove('opening-loading');
   renderer.domElement.classList.remove('opening-island');
@@ -3930,9 +4035,8 @@ openingReset.addEventListener('click', () => {
 });
 
 function updateOpeningPrompt() {
-  const saved = hasSavedGame(questStorage);
-  openingContinue.textContent = saved ? 'Continue' : touchEnabled ? 'Tap to play' : 'Press any key';
-  openingRestart.hidden = !saved;
+  openingContinue.textContent = resumeSavedGame ? 'Continue' : touchEnabled ? 'Tap to play' : 'Press any key';
+  openingRestart.hidden = !resumeSavedGame;
 }
 
 updateInputModeUI();
@@ -3941,7 +4045,7 @@ setTimeout(() => {
   if (history.state?.flowerIslandRestart) {
     const { flowerIslandRestart, ...previous } = history.state;
     history.replaceState(previous, '');
-    startIntroFromTitle();
+    startIntroFromTitle(undefined, true);
     return;
   }
   updateOpeningPrompt();
