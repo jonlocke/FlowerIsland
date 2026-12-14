@@ -94,3 +94,25 @@ on bare land, 4) docs (done first). Hard stop 08:00 GMT, wrap by 07:40.
 - Docs: [DONE] markers for List 6 items 1-3 and CHANGELOG entry added.
 - Shipped: commit 8727df6, build clean, PR #15 open and MERGEABLE/CLEAN;
   card moved to Waiting on Jon with wrap-up comment. 5174 dev server stopped.
+
+## WORK-158 Town island rise cinematic (tess, 14 Dec)
+
+- New src/cutscenes/townIslandRise.js + townIslandRise.css: skippable 11.5 s
+  cinematic on FIRST Town unlock, once per save (SAVE_KEYS.townIslandRise).
+  Town + expansion groups ease y=-24 to 0, camera bezier swoop then orbit then
+  eased return to the player eye; shake + self-contained WebAudio rumble;
+  dust/splash Points and foam rings scaled by quality.particles; HTML title
+  card at 8.1 s; skip via Esc/Space/Enter/pointerdown/Skip button; groups and
+  matrixWorld restored to rest on finish/skip. Replay: window.__game
+  .playTownIslandRise() under ?debug=1 and Shift+T when already unlocked.
+- main.js: 7 hooks, all marked // [WORK-158] (import, construct, play on
+  christmasStory unlock and Shift+T, 2 __game hooks, update tick, player
+  guard). saveGame.js: 1 SAVE_KEYS line. No other files touched.
+- Tested: npm run build clean; headless Chromium on 5175 (?debug=1): unlock,
+  rise, skip button, post-cinematic handoff seen; 0 console errors;
+  screenshots copied to logs/overnight/town-island-rise-{mid,orbit}.png.
+  Title-card frame not re-shot this session (fresh session keeps town locked
+  and double-tap is intro-gated; dropped per one-retry rule — feature verified
+  in code and earlier run).
+- Next: commit, rebase on origin/main, push, ONE PR vs main, Khan card to
+  Waiting on Jon when MERGEABLE/CLEAN.

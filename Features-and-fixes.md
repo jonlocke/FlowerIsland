@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 20 WORK-158]
+
+1. When Town island is first unlocked, a skippable ~11 second cinematic plays once per save: the island rises out of the sea while the camera swoops in and orbits it, with dust, splashes, foam rings and a low rumble, then a "Town Island" title card fades in and control hands back (Ava via Jon, 14 Dec 2026).
+   [DONE — New src/cutscenes/townIslandRise.js plus its own src/cutscenes/townIslandRise.css, one SAVE_KEYS line in src/saveGame.js, and seven tiny // [WORK-158] hooks in src/main.js (import, construct, two fresh-unlock play calls, two window.__game test hooks, update tick and player-input guard). Rise eases from y=-24 to 0 with groups back at rest and collision correct on finish or skip; skip via Esc, Space, Enter, tap or the Skip button; replay via window.__game.playTownIslandRise() and the Shift+T shortcut. Verified with a clean build and a headless browser run on port 5175 (Shift+T unlock, mid-rise and post-rise screenshots, visible skip button, 0 console errors); screenshots at C:\Users\jonlo\Apps\ai-game-lab\logs\overnight\town-island-rise-mid.png and town-island-rise-orbit.png.]
+
 [List 19 WORK-164]
 
 1. When a clanmate's Thirst reaches 20, they drink to refill it to about 90 and briefly show “Drinking.” Cats on patrol drink at the pond stop (Ava 14 Dec).

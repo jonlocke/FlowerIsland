@@ -66,6 +66,7 @@ import { sampleDefenseCamera } from './islandDefenseCamera.js';
 import { createIslandWeather } from './islandWeather.js';
 import { createQuestLog } from './quests.js';
 import { hasSavedGame, resetSavedGame, SAVE_KEYS, loadClanSave, saveClan } from './saveGame.js';
+import { createTownIslandRise } from './cutscenes/townIslandRise.js'; // [WORK-158] hook
 import { befriend, createClan, LIKES, tickClan } from './clan.js';
 import { createClanPanel } from './clanPanel.js';
 import { addCatch, createClanProps, prey, startPatrol, updatePatrol } from './clanHunt.js';
@@ -1792,6 +1793,7 @@ function tryInteract() {
     if (christmasReply) {
       const wasLocked = !townScenery.parent;
       syncTownUnlock();
+      if (wasLocked) townIslandRise.play(); // [WORK-158] hook: rise cinematic on fresh unlock
       showMessage(wasLocked && townScenery.parent
         ? 'Leafkit is home with Sandstorm! The bridge to Flower Town is open.' : christmasReply);
       return;
@@ -2514,7 +2516,9 @@ function handleAction(action, e) {
     const now = performance.now();
     if (e.touchShortcut || now - lastTownTap <= 1000) {
       questLog.complete('lost-kitten');
+      const townWasLocked = !townScenery.parent;
       syncTownUnlock();
+      townIslandRise.play({ replay: !townWasLocked }); // [WORK-158] hook: fresh unlock plays once, replay otherwise
       showMessage('Test shortcut: Flower Town is open.', 3);
       lastTownTap = -Infinity;
     } else lastTownTap = now;
@@ -3510,6 +3514,9 @@ function updateCamera(dt) {
   camera.lookAt(orbitPivot);
 }
 
+// [WORK-158] hook: Town island rise cinematic (all logic in src/cutscenes/townIslandRise.js)
+const townIslandRise = createTownIslandRise({ scene, camera, townScenery, islandExpansion, quality, player });
+
 // ---------------------------------------------------------------- loop
 // Debug handle for headless testing (Playwright browser_evaluate).
 if (DEBUG) window.__game = {
@@ -3528,6 +3535,8 @@ if (DEBUG) window.__game = {
   get wallet() { return flowers.inventory.coins; },
   setWallet: amount => { flowers.inventory.coins = amount; },
   get expansion() { return { unlocked: !!townScenery.parent, loadedChunks: islandExpansion.loadedChunks }; },
+  playTownIslandRise: () => townIslandRise.play({ replay: true }), // [WORK-158] hook: test replay
+  get townIslandRiseActive() { return townIslandRise.active; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   clan, clanForest, medicine,
   forceNextPatrolMeeting: (enabled = true) => { forcedPatrolMeeting = enabled; },
@@ -4025,7 +4034,7 @@ renderer.setAnimationLoop(() => {
   // Boarding freezes the player at the nose (the crew are seated in the
   // cockpit); flying hands the player position to the aircraft below.
   if (activeWorld === 'blender') updateRowing(dt, canopyTime.value);
-  if (!clan.preyGame && !clan.sunbathing && !rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);
+  if (!clan.preyGame && !clan.sunbathing && !rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic && !townIslandRise.active) updatePlayer(dt); // [WORK-158] hook: no input during cinematic
   else {
     slideTime = 0;
     downhillTime = 0;
@@ -4138,6 +4147,7 @@ renderer.setAnimationLoop(() => {
   frameFinale(dt);
   if (activeWorld === 'blender') christmasStory.frame(camera);
   frameIslandDefense();
+  townIslandRise.update(dt); // [WORK-158] hook: advance the rise cinematic (camera + effects)
   dayNight.positionStars(camera);
   islandHorizon.update(camera, dayNight.getNight(), activeWorld, dt, dayNight.solarDirection);
   islandHorizon.renderReflection(renderer, camera, activeWorld);
