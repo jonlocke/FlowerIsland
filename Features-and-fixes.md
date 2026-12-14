@@ -1,5 +1,21 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 15 WORK-157]
+
+1. A top-right Clan button opens the roster (Ava 14 Dec).
+   [DONE - Added the original lightning shield, HUD button and keyboard/touch hints in index.html, src/style.css and src/main.js.]
+2. Show clanmates, ranks, portraits, needs, personality, relationship and mood (Ava 14 Dec).
+   [DONE - Added the seven-cat roster and scrollable panel in src/clan.js, src/clanPanel.js and src/style.css.]
+3. Simulate gentle needs, drinking, feeding and need indicators (Ava 14 Dec).
+   [DONE - Added slow needs, water proximity, fresh-kill feeding and world badges in src/clan.js, src/clanHunt.js and src/main.js.]
+4. Send a hunting patrol or join to catch prey (Ava 14 Dec).
+   Phase A: auto-return patrol and fresh-kill pile in src/clanHunt.js and src/clanPanel.js.
+5. Persist clan needs, relationships and fresh-kill per player (Jon 14 Dec).
+   [DONE - Added per-player state and backward-compatible local saves in src/clan.js and src/saveGame.js.]
+6. Add bird climbing, mouse bush chase and fish paw-swipe games (Ava 14 Dec).
+7. Hunt and sunbathe in Town island’s forest (Ava 14 Dec).
+8. Add rabbit chase, squirrel tree-hop, vole burrows, frog lily pads and shrew scent trail (Ava 14 Dec).
+
 [List 14 WORK-154]
 
 1. In touch input mode, on-screen interaction hints and help name the touch buttons and update live between touch and keyboard/mouse modes (Jon 14 Dec).

@@ -65,7 +65,10 @@ import { bakeGroundCover, bakeShoreDistance, createBeachDetails, createShoreLigh
 import { sampleDefenseCamera } from './islandDefenseCamera.js';
 import { createIslandWeather } from './islandWeather.js';
 import { createQuestLog } from './quests.js';
-import { hasSavedGame, resetSavedGame, SAVE_KEYS } from './saveGame.js';
+import { hasSavedGame, resetSavedGame, SAVE_KEYS, loadClanSave, saveClan } from './saveGame.js';
+import { befriend, createClan, tickClan } from './clan.js';
+import { createClanPanel } from './clanPanel.js';
+import { createClanProps, prey, startPatrol, updatePatrol } from './clanHunt.js';
 import { getFinaleApron, getFinaleCast, sampleFinaleBoarding, PILOT_SEAT, FINALE_BOARDING_SEATED } from './finaleBoarding.js';
 import { createNorthPoleGift, NORTH_POLE_GIFT } from './northPoleGift.js';
 
@@ -307,6 +310,27 @@ const christmasStory = createChristmasStory({
 });
 islandExpansion.group.add(christmasStory.group);
 worlds.blender.add(christmasStory.home);
+const clan = createClan(loadClanSave());
+const leafkitGroup = christmasStory.home.getObjectByName('clan-cat-Leafkit');
+const clanActors = [...clanCats, christmasStory.sandstorm, { name: 'Leafkit', group: leafkitGroup }];
+const clanProps = createClanProps(clanActors, christmasStory.home.getObjectByName("Sandstorm's nursery"));
+
+function updateClanNeeds(dt) {
+  if (!tickClan(clan, dt, name => {
+    const position = clanActors.find(cat => cat.name === name)?.group.position;
+    const bowl = house.waterPos;
+    return !!position && ((bowl && position.distanceToSquared(bowl) < 16) || position.y < WATER_TOP + 0.8);
+  }, prey)) return;
+  clanProps.update(clan, (x, z) => groundBelow(x, z, 30));
+  saveClan(clan);
+}
+
+function progressClanPatrol(dt) {
+  const reply = updatePatrol(clan, dt);
+  if (!reply) return;
+  saveClan(clan);
+  showMessage(reply, 5);
+}
 function syncTownUnlock() {
   if (!christmasStory.townUnlocked() || townScenery.parent) return;
   worlds.blender.add(townScenery);
@@ -2082,6 +2106,8 @@ function openDialogue(t) {
     unlockLore('fisher');
     questLog.discover('fishing');
   } else if (t.kind === 'clan') {
+    befriend(clan.cats[t.cat.name], 2);
+    saveClan(clan);
     unlockLore('clan');
     if (t.cat.name === 'Brambleclaw') questLog.discover('stand-together');
   }
@@ -2222,6 +2248,19 @@ function renderInventory() {
 const questMenu = { panel: questsPanel, button: questsButton, close: questsClose, render: renderQuests, key: 'quests' };
 const itemMenu = { panel: inventoryPanel, button: inventoryButton, close: inventoryClose, render: renderInventory, key: 'inventory' };
 
+const clanPanel = createClanPanel(clan, document.getElementById('clan-roster'), cats => {
+  if (!startPatrol(clan, cats)) return;
+  closeGameMenu();
+  showMessage(`${cats[0].name} leads the hunting patrol. They’ll be back soon!`, 4);
+});
+const clanMenu = {
+  render: clanPanel.render,
+  panel: document.getElementById('clan-panel'),
+  button: document.getElementById('clan-button'),
+  close: document.getElementById('clan-close'),
+  key: 'clan',
+};
+
 const settingsMenu = {
   panel: document.getElementById('settings-panel'),
   button: document.getElementById('settings-button'),
@@ -2230,7 +2269,7 @@ const settingsMenu = {
 };
 
 function openGameMenu(menu) {
-  if (gameMenu || introActive || dialogueOpen || journalOpen || safeOpen || islandDefense.cinematic
+  if ((menu === clanMenu && clanMenu.button.hidden) || gameMenu || introActive || dialogueOpen || journalOpen || safeOpen || islandDefense.cinematic
     || (finale && !['combat', 'retry'].includes(finale.phase))) return;
   gameMenu = menu;
   gameMenuResumeLock = controls.isLocked;
@@ -2251,8 +2290,11 @@ function closeGameMenu() {
   else menu.button.focus();
 }
 
-for (const menu of [questMenu, itemMenu, settingsMenu]) {
-  menu.button.addEventListener('click', () => openGameMenu(menu));
+for (const menu of [questMenu, itemMenu, settingsMenu, clanMenu]) {
+  menu.button.addEventListener('click', () => {
+    if (gameMenu === clanMenu && menu === clanMenu) closeGameMenu();
+    else openGameMenu(menu);
+  });
   menu.close.addEventListener('click', closeGameMenu);
 }
 
@@ -2356,6 +2398,10 @@ function handleAction(action, e) {
     return;
   }
   if (action === 'journal') { openJournal(); return; }
+  if (action === 'clan') {
+    if (!e.repeat) openGameMenu(clanMenu);
+    return;
+  }
   if (action === 'settings') {
     if (!e.repeat) openGameMenu(settingsMenu);
     return;
@@ -2429,7 +2475,7 @@ function handleAction(action, e) {
   return true;
 }
 window.addEventListener('keydown', event => {
-  const action = event.code === 'KeyT' && event.shiftKey ? 'town'
+  const action = event.code === 'KeyU' ? 'clan' : event.code === 'KeyT' && event.shiftKey ? 'town'
     : event.code === 'Tab' ? 'tab' : bindings[event.code];
   if (autoInputMode && action && !event.repeat) switchInputMode(false);
   input.press(action, event.code, event);
@@ -3322,6 +3368,11 @@ if (DEBUG) window.__game = {
   setWallet: amount => { flowers.inventory.coins = amount; },
   get expansion() { return { unlocked: !!townScenery.parent, loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
+  clan,
+  advanceClan(seconds) {
+    updateClanNeeds(seconds);
+    progressClanPatrol(seconds);
+  },
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings: flightBank.savings,
     catYaw, camOrbitYaw, camPitch: camOrbitPitch, hunger, thirst, hours: dayNight.getTime().hours,
@@ -3758,6 +3809,8 @@ const openingFog = new THREE.Fog(openingSky, 32 * quality.viewScale, 110 * quali
 renderer.domElement.classList.add('opening-island');
 
 renderer.setAnimationLoop(() => {
+  const hideClan = introActive || !openingCard.hidden;
+  if (clanMenu.button.hidden !== hideClan) clanMenu.button.hidden = hideClan;
   if (touchEnabled) {
     let layout = null;
     if (openingCard.hidden && introDone && controls.isLocked &&
@@ -3894,6 +3947,8 @@ renderer.setAnimationLoop(() => {
   }
   stallCat.update(dt, player);
   for (const cat of clanCats) cat.update(dt, player);
+  updateClanNeeds(dt);
+  progressClanPatrol(dt);
   if (foxBoats.group.visible) foxBoats.update(dt, elapsed);
   if (flightFoxBoats.group.visible) flightFoxBoats.update(dt, elapsed);
   if (flightWorldData) updateForestCulling(flightWorldData.group, camera, quality.forestDistance);

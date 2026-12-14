@@ -400,3 +400,34 @@ canvas { touch-action: none; }
 body:not(.touch-play) .touch-help, .touch-play .keyboard-help { display: none; }
 
 #touch-controls .touch-more:not(.has-context) { opacity: 0.64; }
+
+#hud-actions #clan-button {
+  display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  min-width: 44px; min-height: 46px; padding: 2px 5px;
+  line-height: 1; touch-action: manipulation; user-select: none; -webkit-touch-callout: none;
+}
+#hud-actions #clan-button[hidden] { display: none; }
+#clan-button svg { width: 25px; height: 25px; }
+body:has(#clan-button[aria-expanded="true"]) #hud-actions { z-index: 20; }
+body:has(#clan-button[aria-expanded="true"]) #hud-actions button:not(#clan-button) { pointer-events: none; }
+#clan-panel section { width: min(660px, 100%); }
+#clan-panel button { min-height: 44px; touch-action: manipulation; }
+.clan-actions { margin: 8px 0 12px; }
+.clan-actions button + button { margin-inline-start: 6px; }
+.clan-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.clan-cards article { padding: 10px; background: #2d4039; border: 1px solid #62705b; border-radius: 9px; }
+.clan-cards h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; }
+.clan-cards small { display: block; color: #e2c99e; font-weight: 500; }
+.clan-cards label { display: grid; grid-template-columns: 4em 1fr; align-items: center; }
+.clan-cards meter { width: 100%; }
+.clan-cards p { margin: 4px 0; }
+.clan-cards .clan-personality { margin: 8px 0; color: #f3d9a6; }
+.clan-portrait {
+  width: 32px; height: 32px; flex: none;
+  clip-path: polygon(4% 0, 34% 21%, 66% 21%, 96% 0, 96% 72%, 74% 95%, 26% 95%, 4% 72%);
+  background: radial-gradient(circle at 31% 55%, var(--eye) 0 7%, transparent 8%),
+    radial-gradient(circle at 69% 55%, var(--eye) 0 7%, transparent 8%),
+    radial-gradient(circle at 50% 69%, #65433d 0 5%, transparent 6%), var(--fur);
+}
+#dialogue { top: calc(62px + var(--safe-top)); }
+.touch-play #dialogue { top: calc(64px + var(--safe-top)); max-height: min(48dvh, calc(var(--safe-height) - 74px)); }

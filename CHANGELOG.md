@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Added Ava’s Clan HUD button and roster with portraits, ranks, personalities, needs, relationships and moods.
+- Clanmates get hungry and thirsty, drink near water, and eat from the fresh-kill pile. Needs, relationships and prey are saved.
+- The Clan panel can send a hunting patrol that comes home with fresh-kill.
+
 - Moved graphics quality out of Inventory into Settings, available from the HUD gear and touch Menu with the same saved preference and apply/reload behavior.
 
 - Touch hints, dialogue instructions and splash help name the on-screen controls and update when input mode changes.
