@@ -4,6 +4,7 @@
 1) Add touch controls with per-player input intents.
    [DONE — Added walking, looking, ground and flight actions, and tappable menus in src/playerInput.js, src/touchControls.js, src/main.js, src/rowingBoat.js and src/style.css.]
 2) Add automatic and selectable quality tiers.
+   [DONE — Added device-based graphics defaults and an inventory setting, with rendering, weather and chunk budgets in src/quality.js and the associated systems.]
 3) Support iOS/iPadOS Safari and Home Screen play.
 4) Enable LAN and Tailscale serving and document play in PHONE.md.
 5) Document multiplayer readiness and a path from PC to hosted play.

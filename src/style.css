@@ -278,3 +278,7 @@ canvas { display: block; }
   .touch-play .dlg-opt { min-height: 44px; }
   .touch-play #message { top: 96px; }
 }
+
+#quality-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#quality-select { font: inherit; }
+.touch-play #quality-select { min-height: var(--touch-target); }

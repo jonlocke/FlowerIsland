@@ -32,6 +32,7 @@ import { createIslandExpansion } from './islandExpansion.js';
 // chest height, with a small automatic step-up for 1-block steps.
 
 import * as THREE from 'three';
+import { bindQualitySettings, getQuality } from './quality.js';
 import { bindings, createPlayerInput } from './playerInput.js';
 import { mountTouchControls } from './touchControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
@@ -88,19 +89,22 @@ const LOOK_AT = new THREE.Vector3(23.5, 0, 3);  // spawn faces this point (the h
 const DEBUG = new URLSearchParams(window.location.search).has('debug');
 
 // ---------------------------------------------------------------- renderer
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5)); // cap for FPS on big screens
+const quality = getQuality();
+bindQualitySettings(quality);
+document.body.dataset.quality = quality.tier;
+const renderer = new THREE.WebGLRenderer({ antialias: quality.antialias, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.pixelRatio)); // cap for FPS on big screens
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = quality.shadowSize > 0;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(DAY_SKY);
-scene.fog = new THREE.Fog(DAY_SKY, 40, 110);
-const islandHorizon = createIslandHorizon(scene);
+scene.fog = new THREE.Fog(DAY_SKY, 40 * quality.viewScale, 110 * quality.viewScale);
+const islandHorizon = createIslandHorizon(scene, quality.reflection);
 
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300 * quality.viewScale);
 camera.position.set(SPAWN.x, 20, SPAWN.z);
 
 // ---------------------------------------------------------------- lights
@@ -109,7 +113,7 @@ scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff2d6, 2.2);
 sun.position.set(30, 45, 20);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+if (quality.shadowSize) sun.shadow.mapSize.setScalar(quality.shadowSize);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 120 });
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
@@ -144,7 +148,7 @@ worlds.code.name = 'code-chunk-world';
 worlds.flight.name = 'flight-world';
 worlds.code.visible = worlds.flight.visible = false;
 scene.add(worlds.blender, worlds.code, worlds.flight);
-const islandExpansion = createIslandExpansion();
+const islandExpansion = createIslandExpansion(quality.chunkScale);
 const flowerTown = createFlowerTown();
 const townScenery = new THREE.Group();
 townScenery.add(flowerTown.group, createTownSigns());
@@ -331,7 +335,7 @@ function islandGroundHeight(x, z) {
   }
   return islandGroundHeights.get(cell);
 }
-const islandWeather = createIslandWeather(islandGroundHeight);
+const islandWeather = createIslandWeather(islandGroundHeight, quality);
 const canopyTime = { value: 0 };
 const shoreLights = createShoreLights();
 islandWeather.group.add(shoreLights.group);
@@ -2157,8 +2161,12 @@ function handleAction(action, e) {
       closeGameMenu();
     } else if (action === 'tab') {
       e.preventDefault?.();
-      if (document.activeElement === gameMenu.close) gameMenu.panel.firstElementChild.focus();
-      else gameMenu.close.focus();
+      const stops = [...gameMenu.panel.querySelectorAll('button, select')];
+      const current = stops.indexOf(document.activeElement);
+      const step = e.shiftKey ? -1 : 1;
+      const next = current < 0 ? (e.shiftKey ? stops.length - 1 : 0)
+        : (current + step + stops.length) % stops.length;
+      stops[next]?.focus();
     }
     return;
   }
@@ -2368,9 +2376,9 @@ function setWorld(name) {
   flowers.setVisible(name === 'blender');
   // The flight world is much larger: widen the fog there so neighbouring
   // islands are visible across the water.
-  scene.fog.near = name === 'flight' ? 175 : 48;
-  scene.fog.far = name === 'flight' ? 780 : 82;
-  camera.far = name === 'flight' ? 1050 : 300;
+  scene.fog.near = (name === 'flight' ? 175 : 48) * quality.viewScale;
+  scene.fog.far = (name === 'flight' ? 780 : 82) * quality.viewScale;
+  camera.far = (name === 'flight' ? 1050 : 300) * quality.viewScale;
   camera.updateProjectionMatrix();
   walkers.cancel(); // no walk survives a world switch
   worldLabel.textContent = name === 'blender'
@@ -3411,11 +3419,11 @@ function updateIslandDefense(dt) {
 const catDir = new THREE.Vector3();
 const flightLightAnchor = new THREE.Vector3();
 const openingCard = document.getElementById('opening-loading');
-const openingCamera = new THREE.PerspectiveCamera(55, 1, 0.1, 180);
+const openingCamera = new THREE.PerspectiveCamera(55, 1, 0.1, 180 * quality.viewScale);
 openingCamera.position.set(9.4, 8.5, 34.5);
 openingCamera.lookAt(17.6, 6.4, 18);
 const openingSky = new THREE.Color(0x9ad4f0);
-const openingFog = new THREE.Fog(openingSky, 32, 110);
+const openingFog = new THREE.Fog(openingSky, 32 * quality.viewScale, 110 * quality.viewScale);
 renderer.domElement.classList.add('opening-island');
 
 renderer.setAnimationLoop(() => {
@@ -3548,7 +3556,7 @@ renderer.setAnimationLoop(() => {
   for (const cat of clanCats) cat.update(dt, player);
   if (foxBoats.group.visible) foxBoats.update(dt, elapsed);
   if (flightFoxBoats.group.visible) flightFoxBoats.update(dt, elapsed);
-  if (flightWorldData) updateForestCulling(flightWorldData.group, camera);
+  if (flightWorldData) updateForestCulling(flightWorldData.group, camera, quality.forestDistance);
   frameFinale(dt);
   if (activeWorld === 'blender') christmasStory.frame(camera);
   frameIslandDefense();
@@ -3602,6 +3610,8 @@ async function playOpening() {
   try {
     player = await mountIntro(introHost, {
       islandUrl: import.meta.env.BASE_URL + 'models/world.glb',
+      pixelRatio: quality.pixelRatio,
+      antialias: quality.antialias,
       reduceFlash: matchMedia('(prefers-reduced-motion: reduce)').matches,
       onFinish: finish,
     });

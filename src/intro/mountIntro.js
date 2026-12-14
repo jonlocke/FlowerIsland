@@ -12,7 +12,7 @@ export function mountOutro(host, options = {}) {
 }
 
 async function mountCinematic(host, options, duration, createSequence, sequence) {
-  const renderer = new T.WebGLRenderer({ antialias: true });
+  const renderer = new T.WebGLRenderer({ antialias: options.antialias ?? true });
   let intro;
   try {
     intro = await createSequence(options);
@@ -24,7 +24,7 @@ async function mountCinematic(host, options, duration, createSequence, sequence)
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.pixelRatio ?? 1.5));
 
   const layer = document.createElement('div');
   Object.assign(layer.style, { position: 'absolute', inset: '0', overflow: 'hidden', background: '#10130f' });
