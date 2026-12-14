@@ -57,7 +57,7 @@ export function createMailRun({ group, quests, reward }) {
   return {
     options(name) {
       if (!['Grandma', 'Cloudtail'].includes(name) || quests.status(id) === 'complete') return [];
-      return [{ label: 'Midnight mail run', reply() {
+      return [{ questId: id, label: 'Midnight mail run', reply() {
         quests.discover(id);
         return night
           ? 'Drop letters at Cloudtail’s meadow, Greystripe’s wood and Thistlepaw’s town before dawn.'
@@ -115,7 +115,7 @@ export function createFlowerThief({ group, quests, reward }) {
   return {
     options(name) {
       if (name !== 'Greystripe' || quests.status(id) === 'complete') return [];
-      return [{ label: 'Find the missing flowers', reply() {
+      return [{ questId: id, label: 'Find the missing flowers', reply() {
         quests.discover(id);
         return 'Blooms vanished overnight! Start in Poppy Meadow and follow the petals and prints.';
       } }];
@@ -161,7 +161,7 @@ export function createLostKitten({ group, quests, reward, nursery }) {
     },
     options(name) {
       if (name !== 'Thistlepaw' || quests.status(id) === 'complete') return [];
-      return [{ label: 'Look for Leafkit', reply() {
+      return [{ questId: id, label: 'Look for Leafkit', reply() {
         quests.discover(id);
         return 'Leafkit is missing! Look for her ribbon west of the jetty.';
       } }];
@@ -231,7 +231,7 @@ export function createFlowerShow({ group, quests, reward }) {
   });
   return {
     options(name) {
-      if (name === 'Squirrelpaw' && quests.status(id) !== 'complete') return [{ label: 'Enter the flower show', reply() {
+      if (name === 'Squirrelpaw' && quests.status(id) !== 'complete') return [{ questId: id, label: 'Enter the flower show', reply() {
         quests.discover(id);
         return 'Grandma is judging! Pick a poppy, bluebell, sunflower, daisy and golden rose from the meadows.';
       } }];

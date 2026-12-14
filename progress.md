@@ -51,3 +51,12 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
   loaded and all placeholder groups hidden; crew seated on the glTF airframe
   at the runway spawn checked earlier with a screenshot.
 - PR #9 (tess/list5-20261211 -> main) raised; waiting on Jon to merge.
+
+## Round 4
+
+- The requested branch already existed at the verified parent 82ded81.
+- q: Use the pier's weathered timber palette for mounted signs and readable two-sided plank arms on freestanding posts.
+- r: Share the jetty material palette and keep the bridge collision plane continuous under the uneven boards.
+- s: Use three instanced sunflower poses and align picking with each bowed flower head.
+- t: Rotate translucent markers above Clan cats with an unaccepted quest. Active quest dialogue and parcel handoffs stay available through conversation.
+- u: Add firs and berry shrubs east of town, two linked loops and a cross-trail. Batch foliage by terrain chunk and cull distant batches.
