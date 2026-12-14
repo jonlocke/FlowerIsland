@@ -414,6 +414,11 @@ body:has(#clan-button[aria-expanded="true"]) #hud-actions button:not(#clan-butto
 #clan-panel button { min-height: 44px; touch-action: manipulation; }
 .clan-actions { margin: 8px 0 12px; }
 .clan-actions button + button { margin-inline-start: 6px; }
+.clan-patrol-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 6px; }
+.clan-patrol-choices button + button { margin-inline-start: 0; }
+.clan-patrol-choices button[aria-pressed="true"] { background: #506b47; border-width: 2px; font-weight: 700; }
+.clan-patrol-choices small { display: block; }
+.clan-picker button:disabled { opacity: 0.62; cursor: default; }
 .clan-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
 .clan-cards article { padding: 10px; background: #2d4039; border: 1px solid #62705b; border-radius: 9px; }
 .clan-cards h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; }
@@ -444,13 +449,13 @@ body:has(#clan-button[aria-expanded="true"]) #hud-actions button:not(#clan-butto
   border-radius: 8px; overflow: hidden;
 }
 .hunt-board[data-game="bird"] { background: linear-gradient(90deg, #4f6d4a 38%, #6c4b33 38% 62%, #4f6d4a 62%); }
-.hunt-board[data-game="fish"] { background: repeating-linear-gradient(0deg, #276161 0 11px, #327e7c 11px 14px); }
+.hunt-board[data-game="fish"] { display: block; min-height: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+.hunt-board[data-game="fish"] canvas { display: block; width: 100%; height: auto; }
 .hunt-board button { box-sizing: border-box; width: 30%; line-height: 1.15; }
 .hunt-board button span { display: block; font-size: 22px; }
 .hunt-board button.rustle { border-color: #ffd37d; background: #566344; }
 .hunt-board button.selected { outline: 2px solid #b7d9f7; outline-offset: -3px; }
 .hunt-prey { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-size: 30px; pointer-events: none; }
-.hunt-board[data-game="fish"] .hunt-prey { top: 20%; }
 .hunt-prey { width: 64px; height: 50px; image-rendering: pixelated; }
 .hunt-board[data-game="squirrel"] { background: linear-gradient(135deg, #435e43 20%, #6a4c33 21% 32%, #506c43 33% 60%, #78563a 61% 69%, #3b6049 70%); }
 .hunt-board[data-game="rabbit"] { background: repeating-linear-gradient(0deg, #897444 0 20px, #a08d5c 20px 22px); }

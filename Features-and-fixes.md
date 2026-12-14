@@ -1,5 +1,18 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 19 WORK-164]
+
+1. When a clanmate's Thirst reaches 20, they drink to refill it to about 90 and briefly show “Drinking.” Cats on patrol drink at the pond stop (Ava 14 Dec).
+   [DONE - Added a timed Drinking mood for camp cats and used the existing Pond stop for both patrol modes in src/clan.js and src/clanForest.js.]
+2. Send Hunting Patrol lets the player choose 1 to 3 cats, with three preselected and reasons shown for Cinderpelt and Leafkit. It works with touch and keyboard (Ava 14 Dec).
+   [DONE - Added the selection step before the join prompt in src/clanPanel.js and styled the choices in src/style.css.]
+3. Greystripe starts as a best friend, and Sandstorm, Leafkit and Squirrelpaw are labelled Family with full hearts. Existing saves keep any higher values (Ava 14 Dec).
+   [DONE - Added family labels and friendship minimums when creating or loading a Clan in src/clan.js.]
+4. Patrol cats move more naturally: a loose staggered formation side by side, gentle meandering, slightly varied speed, brief sniffing or looking-around pauses and catching up, without overlapping, while still reaching each stop and returning to camp (Jon 14 Dec).
+   [DONE - Added individual movement, staggered spacing, and short pauses for joined and sent patrols in src/clanPatrolRoute.js and src/clanForest.js.]
+5. The fishing mini-game shows an animated cat paw swiping into the water, with darting fish under a shimmering rippling surface, splashes, near-miss wobbles, a catch animation that flicks the fish onto the bank, and a gentle difficulty ramp (Jon 14 Dec).
+   [DONE - Drew and animated the pond, paw, fish and splash in src/clanMinigames.js, added a gradually tightening catch window, and styled the responsive pond in src/style.css.]
+
 [List 18 WORK-163]
 
 1. On a hunting patrol, visit the thicket, sunny rocks, pond and border around Town Wood before returning to camp (Ava 14 Dec).

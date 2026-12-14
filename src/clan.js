@@ -18,8 +18,10 @@ const campRoster = [...CLAN_CATS,
 export const roster = [campRoster[2], CINDERS, ...campRoster.filter(cat => cat.rank !== 'Deputy')];
 export const canHunt = ({ rank }) => rank !== 'Kit' && rank !== 'Medicine Cat';
 
-export const NEEDS = { hunger: 0.16, thirst: 0.2, low: 40, initial: 88 };
+export const NEEDS = { hunger: 0.16, thirst: 0.2, low: 40, initial: 88, drinkAt: 20, drinkRefill: 90 };
 export const LIKES = { feeding: 5, sentPatrol: 4, joinedPatrol: 6, sunbathing: 2, medicine: 3, talking: 2 };
+const FAMILY = new Set(['Sandstorm', 'Leafkit', 'Squirrelpaw']);
+const BEST_FRIEND = 85;
 const MOOD_INTERVAL = 60;
 const MOODS = ['Content', 'Happy', 'Playful', 'Excited', 'Hungry', 'Thirsty', 'Sad'];
 const bounded = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;
@@ -27,11 +29,15 @@ const bounded = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.m
 export function createClan(saved) {
   const cats = Object.fromEntries(roster.map(({ name }, index) => {
     const cat = saved?.cats?.[name];
+    const family = FAMILY.has(name);
+    const minimumLikes = family ? 100 : name === 'Greystripe' ? BEST_FRIEND : 0;
     const state = {
       hunger: bounded(cat?.hunger, NEEDS.initial),
       thirst: bounded(cat?.thirst, NEEDS.initial),
-      likes: bounded(cat?.likes, bounded(cat?.bond, 35)),
+      likes: Math.max(minimumLikes, bounded(cat?.likes, bounded(cat?.bond, 35))),
+      family,
       happy: 0,
+      drinking: 0,
       moodIndex: 0,
       moodIn: MOOD_INTERVAL + index * 2,
       moodSeed: Math.imul(index + 1, 0x9e3779b9) >>> 0,
@@ -55,7 +61,13 @@ export function befriend(cat, amount) {
 }
 
 export function mood(cat) {
-  return MOODS[cat.moodIndex];
+  return cat.drinking > 0 ? 'Drinking' : MOODS[cat.moodIndex];
+}
+
+export function drinkIfVeryThirsty(cat) {
+  if (cat.thirst > NEEDS.drinkAt) return;
+  cat.thirst = NEEDS.drinkRefill;
+  cat.drinking = 5;
 }
 
 function rollMood(cat) {
@@ -80,7 +92,8 @@ function rollMood(cat) {
 }
 
 export function relationship(cat) {
-  if (cat.likes >= 85) return 'Best friend';
+  if (cat.family) return 'Family';
+  if (cat.likes >= BEST_FRIEND) return 'Best friend';
   if (cat.likes >= 65) return 'Really likes you';
   if (cat.likes >= 45) return 'Likes you';
   return cat.likes >= 25 ? 'Getting to know you' : 'A little';
@@ -103,11 +116,16 @@ export function tickClan(clan, dt, nearWater, prey) {
   clan.seconds += dt;
   if (clan.seconds < 0.25) return 0;
   const elapsed = clan.seconds;
+  const away = clan.forestTrip?.cats ?? clan.patrol?.cats;
   for (const { name } of roster) {
     const cat = clan.cats[name];
     cat.hunger = Math.max(0, cat.hunger - NEEDS.hunger * elapsed);
     cat.thirst = Math.max(0, cat.thirst - NEEDS.thirst * elapsed);
-    if (cat.thirst <= NEEDS.low && nearWater(name)) cat.thirst = 100;
+    cat.drinking = Math.max(0, cat.drinking - elapsed);
+    if (!away?.some(member => member.name === name)) {
+      if (cat.thirst <= NEEDS.drinkAt) drinkIfVeryThirsty(cat);
+      else if (cat.thirst <= NEEDS.low && nearWater(name)) cat.thirst = 100;
+    }
     cat.happy = Math.max(0, cat.happy - elapsed);
   }
   clan.seconds = 0;

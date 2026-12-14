@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Fishing now has a ginger paw swipe, darting fish under rippling water, splashes, near-miss wobbles, catches that fly onto the bank, and a gentle difficulty ramp.
+
+- Patrol cats spread out, meander, and briefly stop to sniff or look around before catching up, with space between cats on the way to each stop and back to camp.
+- Very thirsty clanmates refill Thirst and briefly show a Drinking mood. Patrol cats drink at the Town Wood pond.
+- Choose one to three cats for a hunting patrol with touch or keyboard, with three cats selected by default.
+- Greystripe starts as a best friend, and Sandstorm, Leafkit and Squirrelpaw show Family with full hearts in new and existing saves.
 - Hunting patrols lead Firestar between marked stops at the Town Wood thicket, sunny rocks, pond and border before returning to camp.
 - Camp's signed fresh-kill pile shows voxel prey and grows or shrinks as the Clan adds or eats prey.
 - Joined patrols have a 30% chance of meeting Thimblefern of Pebblebank Clan, with a choice to chase them home in a short scuffle or help their paw and gain favor with the patrol.

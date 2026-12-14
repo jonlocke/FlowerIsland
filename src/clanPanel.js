@@ -41,7 +41,70 @@ export function createClanPanel(clan, root, send, join, care) {
     status = document.createElement('p');
     actions.append(status);
     function select(preferred) {
-      const cats = patrolCats(clan, preferred);
+      if (clan.patrol || clan.forestTrip) return;
+      const selected = new Set(patrolCats(clan, preferred));
+      const picker = document.createElement('div');
+      picker.className = 'clan-picker';
+      const prompt = document.createElement('p');
+      prompt.textContent = 'Choose 1 to 3 cats for the hunting patrol.';
+      const choices = document.createElement('div');
+      choices.className = 'clan-patrol-choices';
+      const count = document.createElement('p');
+      count.setAttribute('role', 'status');
+      const confirm = button('Confirm patrol', () => showJoin([...selected]));
+      const cancel = button('Cancel', back);
+
+      function back() {
+        render();
+        root.querySelector('.clan-actions button')?.focus();
+      }
+
+      function updateSelection() {
+        count.textContent = `${selected.size} of 3 selected`;
+        confirm.disabled = selected.size < 1 || selected.size > 3;
+      }
+
+      for (const cat of roster) {
+        const choice = button(cat.name, () => {
+          if (selected.has(cat)) selected.delete(cat);
+          else if (selected.size < 3) selected.add(cat);
+          choice.setAttribute('aria-pressed', selected.has(cat));
+          updateSelection();
+        });
+        choice.disabled = !canHunt(cat);
+        if (choice.disabled) {
+          const reason = document.createElement('small');
+          reason.textContent = cat.rank === 'Kit' ? 'Kits stay in the nursery' : 'Medicine cats stay in camp';
+          choice.append(reason);
+        } else {
+          choice.setAttribute('aria-pressed', selected.has(cat));
+        }
+        choices.append(choice);
+      }
+      picker.append(prompt, choices, count, confirm, cancel);
+      picker.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          back();
+          return;
+        }
+        const arrow = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key);
+        if (!arrow && event.key !== 'Tab') return;
+        const buttons = [...(arrow ? choices : picker).querySelectorAll('button:enabled')];
+        const index = buttons.indexOf(document.activeElement);
+        if (index < 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const backwards = event.shiftKey || event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+        buttons[(index + (backwards ? -1 : 1) + buttons.length) % buttons.length].focus();
+      });
+      updateSelection();
+      actions.replaceChildren(status, picker);
+      picker.querySelector('button:enabled').focus();
+    }
+
+    function showJoin(cats) {
       const prompt = document.createElement('p');
       prompt.textContent = join ? 'Join the patrol?' : 'Send these clanmates hunting?';
       const names = document.createElement('p');
