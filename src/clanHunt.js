@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { befriend, canHunt, feedClan, mood, roster } from './clan.js';
+import { befriend, canHunt, feedClan, NEEDS, roster } from './clan.js';
 
 export const prey = {
   mouse: { name: 'Mouse', plural: 'mice', food: 64, game: 'mouse', colour: 0xa28a78, model: [
@@ -116,8 +116,8 @@ export function createClanProps(cats, nursery) {
       const count = Object.values(clan.food).reduce((sum, value) => sum + value, 0);
       pieces.forEach((piece, i) => { piece.visible = i < count; });
       for (const { cat, marker } of markers) {
-        const feeling = mood(clan.cats[cat.name]);
-        marker.visible = feeling === 'Hungry' || feeling === 'Thirsty';
+        const { hunger, thirst } = clan.cats[cat.name];
+        marker.visible = hunger <= NEEDS.low || thirst <= NEEDS.low;
       }
     },
   };
