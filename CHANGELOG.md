@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Flower Island touch devices (WORK-145)
 
+- Enabled tailnet hostnames for Vite dev and preview and documented phone play in PHONE.md.
 - Added iOS safe-area and audio handling, a phone rotation hint, and Home Screen metadata and icons.
 - Added automatic phone and tablet graphics tiers and a quality override under Inventory.
 - Added touch walking, camera drag, ground and flight controls, and a shared player input interface.
