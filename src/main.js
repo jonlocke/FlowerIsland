@@ -66,7 +66,7 @@ import { sampleDefenseCamera } from './islandDefenseCamera.js';
 import { createIslandWeather } from './islandWeather.js';
 import { createQuestLog } from './quests.js';
 import { hasSavedGame, resetSavedGame, SAVE_KEYS, loadClanSave, saveClan } from './saveGame.js';
-import { befriend, createClan, tickClan } from './clan.js';
+import { befriend, createClan, LIKES, tickClan } from './clan.js';
 import { createClanPanel } from './clanPanel.js';
 import { addCatch, createClanProps, prey, startPatrol, updatePatrol } from './clanHunt.js';
 import { beginSunbathe, createClanForest, endSunbathe, trailhead } from './clanForest.js';
@@ -328,17 +328,21 @@ let clearingClanSave = false;
 const clanWaterPosition = new THREE.Vector3();
 window.addEventListener('pagehide', () => { if (!clearingClanSave && clanSaveTime > 0) saveClan(clan); });
 
+function clanNearWater(name) {
+  if (activeWorld !== 'blender') return false;
+  const group = clanActors.find(cat => cat.name === name)?.group;
+  if (!group?.visible) return false;
+  group.getWorldPosition(clanWaterPosition);
+  return (house.placed && clanWaterPosition.distanceToSquared(house.waterPos) < 16)
+    || (clanWaterPosition.y > WATER_TOP && clanWaterPosition.y < WATER_TOP + 1.2);
+}
+
 function updateClanNeeds(dt) {
-  if (!tickClan(clan, dt, name => {
-    if (activeWorld !== 'blender') return false;
-    const group = clanActors.find(cat => cat.name === name)?.group;
-    if (!group?.visible) return false;
-    group.getWorldPosition(clanWaterPosition);
-    return (house.placed && clanWaterPosition.distanceToSquared(house.waterPos) < 16)
-      || (clanWaterPosition.y > WATER_TOP && clanWaterPosition.y < WATER_TOP + 1.2);
-  }, prey)) return;
+  const elapsed = tickClan(clan, dt, clanNearWater, prey);
+  if (!elapsed) return;
   clanProps.update(clan, clanGround);
-  clanSaveTime += dt;
+  if (gameMenu === clanMenu) clanPanel.refresh();
+  clanSaveTime += elapsed;
   if (clanSaveTime >= 8) {
     clanSaveTime = 0;
     saveClan(clan);
@@ -2133,7 +2137,7 @@ function openDialogue(t) {
     unlockLore('fisher');
     questLog.discover('fishing');
   } else if (t.kind === 'clan') {
-    befriend(clan.cats[t.cat.name], 2);
+    befriend(clan.cats[t.cat.name], LIKES.talking);
     saveClan(clan);
     unlockLore('clan');
     if (t.cat.name === 'Brambleclaw') questLog.discover('stand-together');
@@ -2285,7 +2289,7 @@ function returnFromForest() {
   player.copy(position);
   velocity.set(0, 0, 0);
   clan.forestTrip = null;
-  for (const { name } of cats) befriend(clan.cats[name], 6);
+  for (const { name } of cats) befriend(clan.cats[name], LIKES.joinedPatrol);
   const haul = addCatch(clan, { mouse: 2, bird: 1 });
   saveClan(clan);
   showMessage(`${cats[0].name} brought home ${haul}. Well done, patrol!`, 5);
@@ -3958,6 +3962,7 @@ renderer.setAnimationLoop(() => {
     return;
   }
   if (!introActive) progressClanPatrol();
+  if (!introActive && gameMenu === clanMenu) updateClanNeeds(Math.min(clock.getDelta(), 0.05));
   if (introActive || gameMenu || tryQuestEnding()) return;
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   if (activeWorld === 'blender' && townScenery.parent) islandExpansion.update(player.x, player.z);

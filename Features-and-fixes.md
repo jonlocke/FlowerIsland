@@ -1,5 +1,14 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 17 WORK-162]
+
+1. Clan Hunger and Thirst bars go down visibly over a few minutes of play, gently and without punishment (Ava 14 Dec).
+   [DONE - Increased the drain rates and refreshed open roster meters and patrol buttons in src/clan.js, src/clanPanel.js and src/main.js.]
+2. Each clanmate's mood changes about every minute based on how hungry and thirsty they are (Ava 14 Dec).
+   [DONE - Added staggered, weighted mood rolls and live labels in src/clan.js and src/clanPanel.js, with need-based camp markers in src/clanHunt.js.]
+3. Clanmates like you more when you feed them, hunt with them, send them hunting, sunbathe, talk or ask Cinderpelt for help (Ava 14 Dec).
+   [DONE - Added heart meters, activity rewards and per-player migration from bond in src/clan.js, src/clanPanel.js, src/clanHunt.js, src/clanForest.js, src/clanMedicine.js, src/main.js and src/saveGame.js.]
+
 [List 16 WORK-161]
 
 1. Low graphics mode no longer shows a big peach ball on the horizon; Medium and High look unchanged (Jon 14 Dec).

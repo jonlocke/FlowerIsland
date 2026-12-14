@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { townSign } from './buildingKit.js';
 import { createClanCat } from './cat.js';
-import { CINDERS, befriend } from './clan.js';
+import { CINDERS, befriend, LIKES } from './clan.js';
 
 export function createClanMedicine(nursery) {
   const cat = createClanCat(CINDERS);
@@ -61,7 +61,6 @@ export function createClanMedicine(nursery) {
 }
 
 export function askCinderpelt(clan) {
-  for (const cat of Object.values(clan.cats)) cat.happy = Math.max(cat.happy, 90);
-  befriend(clan.cats.Cinderpelt, 3);
+  for (const cat of Object.values(clan.cats)) befriend(cat, LIKES.medicine);
   return 'Cinderpelt makes the rounds. “A little rest for everyone, even Clan leaders!”';
 }

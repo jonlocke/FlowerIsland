@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { townSign } from './buildingKit.js';
 import { createClanCat } from './cat.js';
-import { befriend, roster } from './clan.js';
+import { befriend, LIKES, roster } from './clan.js';
 import { prey } from './clanHunt.js';
 import { expansionSurfaceHeight as ground } from './islandExpansion.js';
 
@@ -180,9 +180,7 @@ export function createClanForest() {
 }
 
 export function beginSunbathe(clan, spot, position) {
-  const cat = clan.cats.Squirrelpaw;
-  if (cat.happy === 0) befriend(cat, 2);
-  cat.happy = 90;
+  befriend(clan.cats.Squirrelpaw, LIKES.sunbathing);
   clan.sunbathing = { spot, position: position.clone() };
   position.set(spot.x, spot.y + 0.45, spot.z);
 }

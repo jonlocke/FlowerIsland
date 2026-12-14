@@ -37,6 +37,8 @@ export function loadClanSave() {
 
 export function saveClan(clan) {
   try {
-    localStorage.setItem(SAVE_KEYS.clan, JSON.stringify({ cats: clan.cats, food: clan.food }));
+    const cats = Object.fromEntries(Object.entries(clan.cats).map(([name, { hunger, thirst, likes }]) =>
+      [name, { hunger, thirst, likes }]));
+    localStorage.setItem(SAVE_KEYS.clan, JSON.stringify({ cats, food: clan.food }));
   } catch { /* optional storage */ }
 }

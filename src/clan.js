@@ -18,18 +18,28 @@ const campRoster = [...CLAN_CATS,
 export const roster = [campRoster[2], CINDERS, ...campRoster.filter(cat => cat.rank !== 'Deputy')];
 export const canHunt = ({ rank }) => rank !== 'Kit' && rank !== 'Medicine Cat';
 
-export const NEEDS = { hunger: 0.045, thirst: 0.055, low: 40, initial: 88 };
+export const NEEDS = { hunger: 0.16, thirst: 0.2, low: 40, initial: 88 };
+export const LIKES = { feeding: 5, sentPatrol: 4, joinedPatrol: 6, sunbathing: 2, medicine: 3, talking: 2 };
+const MOOD_INTERVAL = 60;
+const MOODS = ['Content', 'Happy', 'Playful', 'Excited', 'Hungry', 'Thirsty', 'Sad'];
 const bounded = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;
 
 export function createClan(saved) {
-  const cats = Object.fromEntries(roster.map(({ name }) => {
+  const cats = Object.fromEntries(roster.map(({ name }, index) => {
     const cat = saved?.cats?.[name];
-    return [name, {
+    const state = {
       hunger: bounded(cat?.hunger, NEEDS.initial),
       thirst: bounded(cat?.thirst, NEEDS.initial),
-      bond: bounded(cat?.bond, 35),
+      likes: bounded(cat?.likes, bounded(cat?.bond, 35)),
       happy: 0,
-    }];
+      moodIndex: 0,
+      moodIn: MOOD_INTERVAL + index * 2,
+      moodSeed: Math.imul(index + 1, 0x9e3779b9) >>> 0,
+    };
+    if (state.hunger <= NEEDS.low || state.thirst <= NEEDS.low) {
+      state.moodIndex = state.hunger <= state.thirst ? 4 : 5;
+    }
+    return [name, state];
   }));
   const food = Object.create(null);
   for (const [id, count] of Object.entries(saved?.food ?? {})) {
@@ -40,43 +50,75 @@ export function createClan(saved) {
 
 export function befriend(cat, amount) {
   if (!cat) return;
-  cat.bond = Math.min(100, cat.bond + amount);
+  cat.likes = Math.min(100, cat.likes + amount);
   cat.happy = 90;
 }
 
 export function mood(cat) {
-  if (cat.thirst <= NEEDS.low) return 'Thirsty';
-  if (cat.hunger <= NEEDS.low) return 'Hungry';
-  return cat.happy > 0 ? 'Happy' : 'Content';
+  return MOODS[cat.moodIndex];
+}
+
+function rollMood(cat) {
+  const hungry = cat.hunger <= NEEDS.low ? 12 + 2 * (NEEDS.low - cat.hunger) : 0;
+  const thirsty = cat.thirst <= NEEDS.low ? 12 + 2 * (NEEDS.low - cat.thirst) : 0;
+  const weights = hungry || thirsty
+    ? [2, 1, 1, 0, hungry, thirsty, hungry ? 6 : 2]
+    : [5, cat.happy > 0 ? 10 : 5, 4, 3, 0, 0, 0];
+  // Avoid repeats when comfortable. Strong needs can still dominate successive rolls.
+  weights[cat.moodIndex] *= hungry || thirsty ? 0.75 : 0;
+  let total = 0;
+  for (const weight of weights) total += weight;
+  cat.moodSeed = (Math.imul(cat.moodSeed, 1664525) + 1013904223) >>> 0;
+  let pick = cat.moodSeed / 0x100000000 * total;
+  for (let index = 0; index < weights.length; index++) {
+    pick -= weights[index];
+    if (pick < 0) {
+      cat.moodIndex = index;
+      break;
+    }
+  }
 }
 
 export function relationship(cat) {
-  if (cat.bond >= 85) return 'Best friend';
-  if (cat.bond >= 65) return 'Close';
-  return cat.bond >= 30 ? 'Friendly' : 'Wary';
+  if (cat.likes >= 85) return 'Best friend';
+  if (cat.likes >= 65) return 'Really likes you';
+  if (cat.likes >= 45) return 'Likes you';
+  return cat.likes >= 25 ? 'Getting to know you' : 'A little';
 }
 
 export function feedClan(clan, prey) {
+  const available = Object.keys(clan.food).filter(key => clan.food[key] > 0 && Object.hasOwn(prey, key));
+  if (!available.length) return;
   for (const cat of Object.values(clan.cats).sort((a, b) => a.hunger - b.hunger)) {
     if (cat.hunger > NEEDS.low) break;
-    const id = Object.keys(clan.food).find(key => clan.food[key] > 0 && Object.hasOwn(prey, key));
+    const id = available.find(key => clan.food[key] > 0);
     if (!id) break;
     clan.food[id]--;
     cat.hunger = Math.min(100, cat.hunger + prey[id].food);
-    befriend(cat, 5);
+    befriend(cat, LIKES.feeding);
   }
 }
 
 export function tickClan(clan, dt, nearWater, prey) {
   clan.seconds += dt;
-  if (clan.seconds < 1) return false;
-  for (const [name, cat] of Object.entries(clan.cats)) {
-    cat.hunger = Math.max(0, cat.hunger - NEEDS.hunger * clan.seconds);
-    cat.thirst = Math.max(0, cat.thirst - NEEDS.thirst * clan.seconds);
+  if (clan.seconds < 0.25) return 0;
+  const elapsed = clan.seconds;
+  for (const { name } of roster) {
+    const cat = clan.cats[name];
+    cat.hunger = Math.max(0, cat.hunger - NEEDS.hunger * elapsed);
+    cat.thirst = Math.max(0, cat.thirst - NEEDS.thirst * elapsed);
     if (cat.thirst <= NEEDS.low && nearWater(name)) cat.thirst = 100;
-    cat.happy = Math.max(0, cat.happy - clan.seconds);
+    cat.happy = Math.max(0, cat.happy - elapsed);
   }
   clan.seconds = 0;
   feedClan(clan, prey);
-  return true;
+  for (const { name } of roster) {
+    const cat = clan.cats[name];
+    cat.moodIn -= elapsed;
+    if (cat.moodIn <= 0) {
+      rollMood(cat);
+      cat.moodIn = MOOD_INTERVAL + cat.moodIn % MOOD_INTERVAL;
+    }
+  }
+  return elapsed;
 }

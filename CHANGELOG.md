@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Clan hunger and thirst now drain visibly in the open roster, and each clanmate rolls a new mood about once a minute based on their needs. Helping clanmates fills their friendship hearts, which carry over from existing Clan saves.
+
 - Fixed the horizon artifact in Low graphics mode by keeping the painted sky dome inside the camera’s view range.
 
 - Added Ava’s Clan HUD button and roster with portraits, ranks, personalities, needs, relationships and moods.
