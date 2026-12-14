@@ -8,7 +8,7 @@ import { createFlightBank, createFleet, FLEET } from './flightBank.js';
 import { createHangar } from './hangar.js';
 import { createChristmasStory } from './christmasStory.js';
 import { createFlowerTown, createTownSigns } from './flowerTown.js';
-import { createIslandExpansion } from './islandExpansion.js';
+import { createIslandExpansion, expansionSurfaceHeight } from './islandExpansion.js';
 // Voxel Starter - three.js first-person walk-around.
 //
 // Three worlds:
@@ -148,7 +148,7 @@ worlds.code.name = 'code-chunk-world';
 worlds.flight.name = 'flight-world';
 worlds.code.visible = worlds.flight.visible = false;
 scene.add(worlds.blender, worlds.code, worlds.flight);
-const islandExpansion = createIslandExpansion(quality.chunkScale);
+const islandExpansion = createIslandExpansion(quality.chunkScale, DEBUG);
 const flowerTown = createFlowerTown();
 const townScenery = new THREE.Group();
 townScenery.add(flowerTown.group, createTownSigns());
@@ -2819,6 +2819,39 @@ function blocked(pos, dir, dist) {
 const sideDirs = [new THREE.Vector3()];
 const forward = new THREE.Vector3();
 const moveVec = new THREE.Vector3();
+const SLIDE_DURATION = 1.35;
+const SLIDE_GRADE = Math.tan(27 * Math.PI / 180);
+const slideDirection = new THREE.Vector3();
+const slopeNormal = new THREE.Vector3();
+const slopeNormalMatrix = new THREE.Matrix3();
+let slopePitch = 0;
+let slideTime = 0;
+let slideCooldown = 0;
+let downhillTime = 0;
+let slidePuff;
+let puffTime = 0;
+
+function startSlidePuff() {
+  if (!slidePuff) {
+    slidePuff = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0),
+      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+    scene.add(slidePuff);
+  }
+  slidePuff.position.copy(player);
+  slidePuff.material.color.setHex(player.y > 11 ? 0xe8eef4 : 0xa99271);
+  slidePuff.visible = true;
+  puffTime = 0.32;
+}
+
+function updateSlidePuff(dt) {
+  if (!puffTime) return;
+  puffTime = Math.max(0, puffTime - dt);
+  slidePuff.visible = puffTime > 0;
+  slidePuff.position.y += dt * 0.7;
+  slidePuff.material.opacity = puffTime * 1.35;
+  slidePuff.scale.set(0.48 - puffTime, 0.29 - puffTime * 0.62, 0.48 - puffTime);
+}
+
 function updatePlayer(dt) {
   swipeCd = Math.max(0, swipeCd - dt);
   pounceCd = Math.max(0, pounceCd - dt);
@@ -2847,6 +2880,14 @@ function updatePlayer(dt) {
   const side = input.strafe;
   const move = moveVec.set(forward.x * f - forward.z * side, 0, forward.z * f + forward.x * side);
   const speed = input.has('run') ? RUN_SPEED : WALK_SPEED;
+  const wasGrounded = onGround;
+  const startY = player.y;
+  slideCooldown = Math.max(0, slideCooldown - dt);
+  slideTime = Math.max(0, slideTime - dt);
+  if (!onGround || input.has('jump') || pounceT > 0) slideTime = 0;
+  if (slideTime > 0) {
+    move.multiplyScalar(0.52).addScaledVector(slideDirection, (3.5 + 3 * slideTime) / speed);
+  }
 
   // horizontal movement one axis at a time (lets you slide along walls)
   for (const axis of ['x', 'z']) {
@@ -2902,7 +2943,10 @@ function updatePlayer(dt) {
   // ground collision: cast down from just above the feet
   // start the ray STEP_HEIGHT above the feet so fast falls can't tunnel through a block
   const hit = surfaceHit(player.x, player.z, player.y + STEP_HEIGHT, 60);
-  if (hit !== null && player.y <= hit.point.y + 0.001 && velocity.y <= 0) {
+  const canFollowSlope = wasGrounded && !input.has('jump') && hit?.face
+    && hit.point.y >= startY - Math.min(0.28, move.length() * speed * dt + 0.04);
+  let pitchTarget = 0;
+  if (hit !== null && (player.y <= hit.point.y + 0.001 || canFollowSlope) && velocity.y <= 0) {
     if (isWaterHit(hit.object)) {
       splashOut(); // the cat never stands on the water surface
     } else {
@@ -2910,10 +2954,30 @@ function updatePlayer(dt) {
       velocity.y = 0;
       onGround = true;
       pounceAir = false;
+      if (activeWorld === 'blender' && f && hit.face && !pounceT) {
+        slopeNormalMatrix.getNormalMatrix(hit.object.matrixWorld);
+        slopeNormal.copy(hit.face.normal).applyNormalMatrix(slopeNormalMatrix);
+        if (slopeNormal.y > 0.25) {
+          const facingX = thirdPerson ? Math.sin(catYaw) : forward.x;
+          const facingZ = thirdPerson ? Math.cos(catYaw) : forward.z;
+          const grade = -(slopeNormal.x * facingX + slopeNormal.z * facingZ) / slopeNormal.y;
+          pitchTarget = THREE.MathUtils.clamp(-Math.atan(grade), -0.48, 0.48);
+          downhillTime = grade * Math.sign(f) < -SLIDE_GRADE ? downhillTime + dt : 0;
+          if (downhillTime > 0.18 && slideCooldown === 0) {
+            slideDirection.set(slopeNormal.x, 0, slopeNormal.z).normalize();
+            slideTime = SLIDE_DURATION;
+            slideCooldown = 6;
+            startSlidePuff();
+          }
+        }
+      }
     }
   } else {
     onGround = false;
   }
+  if (!onGround || !f || pitchTarget === 0) downhillTime = 0;
+  if (!onGround) slideTime = 0;
+  slopePitch = THREE.MathUtils.damp(slopePitch, pitchTarget, 10, dt);
 
   // fell off the world
   if (player.y < -30) respawn();
@@ -2979,6 +3043,47 @@ function clipCamera(desired, pivot) {
   if (hits.length) desired.copy(pivot).addScaledVector(camDir, Math.max(hits[0].distance - 0.3, 0.5));
 }
 
+const CAMERA_CLEARANCE = 0.65;
+let cameraLift = 0;
+let cameraArm = Infinity;
+
+function groundOrbit(desired, pivot, dt) {
+  const expansion = activeWorld === 'blender' && townScenery.parent;
+  const reach = desired.distanceTo(pivot);
+  const scenery = expansion ? islandExpansion.collisionMeshes(pivot.x, pivot.z, reach, true, true) : [];
+  const onExpansion = (x, z) => expansion
+    && islandExpansion.collisionMeshes(x, z, 0, false).length > 0;
+
+  let lift = 0;
+  // Solve for the endpoint height that clears the slope along the viewing ray.
+  for (const t of [0.25, 0.5, 0.75, 1]) {
+    const x = THREE.MathUtils.lerp(pivot.x, desired.x, t);
+    const z = THREE.MathUtils.lerp(pivot.z, desired.z, t);
+    if (!onExpansion(x, z)) continue;
+    const rayY = THREE.MathUtils.lerp(pivot.y, desired.y, t);
+    lift = Math.max(lift, (expansionSurfaceHeight(x, z) + CAMERA_CLEARANCE - rayY) / t);
+  }
+  if (!onExpansion(desired.x, desired.z)) {
+    const ground = surfaceHit(desired.x, desired.z, desired.y + 2, 8);
+    if (ground && !isWaterHit(ground.object)) lift = Math.max(lift, ground.point.y + CAMERA_CLEARANCE - desired.y);
+  }
+  cameraLift = Math.max(lift, THREE.MathUtils.damp(cameraLift, lift, 7, dt));
+  desired.y += cameraLift;
+
+  camDir.subVectors(desired, pivot);
+  const length = camDir.length();
+  ray.set(pivot, camDir.normalize());
+  ray.far = length;
+  const worldHit = ray.intersectObject(activeRoot(), true)[0];
+  const sceneryHit = ray.intersectObjects(scenery, false)[0];
+  const obstruction = Math.min(worldHit?.distance ?? Infinity, sceneryHit?.distance ?? Infinity);
+  const arm = Math.min(length, Math.max(0.05, obstruction - 0.3));
+  cameraArm = Number.isFinite(cameraArm)
+    ? Math.min(arm, THREE.MathUtils.damp(cameraArm, arm, 9, dt))
+    : arm;
+  desired.copy(pivot).addScaledVector(camDir, cameraArm);
+}
+
 // Chase distance for the flight camera: the plane is ~5 units long, so the
 // orbit camera's 4.5 sits inside the wings.
 const FLIGHT_CAM_DIST = 9;
@@ -2991,6 +3096,8 @@ function updateCamera(dt) {
   // when the overlay hides.
   const cinematic = cameraCinematic();
   if (!thirdPerson && !flying && !cinematic) {
+    cameraLift = 0;
+    cameraArm = Infinity;
     camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
     return;
   }
@@ -3021,7 +3128,13 @@ function updateCamera(dt) {
     orbitPivot.y + Math.sin(camOrbitPitch) * dist,
     orbitPivot.z + Math.cos(camOrbitYaw) * horiz,
   );
-  clipCamera(camDesired, orbitPivot);
+  if (thirdPerson && !flying && !cinematic && !rowingBoat.aboard && !finale) {
+    groundOrbit(camDesired, orbitPivot, dt);
+  } else {
+    cameraLift = 0;
+    cameraArm = Infinity;
+    clipCamera(camDesired, orbitPivot);
+  }
   camera.position.copy(camDesired);
   camera.lookAt(orbitPivot);
 }
@@ -3030,6 +3143,7 @@ function updateCamera(dt) {
 // Debug handle for headless testing (Playwright browser_evaluate).
 if (DEBUG) window.__game = {
   christmasStory, questLog, fleet,
+  sceneryAudit: islandExpansion.sceneryAudit,
   get avaCollection() { return avaFlowers.collection; },
   get rowing() { return { owned: boatOwned, aboard: rowingBoat.aboard, heading: rowingBoat.heading,
     position: rowingBoat.group.position.toArray() }; },
@@ -3047,6 +3161,7 @@ if (DEBUG) window.__game = {
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings: flightBank.savings,
     catYaw, camOrbitYaw, camPitch: camOrbitPitch, hunger, thirst, hours: dayNight.getTime().hours,
+    slopePitch, sliding: slideTime > 0,
     spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),
   get goal() { return { lifetimeEarned, goalDone, hasRod }; },
@@ -3520,6 +3635,12 @@ renderer.setAnimationLoop(() => {
   // cockpit); flying hands the player position to the aircraft below.
   if (activeWorld === 'blender') updateRowing(dt, canopyTime.value);
   if (!rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);
+  else {
+    slideTime = 0;
+    downhillTime = 0;
+    slopePitch = 0;
+  }
+  updateSlidePuff(dt);
   const running = input.has('run');
   const moving = input.forward !== 0 || input.strafe !== 0 || input.has('forward') || input.has('back');
   const turning = input.turn !== 0 || input.has('left') || input.has('right');
@@ -3605,6 +3726,8 @@ renderer.setAnimationLoop(() => {
       idleTime,
       swipe: swipeT > 0 ? 1 - swipeT / SWIPE_TIME : 0,
       pounce: pounceAir,
+      slopePitch,
+      sliding: slideTime > 0,
       bundle: flowers.inventory.bundles > 0,
     });
   }

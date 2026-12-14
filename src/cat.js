@@ -189,12 +189,13 @@ export function createPlayerCat(palette = {}) {
 
     const moving = ctx.speed > 0.1;
     const idleTime = ctx.idleTime ?? 0;
-    const sitTarget = !moving && ctx.onGround && idleTime > SIT_AFTER ? 1 : 0;
-    sit += (sitTarget - sit) * Math.min(1, dt * 3);
+    const sliding = ctx.sliding && ctx.onGround;
+    const sitTarget = sliding || (!moving && ctx.onGround && idleTime > SIT_AFTER) ? 1 : 0;
+    sit += (sitTarget - sit) * Math.min(1, (sliding ? 8 : 4) * dt);
     if (sit < 0.001) sit = 0;
     const standing = 1 - sit;
 
-    stride = THREE.MathUtils.damp(stride, moving && ctx.onGround ? 1 : 0, 12, dt);
+    stride = THREE.MathUtils.damp(stride, moving && ctx.onGround && !sliding ? 1 : 0, 12, dt);
     if (ctx.onGround && (moving || stride > 0.01)) {
       cycle = (cycle + dt * (ctx.running ? 14 : 9)) % (2 * Math.PI);
     }
@@ -241,14 +242,16 @@ export function createPlayerCat(palette = {}) {
       parts.body.position.y = THREE.MathUtils.damp(parts.body.position.y, 0, 14, dt);
       parts.tail.rotation.x = THREE.MathUtils.lerp(SIT.tailRotX * sit, -0.6, standing);
     }
-    // pouncing stretches the body into a lunge; otherwise level again
-    const pitch = ctx.pounce && !ctx.onGround ? -0.3 : 0;
+    let pitch = 0;
+    if (ctx.pounce && !ctx.onGround) pitch = -0.3;
+    else if (sliding) pitch = -0.3;
+    else if (ctx.onGround) pitch = (ctx.slopePitch ?? 0) * standing;
     parts.body.rotation.x = THREE.MathUtils.lerp(parts.body.rotation.x, pitch, Math.min(1, dt * 10));
 
     // ---- paw licking once fully sat: head dips to the front paws, tongue out
     let headX = 0;
     let licking = false;
-    if (sit > 0.95) {
+    if (sit > 0.95 && !sliding) {
       const p = idleTime % LICK_PERIOD;
       if (p < LICK_TIME) {
         const k = Math.sin((p / LICK_TIME) * Math.PI); // dip down and back up

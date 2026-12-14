@@ -5,6 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Clustered meadow flowers into one to four individually pickable stems while preserving species stock and dawn regrowth in src/flowers.js
+
+- Raised and shortened the ground orbit against terrain and village buildings with eased recovery in src/main.js
+
+- Added Firestar slope pitch, downhill momentum, steering, seated pose and a short puff in src/main.js and src/cat.js
+
+- Matched scenery roots to the rendered expansion triangles, corrected fir offsets and added slope foundations and a debug audit in src/islandExpansion.js, src/townWood.js, src/islandVillages.js, src/buildingKit.js and src/main.js
+
+- Documented the Flower Town visual standard, with reference links in docs/STYLE.md, README.md and Features-and-fixes.md
+
+- Added instanced branch structure, layered crowns, orchard fruit and weeping willows in src/islandVillages.js
+
+- Rebuilt four villages with shared Flower Town timberwork, roofs, shopfronts, festive details and landmark signs in src/buildingKit.js, src/flowerTown.js and src/islandVillages.js
+
 - Added twin-stick touch movement, turn, tap-to-jump, two-stick running, action arcs, and Menu and More panels. Moved NPC, shop and stall dialogues below the desktop HUD buttons and to the upper centre on touch (WORK-148).
 - Restored desktop pointer lock and mouse look on touchscreen and pen tablet PCs, with automatic switching between touch and desktop controls (WORK-147).
 - Combined the touch, PA-24 and night sky, and village and orchard work into one PR. Lower graphics tiers reduce village and orchard detail.

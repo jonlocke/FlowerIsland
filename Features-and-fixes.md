@@ -1,3 +1,22 @@
+[Visual style guide](docs/STYLE.md)
+
+[List 12 WORK-150]
+
+1. Rebuild the villages with the shared Flower Town kit and distinct landmarks.
+   [DONE — Rebuilt four villages with shared Flower Town timberwork, roofs, shopfronts, festive details and landmark signs in src/buildingKit.js, src/flowerTown.js and src/islandVillages.js]
+2. Bring orchards and greenery up to the Flower Town standard.
+   [DONE — Added instanced branch structure, layered crowns, orchard fruit and weeping willows in src/islandVillages.js]
+3. Document the visual standard and link it from the repository.
+   [DONE — Documented the Flower Town visual standard, with reference links in docs/STYLE.md, README.md and Features-and-fixes.md]
+4. Ground hilltop trees and scenery, support sloped foundations and audit buried bases.
+   [DONE — Matched scenery roots to the rendered expansion triangles, corrected fir offsets and added slope foundations and a debug audit in src/islandExpansion.js, src/townWood.js, src/islandVillages.js, src/buildingKit.js and src/main.js]
+5. Pitch Firestar on slopes and add a downhill bottom-slide.
+   [DONE — Added Firestar slope pitch, downhill momentum, steering, seated pose and a short puff in src/main.js and src/cat.js]
+6. Avoid terrain and building clipping in third person.
+   [DONE — Raised and shortened the ground orbit against terrain and village buildings with eased recovery in src/main.js]
+7. Spawn pickable meadow flowers in clumps of one to four.
+   [DONE — Clustered meadow flowers into one to four individually pickable stems while preserving species stock and dawn regrowth in src/flowers.js]
+
 [List 11 WORK-148]
 1) Add twin sticks for movement and turning, with a centre tap to jump.
    [DONE — Added left-stick forward, back and strafe, right-stick turning, and a short centre tap that jumps in src/touchControls.js, src/playerInput.js and src/main.js.]

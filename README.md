@@ -1,5 +1,7 @@
 # Voxel Starter
 
+[Flower Island visual style guide](docs/STYLE.md)
+
 A small three.js starter for a voxel world you can walk around in, first-person.
 Plain JavaScript (ES modules) with [Vite](https://vitejs.dev/), no framework.
 

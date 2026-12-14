@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { expansionHeight } from './islandExpansion.js';
+import { expansionSurfaceHeight } from './islandExpansion.js';
 import { MEADOWS } from './islandMeadows.js';
 
 const COLORS = { red: 0xd94040, yellow: 0xf2c53d, blue: 0x4a7de0, purple: 0xb04dff };
@@ -142,13 +142,15 @@ export function createFlowers() {
     const rotation = hash(Math.round(z * 17), Math.round(x * 13)) * Math.PI * 2;
     const variant = species === 'sunflower' ? Math.floor(hash(Math.round(x * 33), Math.round(z * 27)) * 3) % 3 : -1;
     const head = SUNFLOWER_HEADS[variant];
+    const tilt = (hash(Math.round(x * 53), Math.round(z * 47)) - 0.5) * 0.34;
+    const orientation = new THREE.Euler(0, rotation, tilt, 'YXZ');
     const slot = {
       variant,
-      pickOffset: new THREE.Vector3(head ? Math.cos(rotation) * head.x : 0, head?.y ?? SPECIES[species].height,
-        head ? -Math.sin(rotation) * head.x : 0).multiplyScalar(size),
+      pickOffset: new THREE.Vector3(head?.x ?? 0, head?.y ?? SPECIES[species].height, 0)
+        .applyEuler(orientation).multiplyScalar(size),
       position: new THREE.Vector3(x, y, z),
       userData: { color: SPECIES[species].color, species },
-      size, rotation,
+      size, orientation,
       picked: false,
     };
     slots.push(slot);
@@ -157,10 +159,36 @@ export function createFlowers() {
   function updateInstance(slot) {
     transform.position.copy(slot.position);
     transform.scale.setScalar(slot.picked ? 0 : slot.size);
-    transform.rotation.y = slot.rotation;
+    transform.rotation.copy(slot.orientation);
     transform.updateMatrix();
     slot.mesh.setMatrixAt(slot.index, transform.matrix);
     slot.mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function clumpSize(index, seed, remaining) {
+    const weight = hash(index * 17 + 2, seed);
+    return Math.min(remaining, weight < 0.4 ? 1 : weight < 0.7 ? 2 : weight < 0.9 ? 3 : 4);
+  }
+
+  function clump(positions, heightAt) {
+    const anchor = positions[0];
+    const rotation = hash(Math.round(anchor.x * 137), Math.round(anchor.z * 113)) * Math.PI * 2;
+    for (const [i, stem] of positions.entries()) {
+      const angle = rotation + i * 2.39996;
+      const radius = i === 0 ? 0 : 0.2 + 0.12 * hash(i * 51, Math.round(anchor.x * 33));
+      let x = anchor.x + Math.cos(angle) * radius;
+      let z = anchor.z + Math.sin(angle) * radius;
+      let y = heightAt(x, z);
+      if (y == null || Math.abs(y - anchor.y) > 0.42) {
+        x = anchor.x - Math.cos(angle) * radius;
+        z = anchor.z - Math.sin(angle) * radius;
+        y = heightAt(x, z);
+      }
+      if (y == null || Math.abs(y - anchor.y) > 0.42) {
+        ({ x, y, z } = stem);
+      }
+      plant(x, y, z, stem.species);
+    }
   }
 
   /** Scatter flowers on the grass of the loaded world.glb scene. */
@@ -173,6 +201,11 @@ export function createFlowers() {
     }
     worldRoot.updateMatrixWorld(true);
     let placed = 0;
+    const grassSeeds = new Map();
+    const grassHeight = (x, z) => {
+      downRay.set(probe.set(x, 60, z), DOWN);
+      return downRay.intersectObject(grass, false)[0]?.point.y;
+    };
     for (let x = 2; x < 30 && placed < MAX_FLOWERS; x++) {
       for (let z = 2; z < 30 && placed < MAX_FLOWERS; z++) {
         const r = hash(x, z);
@@ -181,28 +214,52 @@ export function createFlowers() {
         const fz = z + 0.2 + hash(x * 5 + 3, z * 11 + 7) * 0.6;
         // Only cells whose topmost grass face is exposed get a flower (faces
         // under the hut floor / jetty were culled by the mesher).
-        downRay.set(probe.set(fx, 60, fz), DOWN);
-        const hit = downRay.intersectObject(grass, false)[0];
-        if (!hit) continue;
+        const y = grassHeight(fx, fz);
+        if (y == null) continue;
         const species = placed === 12 ? 'purple' : ['poppy', 'sunflower', 'bluebell'][placed % 3];
-        plant(fx, hit.point.y, fz, species);
+        if (!grassSeeds.has(species)) grassSeeds.set(species, []);
+        grassSeeds.get(species).push({ x: fx, y, z: fz, species });
         placed++;
       }
     }
-    const patches = [];
-    for (const meadow of MEADOWS) {
+    const groups = [];
+    for (const [seed, positions] of [...grassSeeds.values()].entries()) {
+      for (let offset = 0; offset < positions.length;) {
+        const size = clumpSize(offset, seed + 29, positions.length - offset);
+        groups.push(positions.slice(offset, offset + size));
+        offset += size;
+      }
+    }
+    // Swap a stem between two nearby groups for colour variation without changing stock.
+    for (const [i, stems] of groups.entries()) {
+      if (stems.length < 2 || hash(i + 2, 79) > 0.22) continue;
+      const partner = groups.find(other => other.length > 1 && other[0].species !== stems[0].species
+        && Math.hypot(other[0].x - stems[0].x, other[0].z - stems[0].z) < 8);
+      if (!partner) continue;
+      [stems[1].species, partner[1].species] = [partner[1].species, stems[1].species];
+    }
+    for (const stems of groups) clump(stems, grassHeight);
+    const patches = [slots.slice()];
+    const meadowHeight = (x, z) => expansionSurfaceHeight(x, z) - 0.015;
+    for (const [seed, meadow] of MEADOWS.entries()) {
       const first = slots.length;
       const count = meadow.id === 'rose' ? 1 : 105;
-      for (let i = 0; i < count; i++) {
+      const sizes = [];
+      for (let remaining = count; remaining > 0;) {
+        const size = clumpSize(sizes.length, seed + 73, remaining);
+        sizes.push(size);
+        remaining -= size;
+      }
+      for (const [i, size] of sizes.entries()) {
         const angle = i * 2.39996;
-        const radius = meadow.radius * Math.sqrt(i / count) * 0.86;
+        const radius = meadow.radius * Math.sqrt(i / sizes.length) * 0.86;
         const x = meadow.x + Math.cos(angle) * radius;
         const z = meadow.z + Math.sin(angle) * radius;
-        plant(x, expansionHeight(x, z) - 0.02, z, meadow.id);
+        const stem = { x, y: meadowHeight(x, z), z, species: meadow.id };
+        clump(Array(size).fill(stem), meadowHeight);
       }
       patches.push(slots.slice(first));
     }
-    patches.push(slots.slice(0, placed));
     for (const patch of patches) {
       const batches = new Map();
       for (const slot of patch) {
