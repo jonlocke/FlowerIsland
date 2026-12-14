@@ -8,6 +8,8 @@
    [DONE - Added the selection step before the join prompt in src/clanPanel.js and styled the choices in src/style.css.]
 3. Greystripe starts as a best friend, and Sandstorm, Leafkit and Squirrelpaw are labelled Family with full hearts. Existing saves keep any higher values (Ava 14 Dec).
    [DONE - Added family labels and friendship minimums when creating or loading a Clan in src/clan.js.]
+4. Patrol cats move more naturally: a loose staggered formation side by side, gentle meandering, slightly varied speed, brief sniffing or looking-around pauses and catching up, without overlapping, while still reaching each stop and returning to camp (Jon 14 Dec).
+   [DONE - Added individual movement, staggered spacing, and short pauses for joined and sent patrols in src/clanPatrolRoute.js and src/clanForest.js.]
 
 [List 18 WORK-163]
 

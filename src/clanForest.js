@@ -4,7 +4,7 @@ import { createClanCat } from './cat.js';
 import { befriend, drinkIfVeryThirsty, LIKES, roster } from './clan.js';
 import { prey } from './clanHunt.js';
 import { expansionSurfaceHeight as ground } from './islandExpansion.js';
-import { createPatrolGuide, createPatrolStops, walkPatrol } from './clanPatrolRoute.js';
+import { createPatrolGuide, createPatrolStops, movePatrolCats, walkPatrol } from './clanPatrolRoute.js';
 import { createClanStranger } from './clanStranger.js';
 
 export const trailhead = { x: 45, y: ground(45, -100), z: -100 };
@@ -94,6 +94,8 @@ export function createClanForest() {
 
   const patrolModels = new Map();
   const patrolPack = new THREE.Group();
+  const patrolMotion = [];
+  let activePatrol;
   group.add(patrolPack);
   const patrolStops = createPatrolStops(spots, trailhead);
   const border = patrolStops.find(stop => stop.id === 'shrew');
@@ -109,15 +111,35 @@ export function createClanForest() {
     stranger.update(trip?.meeting, border, patrolStops[trip?.stop] === border, player, dt);
     const members = trip?.cats ?? clan.patrol?.cats;
     patrolPack.visible = !!members;
+    const patrol = trip ?? clan.patrol;
+    if (activePatrol !== patrol) {
+      activePatrol = patrol;
+      patrolMotion.length = 0;
+    }
     if (!members) return;
     for (const model of patrolModels.values()) model.group.visible = false;
     const phase = clan.patrol ? (performance.now() - clan.patrol.started) / 1000 : 0;
     const nearCamp = !trip && (phase < 5 || phase > 20);
     const parent = nearCamp ? camp : group;
-    if (patrolPack.parent !== parent) parent.add(patrolPack);
+    if (patrolPack.parent !== parent) {
+      parent.add(patrolPack);
+      patrolMotion.length = 0;
+    }
     const path = nearCamp ? campRoute : route;
     const stop = patrolStops[trip?.stop];
     const walking = trip ? walkPatrol(trip, stop, dt) : true;
+    const forward = !nearCamp || phase < 5;
+    const step = nearCamp ? (forward ? phase : 24 - phase) : (phase - 5) / 3;
+    const progress = THREE.MathUtils.clamp(step, 0, path.length - 1);
+    const leg = Math.min(path.length - 2, Math.floor(progress));
+    const fraction = progress - leg;
+    const [ax, az] = path[leg];
+    const [bx, bz] = path[leg + 1];
+    const heading = trip?.heading ?? (Math.atan2(bx - ax, bz - az) + (forward ? 0 : Math.PI));
+    const x = trip ? trip.lead.x : THREE.MathUtils.lerp(ax, bx, fraction);
+    const z = trip ? trip.lead.y : THREE.MathUtils.lerp(az, bz, fraction);
+    const atPond = trip ? stop.id === 'fish' && !walking : !nearCamp && patrolStops[leg - 1]?.id === 'fish';
+    movePatrolCats(patrolMotion, members.length, x, z, heading, time, dt, walking);
     for (let index = 0; index < members.length; index++) {
       const member = members[index];
       if (!patrolModels.has(member.name)) {
@@ -130,24 +152,16 @@ export function createClanForest() {
       }
       const { group: actor } = patrolModels.get(member.name);
       actor.visible = true;
-      const forward = !nearCamp || phase < 5;
-      const step = nearCamp ? (forward ? phase : 24 - phase) : (phase - 5) / 3;
-      const progress = THREE.MathUtils.clamp(step - index * 0.18, 0, path.length - 1);
-      const leg = Math.min(path.length - 2, Math.floor(progress));
-      const atPond = trip ? stop.id === 'fish' && !walking
-        : !nearCamp && patrolStops[leg - 1]?.id === 'fish';
       if (atPond) drinkIfVeryThirsty(clan.cats[member.name]);
-      const fraction = progress - leg;
-      const [ax, az] = path[leg];
-      const [bx, bz] = path[leg + 1];
-      const heading = trip?.heading ?? (Math.atan2(bx - ax, bz - az) + (forward ? 0 : Math.PI));
-      const x = trip ? trip.lead.x - Math.sin(heading) * index * 0.5 : THREE.MathUtils.lerp(ax, bx, fraction);
-      const z = trip ? trip.lead.y - Math.cos(heading) * index * 0.5 : THREE.MathUtils.lerp(az, bz, fraction) + index * 0.32;
+      const { x, z, heading, speed, gait, paused } = patrolMotion[index];
       const height = nearCamp ? (campGround(x, z) ?? 3.2) : ground(x, z);
-      actor.position.set(x, height + (walking ? Math.abs(Math.sin(time * 12 + index)) * 0.045 : 0), z);
+      const stride = Math.min(1, speed / 2.5);
+      actor.position.set(x, height + Math.abs(Math.sin(gait)) * stride * 0.045, z);
       actor.rotation.y = heading;
       const { parts } = actor.userData;
-      const swing = walking ? Math.sin(time * 11 + index) * 0.42 : 0;
+      const swing = Math.sin(gait) * stride * 0.42;
+      parts.head.rotation.x = THREE.MathUtils.lerp(parts.head.rotation.x, paused && index % 2 === 0 ? 0.38 : 0, dt * 10);
+      parts.head.rotation.y = THREE.MathUtils.lerp(parts.head.rotation.y, paused && index % 2 === 1 ? Math.sin(time * 8) * 0.42 : 0, dt * 10);
       parts.legFL.rotation.x = parts.legBR.rotation.x = swing;
       parts.legFR.rotation.x = parts.legBL.rotation.x = -swing;
     }
