@@ -2222,13 +2222,20 @@ function renderInventory() {
 const questMenu = { panel: questsPanel, button: questsButton, close: questsClose, render: renderQuests, key: 'quests' };
 const itemMenu = { panel: inventoryPanel, button: inventoryButton, close: inventoryClose, render: renderInventory, key: 'inventory' };
 
+const settingsMenu = {
+  panel: document.getElementById('settings-panel'),
+  button: document.getElementById('settings-button'),
+  close: document.getElementById('settings-close'),
+  key: 'settings',
+};
+
 function openGameMenu(menu) {
   if (gameMenu || introActive || dialogueOpen || journalOpen || safeOpen || islandDefense.cinematic
     || (finale && !['combat', 'retry'].includes(finale.phase))) return;
   gameMenu = menu;
   gameMenuResumeLock = controls.isLocked;
   input.clear();
-  menu.render();
+  menu.render?.();
   menu.panel.hidden = false;
   menu.button.setAttribute('aria-expanded', 'true');
   menu.close.focus();
@@ -2244,7 +2251,7 @@ function closeGameMenu() {
   else menu.button.focus();
 }
 
-for (const menu of [questMenu, itemMenu]) {
+for (const menu of [questMenu, itemMenu, settingsMenu]) {
   menu.button.addEventListener('click', () => openGameMenu(menu));
   menu.close.addEventListener('click', closeGameMenu);
 }
@@ -2349,6 +2356,10 @@ function handleAction(action, e) {
     return;
   }
   if (action === 'journal') { openJournal(); return; }
+  if (action === 'settings') {
+    if (!e.repeat) openGameMenu(settingsMenu);
+    return;
+  }
   if (action === 'quests' || action === 'inventory') {
     if (!e.repeat) openGameMenu(action === 'quests' ? questMenu : itemMenu);
     return;

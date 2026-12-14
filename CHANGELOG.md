@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Moved graphics quality out of Inventory into Settings, available from the HUD gear and touch Menu with the same saved preference and apply/reload behavior.
+
 - Touch hints, dialogue instructions and splash help name the on-screen controls and update when input mode changes.
 - First-person movement gets closer to scenery, and flower picking reaches low blooms just ahead.
 - Continue skips the intro on existing saves, while new games and Restart retain Skip Intro.

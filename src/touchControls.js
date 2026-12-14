@@ -2,7 +2,7 @@ const generalActions = [
   ['inventory', 'Inventory'], ['quests', 'Quests'], ['journal', 'Journal'],
   ['world', 'World'], ['view', 'View'], ['lamp', 'Lamp'],
 ];
-const menuActions = [...(import.meta.env.DEV ? [['town', 'Town']] : []), ['world', 'World']];
+const menuActions = [['settings', 'Settings'], ...(import.meta.env.DEV ? [['town', 'Town']] : []), ['world', 'World']];
 const gatewayAction = ['gateway', 'Gateway'];
 
 export function mountTouchControls(input, canvas, getContext) {

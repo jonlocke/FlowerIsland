@@ -103,20 +103,25 @@
       <span id="clock"></span>
       <span id="fps"></span>
     </div>
-    <button id="quests-button" class="chip" type="button" aria-controls="quests-panel" aria-expanded="false" title="Quest log (K)">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="5" y="4" width="14" height="17" rx="2" fill="#f0d491"/>
-        <rect x="8" y="2" width="8" height="5" rx="1.5" fill="#a46c37"/>
-        <path d="M8 11l1.5 1.5L12 10m-4 7l1.5 1.5L12 16m2-5h3m-3 6h3" fill="none" stroke="#574024" stroke-width="1.4"/>
-      </svg>
-      Quests
-    </button>
-    <button id="inventory-button" class="chip" type="button" aria-controls="inventory-panel" aria-expanded="false" title="Inventory (I)">Inventory</button>
-    <button id="fullscreen-button" class="chip" type="button" aria-label="Fullscreen" aria-pressed="false" hidden>
-      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>
-      </svg>
-    </button>
+    <div id="hud-actions">
+      <button id="fullscreen-button" class="chip" type="button" aria-label="Fullscreen" aria-pressed="false" hidden>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>
+        </svg>
+      </button>
+      <button id="settings-button" class="chip" type="button" aria-controls="settings-panel" aria-expanded="false" aria-label="Settings" title="Settings">
+        <span aria-hidden="true">&#x2699;&#xfe0e;</span>
+      </button>
+      <button id="inventory-button" class="chip" type="button" aria-controls="inventory-panel" aria-expanded="false" title="Inventory (I)">Inventory</button>
+      <button id="quests-button" class="chip" type="button" aria-controls="quests-panel" aria-expanded="false" title="Quest log (K)">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="4" width="14" height="17" rx="2" fill="#f0d491"/>
+          <rect x="8" y="2" width="8" height="5" rx="1.5" fill="#a46c37"/>
+          <path d="M8 11l1.5 1.5L12 10m-4 7l1.5 1.5L12 16m2-5h3m-3 6h3" fill="none" stroke="#574024" stroke-width="1.4"/>
+        </svg>
+        Quests
+      </button>
+    </div>
     <div id="stats">
       <div class="chip" id="chip-backpack">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -216,9 +221,18 @@
           <button id="inventory-close" type="button">Close</button>
         </header>
         <ul id="inventory-list"></ul>
+      </section>
+    </div>
+    <div id="settings-panel" class="game-menu" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <section tabindex="0">
+        <header>
+          <h2 id="settings-title">Settings</h2>
+          <button id="settings-close" type="button">Close</button>
+        </header>
         <form id="quality-settings">
           <label for="quality-select">Graphics quality</label>
-          <select id="quality-select">
+          <p id="quality-description">Quality controls draw distance and visual detail.</p>
+          <select id="quality-select" aria-describedby="quality-description">
             <option value="auto">Automatic</option>
             <option value="low">Low</option>
             <option value="medium">Medium</option>

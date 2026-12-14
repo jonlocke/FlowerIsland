@@ -10,6 +10,8 @@
    [DONE - Continue uses the normal intro handoff and records the intro in local storage in src/main.js and src/saveGame.js.]
 4. The touch ! menu keeps general actions and shows nearby hut and stall actions only where they apply. The ! badge draws attention when a contextual action is available (Jon 14 Dec).
    [DONE - Filtered the touch panel by existing hut and stall checks, kept slot buttons in their relevant modes and dimmed ! away from contextual actions in src/main.js, src/touchControls.js and src/style.css.]
+5. Give graphics settings a separate HUD gear and touch Menu entry. Open the same options in their own panel, retain saved settings and apply/reload, and respect desktop and touch safe areas (Jon 14 Dec).
+   [DONE - Moved the graphics form out of Inventory, added a safe-area-aware HUD gear and touch Menu entry, and reused game panel input handling in index.html, src/style.css, src/main.js and src/touchControls.js.]
 
 [List 13 WORK-152]
 
