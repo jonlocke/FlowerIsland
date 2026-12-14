@@ -1,3 +1,15 @@
+[Visual style guide](docs/STYLE.md)
+
+[List 12 WORK-150]
+
+1. Rebuild the villages with the shared Flower Town kit and distinct landmarks.
+   [DONE — Rebuilt four villages with shared Flower Town timberwork, roofs, shopfronts, festive details and landmark signs in src/buildingKit.js, src/flowerTown.js and src/islandVillages.js]
+2. Bring orchards and greenery up to the Flower Town standard.
+3. Document the visual standard and link it from the repository.
+4. Ground hilltop trees and scenery, support sloped foundations and audit buried bases.
+5. Pitch Firestar on slopes and add a downhill bottom-slide.
+6. Avoid terrain and building clipping in third person.
+7. Spawn pickable meadow flowers in clumps of one to four.
 [List 9 WORK-146]
 1) Fold the three Flower Island PRs into one PR against main.
    [DONE — Combined #15 (List 6), #13 (List 7) and #14 (List 8), preserved their commits and records, and applied the graphics tiers to village and orchard chunks in src/islandExpansion.js and src/islandVillages.js.]
