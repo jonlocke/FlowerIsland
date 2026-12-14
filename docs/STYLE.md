@@ -1,4 +1,4 @@
-﻿# Flower Island visual standard
+# Flower Island visual standard
 
 Use the [Flower Town street](screenshots/flower-town-street-after.jpg) and the buildings in [src/flowerTown.js](../src/flowerTown.js) as the reference for new settlements. Build cottages, shops and halls with the [shared building kit](../src/buildingKit.js). Give each settlement a landmark, a recognisable roof palette and a layout tied to its paths.
 
