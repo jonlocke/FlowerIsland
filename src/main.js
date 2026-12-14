@@ -3661,8 +3661,8 @@ function updateHud(dt) {
       }
     }
   }
-  currentHint = hint;
-  hintLabel.textContent = hintForMode(hint);
+  currentHint = hint ?? '';
+  hintLabel.textContent = hintForMode(currentHint);
 }
 
 const DEFENSE_SCENES = {
