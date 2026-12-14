@@ -11,24 +11,64 @@ export const SHOPS = [
 ];
 export const POST_COUNTER = { x: 16, y: TOWN.y, z: -101.8 };
 
-export function townSign(text, width = 3.6) {
+export function townSign(text, width = 3.6, postHeight = 0) {
+  const sign = new THREE.Group();
+  sign.name = text;
+  const height = width / 4;
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#573d30';
+  const wood = ctx.createLinearGradient(0, 0, 0, 128);
+  wood.addColorStop(0, '#957657');
+  wood.addColorStop(0.35, '#755639');
+  wood.addColorStop(1, '#523925');
+  ctx.fillStyle = wood;
   ctx.fillRect(0, 0, 512, 128);
-  ctx.fillStyle = '#ffe4a8';
-  ctx.fillRect(8, 8, 496, 112);
-  ctx.fillStyle = '#47322a';
-  ctx.font = 'bold 49px Georgia';
+  for (let i = 0; i < 32; i++) {
+    const x = (i * 157) % 510;
+    const y = 5 + (i * 37) % 118;
+    ctx.strokeStyle = i % 3 ? '#33231b32' : '#eed4ae38';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + 30, y - 4, x + 75, y + 3, x + 142, y - 1);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#c8a37a';
+  ctx.strokeRect(5, 5, 502, 116);
+  for (const x of [16, 496]) {
+    ctx.fillStyle = '#423d36';
+    ctx.beginPath();
+    ctx.arc(x, 64, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.font = 'bold 51px Georgia';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 256, 65, 475);
+  ctx.fillStyle = '#37281e';
+  ctx.fillText(text, 256, 67, 448);
+  ctx.fillStyle = '#ffebc4';
+  ctx.fillText(text, 256, 64, 448);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.Mesh(new THREE.PlaneGeometry(width, width / 4),
-    new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
+  map.anisotropy = 4;
+  const depth = Math.min(0.12, width * 0.07);
+  makeBox(sign, 0, 0, 0, width, height, depth, 0x634833);
+  const face = new THREE.PlaneGeometry(width, height);
+  const paint = new THREE.MeshBasicMaterial({ map });
+  for (const side of [-1, 1]) {
+    const lettering = new THREE.Mesh(face, paint);
+    lettering.position.z = side * (depth / 2 + 0.002);
+    lettering.rotation.y = side < 0 ? Math.PI : 0;
+    sign.add(lettering);
+  }
+  if (postHeight > 0) {
+    const post = makeBox(sign, 0, -postHeight / 2 + height * 0.23, -depth,
+      0.15, postHeight + height * 0.46, 0.16, 0x68503a);
+    post.castShadow = true;
+    makeBox(sign, -0.038, post.position.y, -depth + 0.081, 0.022, postHeight, 0.006, 0x9b7956);
+  }
+  return sign;
 }
 
 export function makeBox(group, x, y, z, w, h, d, color) {
@@ -415,8 +455,7 @@ export function createTownSigns() {
     [20, -83, 'Flower Town', 0],
   ]) {
     const y = z > 0 ? 3.15 : expansionHeight(x, z);
-    makeBox(group, x, y + 0.55, z, 0.10, 1.1, 0.10, 0x765138);
-    const sign = townSign(label, 1.78);
+    const sign = townSign(label, 1.78, 1.13);
     sign.position.set(x, y + 1.13, z + 0.08);
     sign.rotation.y = facing;
     group.add(sign);

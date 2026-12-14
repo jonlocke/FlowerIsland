@@ -1,5 +1,32 @@
 To do:-
 
+[List 5 follow-ups (WORK-130, 13 Dec)]
+1) The night sky has a vertical seam where the star/noise azimuth wraps.
+   [DONE - islandHorizon.js nightDetail() samples the seamless 3D view
+   direction for nebula noise and the star grid instead of an azimuth angle,
+   so the sky is continuous at every yaw; verified with night screenshots at
+   0/90/180/270 deg (180 = the old seam), 0 console errors.]
+2) Icy-world trees should not be plain triangular firs.
+   [DONE - islandTrees.js buildFir() rewritten with four variant silhouettes
+   (broad droop to narrow spire), jittered tiers, snow-dusted whorls and
+   per-tree size jitter; verified in a day screenshot on the icy hill.]
+3) The fishing line and bobber stay visible after returning from a flight.
+   [DONE - setWorld('blender') sets rodRig.world.visible from
+   fishing.phase !== 'idle' instead of unconditionally true; verified with
+   flight/blender round trips plus a cast and a reel.]
+4) Flight-world islands (icy/Iceland/UK) need 20-35% tree coverage of land.
+   [DONE - planForest() procedural placement with keep-outs (runways,
+   terminals, approach corridors, piers, lakes, slopes, crater trail)
+   seeded-thinned per island to 23.3/27.1/22.7% (before: 0/1/1%); trees
+   merge into per-cell meshes and are distance-culled (380 units); FPS
+   headless 7/6/8 vs 10/10/9 before (SwiftShader fillrate, fine on GPUs).]
+5) Replace the box placeholder aircraft with Leah's PA-24 glTF model.
+   [DONE - public/models/pa24-11p.glb loaded in aircraft.js: pi rotation,
+   0.5 scale, y -0.875, re-pivoted spinning propeller, refit cockpit seats
+   and DECK rise/drop, landing lights and passengers kept, placeholder kept
+   as load-failure fallback; verified seats, crew and runway spawn in
+   browser, 0 console errors.]
+
 ## Qwen Coder implementation guidance
 
 For **WORK-129** and related tasks, Qwen Coder should make reasonable assumptions when requirements, assets, or technical details are missing so that implementation can continue toward a reviewable result. Do not pause for minor clarification.

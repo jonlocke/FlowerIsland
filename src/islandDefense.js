@@ -2,9 +2,9 @@ import * as T from 'three';
 import { createPlayerCat } from './cat.js';
 
 const WAVES = [
-  { name: 'West Meadow', banner: [11.5, 13.5], spawns: [[5.5, 12.5], [6.5, 13.5], [7.5, 14.5]], ally: 'Bramble' },
-  { name: 'North Trail', banner: [16.5, 10.5], spawns: [[14.5, 4.5], [16.5, 4.5], [19.5, 5.5], [18.5, 6.5]], ally: 'Storm' },
-  { name: 'Market Path', banner: [16.5, 23.5], spawns: [[12.5, 25.5], [19.5, 25.5], [15.5, 19.5], [20.5, 21.5], [19.5, 19.5]], ally: 'Ember' },
+  { name: 'West Meadow', banner: [11.5, 13.5], spawns: [[5.5, 12.5], [6.5, 13.5], [7.5, 14.5]], ally: 'Brambleclaw' },
+  { name: 'North Trail', banner: [16.5, 10.5], spawns: [[14.5, 4.5], [16.5, 4.5], [19.5, 5.5], [18.5, 6.5]], ally: 'Greystripe' },
+  { name: 'Market Path', banner: [16.5, 23.5], spawns: [[12.5, 25.5], [19.5, 25.5], [15.5, 19.5], [20.5, 21.5], [19.5, 19.5]], ally: 'Squirrelpaw' },
 ];
 const REWARD = 180;
 const lengthXZ = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -106,8 +106,8 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
     }
     strength = 100;
     prepare(0);
-    // Keep Bramble at FireStar's side for the opening conversation.
-    const bramble = friends.find(friend => friend.name === 'Bramble');
+    // Keep Brambleclaw at Firestar's side for the opening conversation.
+    const bramble = friends.find(friend => friend.name === 'Brambleclaw');
     if (bramble) bramble.group.position.copy(friendSpots.get(bramble).position);
     phase = 'briefing';
     time = 0;
@@ -177,7 +177,7 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
         prepare(0);
         phase = 'regroup';
         time = 0;
-        announce('To the West Meadow banner. Rally Bramble with E.', 4);
+        announce('To the West Meadow banner. Rally Brambleclaw with E.', 4);
       }
       return;
     }
@@ -192,7 +192,7 @@ export function createIslandDefense({ ground, friends, announce, reward }) {
     if (phase === 'defeat') {
       if (time >= DEFENSE_SCENE_DURATION.defeat) {
         stop();
-        announce('The banner fell. Speak to Bramble to try again.', 6);
+        announce('The banner fell. Speak to Brambleclaw to try again.', 6);
       }
       return;
     }

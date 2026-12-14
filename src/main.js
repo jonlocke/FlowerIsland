@@ -43,7 +43,7 @@ import { createHouse, detailBuildingMaterial } from './house.js';
 import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod, dressFishermanForFlight, seatFisherman } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
 import { createFlightWorld, FLIGHT_ISLANDS, flightSurfaceAt, updateForestCulling } from './flightWorld.js';
-import { createAircraft, createAirport } from './aircraft.js';
+import { createAircraft, createAirport, COPILOT_SEAT } from './aircraft.js';
 import { createPassengerWalkers } from './passengerWalk.js';
 import { createFoxBoats, createFlightFoxBoats } from './foxBoats.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, muteGameAudio, musicInfo, munch, glug, laserPew, setBattleMusic, vaderCry, setDefenseSceneMusic } from './audio.js';
@@ -123,7 +123,7 @@ let hasHeadlamp = false;
 let headlampOn = false;
 try { hasHeadlamp = localStorage.getItem(HEADLAMP_KEY) === '1'; } catch { /* optional storage */ }
 const headlamp = new THREE.SpotLight(0xfff2d0, 33, 16, Math.PI / 6, 0.65, 1.4);
-headlamp.name = 'FireStar headlamp';
+headlamp.name = 'Firestar headlamp';
 headlamp.visible = false;
 scene.add(headlamp, headlamp.target);
 
@@ -232,7 +232,7 @@ scene.add(flowers.group);
 
 // Cats: added directly to the scene, outside worlds.blender/code, so the
 // physics raycasts never hit them.
-const playerCat = createPlayerCat();
+const playerCat = createPlayerCat({ fur: 0xe98343, belly: 0xf6d8ad, eye: 0x39784a });
 const playerGirl = createGirlPilot(); // flight-world avatar (List 3 Phase 2)
 const stallCat = createStallCat();
 const clanCats = CLAN_CATS.map((c) => createClanCat(c));
@@ -257,6 +257,9 @@ const questLog = createQuestLog(questStorage, () => {
 const flightBank = createFlightBank(questStorage, flowers.inventory);
 const rowingBoat = createRowingBoat();
 scene.add(rowingBoat.group);
+const BOAT_PRICE = 50;
+let boatOwned = false;
+try { boatOwned = questStorage?.getItem(SAVE_KEYS.rowingBoat) === '1'; } catch { /* optional storage */ }
 const avaFlowers = createAvaFlowers({
   scene, storage: questStorage,
   reward(credits) {
@@ -285,6 +288,7 @@ const fleet = createFleet(questStorage, flowers.inventory, (id, selecting) => {
 const christmasStory = createChristmasStory({
   quests: questLog,
   clanCats,
+  unlockLore,
   reward(coins, lore, message) {
     flowers.inventory.coins += coins;
     earnCredits(coins);
@@ -532,7 +536,7 @@ function seatCrew() {
   playerGirl.group.rotation.set(0, 0, 0);
   playerGirl.setSeated(true);
   aircraft.group.add(fisherman.group);
-  fisherman.group.position.set(0.16, -0.28, aircraft.modelId === 'pa24' ? 0.75 : 1.68);
+  fisherman.group.position.set(...(aircraft.modelId === 'pa24' ? COPILOT_SEAT : [0.16, -0.28, 1.68]));
   fisherman.group.rotation.set(0, 0, 0);
   seatFisherman(fisherman.group, true);
 }
@@ -714,7 +718,7 @@ const VADER_ARRIVAL_LINES = [
   [0, 3.25, 'Darth Vader', 'Wrong airport. I asked for the North Pole.'],
   [3.25, 5.55, 'Dad', 'We can get you there. Let us make it right.'],
   [5.55, 8.65, 'Darth Vader', 'I am not happy. I will summon the Death Star.'],
-  [11.8, 14.95, 'FireStar', "Don't worry, Dad. I've got this."],
+  [11.8, 14.95, 'Firestar', "Don't worry, Dad. I've got this."],
 ];
 const finaleDialogue = document.getElementById('finale-dialogue');
 const finaleAnchor = new THREE.Vector3();
@@ -954,7 +958,7 @@ function frameFinale(dt) {
     const speaker = finale.subtitle?.[2];
     if (speaker === 'Darth Vader') placeFinaleDialogue(cast.vader.x, y + 1.42, cast.vader.z);
     else if (speaker === 'Dad') placeFinaleDialogue(cast.dad.x, y + 1.95, cast.dad.z);
-    else if (speaker === 'FireStar') {
+    else if (speaker === 'Firestar') {
       placeFinaleDialogue(finalePilotPosition.x, finalePilotPosition.y + 1.52, finalePilotPosition.z);
     }
   } else if (finale?.phase === 'destruction') {
@@ -1209,7 +1213,7 @@ loader.load(
     worldLoaded = true;
     placeStallCat();
     placeClanCats();
-    christmasStory.placeHomeClues((x, z) => groundBelow(x, z, 30));
+    christmasStory.placeHomeClues((x, z) => groundBelow(x, z, 30), islandGroundHeight);
     avaFlowers.place('blender', (x, z) => groundBelow(x, z, 30));
     placeFisherman();
     if (gatewayAccess) raiseGateway({ restore: true });
@@ -1344,7 +1348,7 @@ function earnCredits(coins) {
   checkGoal();
 }
 function tryBuyRod() {
-  if (hasRod) { showMessage('FireStar already has a fishing rod'); return; }
+  if (hasRod) { showMessage('Firestar already has a fishing rod'); return; }
   if (!nearStall()) { showMessage('The fishing rod is for sale at the stall'); return; }
   if (!goalDone) {
     showMessage(`The stallkeeper wants proof: earn ${GOAL_CREDITS - lifetimeEarned} more credits first`);
@@ -1428,7 +1432,7 @@ function fishingInput() {
 function updateFishing(dt, t) {
   if (fishing.phase === 'idle') return;
   if (Math.hypot(player.x - JETTY.x, player.z - JETTY.z) > JETTY_TIP_RANGE + 1.2) {
-    cancelFishing('FireStar left the jetty');
+    cancelFishing('Firestar left the jetty');
     return;
   }
   fishing.timer -= dt;
@@ -1496,29 +1500,29 @@ let thirstyWarned = false;
 
 function trySleep() {
   if (!dayNight.isDarkNow()) {
-    showMessage('Still too light to sleep - FireStar naps only at night');
+    showMessage('Still too light to sleep - Firestar naps only at night');
     return;
   }
   dayNight.setHours(7);
   hunger = Math.min(1, hunger + 0.25);
   thirst = Math.min(1, thirst + 0.25);
-  showMessage('FireStar curls up and sleeps until morning');
+  showMessage('Firestar curls up and sleeps until morning');
 }
 
 function tryEat() {
-  if (hunger > 0.99) { showMessage('FireStar is too full to eat'); return; }
+  if (hunger > 0.99) { showMessage('Firestar is too full to eat'); return; }
   munch(); // To do 11: chomp-chomp while eating
   const caught = fishCount > 0; // a fresh catch goes first, then the hut bowl
   if (caught) fishCount--;
   hunger = Math.min(1, hunger + 0.5);
-  showMessage(caught ? 'FireStar eats a freshly caught fish' : 'FireStar eats the fish');
+  showMessage(caught ? 'Firestar eats a freshly caught fish' : 'Firestar eats the fish');
 }
 
 function tryDrink() {
-  if (thirst > 0.99) { showMessage('FireStar is not thirsty'); return; }
+  if (thirst > 0.99) { showMessage('Firestar is not thirsty'); return; }
   glug(); // To do 11: glug-glug while drinking
   thirst = Math.min(1, thirst + 0.5);
-  showMessage('FireStar drinks from the bowl');
+  showMessage('Firestar drinks from the bowl');
 }
 
 /** Sell everything sellable at the stall; returns the sale or null. */
@@ -1563,7 +1567,8 @@ function tryInteract() {
   const avaReply = avaFlowers.interact(player, activeWorld, rowingBoat.aboard);
   if (avaReply) { showMessage(avaReply, 4); return; }
   if (activeWorld === 'blender') {
-    const boatReply = rowingBoat.interact(player);
+    const boatReply = boatOwned ? rowingBoat.interact(player, boatLanding)
+      : rowingBoat.hint(player, boatLanding) && `Ask the old fisherman about the rowing boat (${BOAT_PRICE} coins).`;
     if (boatReply) {
       velocity.set(0, 0, 0);
       showMessage(boatReply, 4);
@@ -1577,7 +1582,8 @@ function tryInteract() {
     if (christmasReply) {
       const wasLocked = !townScenery.parent;
       syncTownUnlock();
-      showMessage(wasLocked && townScenery.parent ? 'You found Button! The bridge to Flower Town is open.' : christmasReply);
+      showMessage(wasLocked && townScenery.parent
+        ? 'Leafkit is home with Sandstorm! The bridge to Flower Town is open.' : christmasReply);
       return;
     }
   }
@@ -1665,7 +1671,10 @@ function talkTarget() {
   consider(stallCat, 'shop');
   consider(fisherman, 'fish', FISH_TALK_RANGE);
   for (const c of clanCats) consider(c, 'clan');
-  if (activeWorld === 'blender' && christmasStory.townUnlocked()) consider(christmasStory.grandma, 'grandma');
+  if (activeWorld === 'blender') {
+    consider(christmasStory.sandstorm, 'clan', 1.8);
+    if (christmasStory.townUnlocked()) consider(christmasStory.grandma, 'grandma');
+  }
   if (activeWorld === 'flight') {
     consider(hangar.mechanic, 'mechanic', 2.4);
     consider(buildersYard.bruno, 'bruno', 2.5);
@@ -1794,6 +1803,20 @@ function dialogueOptions() {
       },
     });
   } else if (talkCat.kind === 'fish') {
+    if (activeWorld === 'blender' && !boatOwned) opts.push({
+      label: `Buy the rowing boat (${BOAT_PRICE} coins)`,
+      run() {
+        if (flowers.inventory.coins < BOAT_PRICE) {
+          dlgReply = `It costs ${BOAT_PRICE} coins, kit. Come back when you have enough.`;
+        } else {
+          flowers.inventory.coins -= BOAT_PRICE;
+          boatOwned = true;
+          try { questStorage?.setItem(SAVE_KEYS.rowingBoat, '1'); } catch { /* session still owns it */ }
+          dlgReply = 'All yours! Board from the side of the jetty and row with W, A, S and D.';
+        }
+        renderDialogue();
+      },
+    });
     if (!hasRod) {
       opts.push({
         label: 'How do I catch fish?',
@@ -1808,7 +1831,7 @@ function dialogueOptions() {
         run: () => {
           learnedFishing = true;
           dlgReply = 'Good! Now stand at the very end of the pier and press E to cast. When the bobber dips, press E again - quick, or it swims off!';
-          showMessage('FireStar learned to fish! Cast from the jetty end with E', 5);
+          showMessage('Firestar learned to fish! Cast from the jetty end with E', 5);
           renderDialogue();
         },
       });
@@ -1852,7 +1875,7 @@ function dialogueOptions() {
     });
   } else {
     const i = Math.max(0, clanCats.indexOf(talkCat.cat));
-    if (talkCat.cat.name === 'Bramble' && activeWorld === 'blender' && !islandDefense.completed) {
+    if (talkCat.cat.name === 'Brambleclaw' && activeWorld === 'blender' && !islandDefense.completed) {
       opts.push({
         label: 'Defend Flower Island',
         run: () => {
@@ -1892,7 +1915,9 @@ function renderDialogue() {
           ? 'Welcome, pilot! Pick a plane here, then meet it on the runway.'
           : talkCat.kind === 'grandma'
             ? 'Hello, love. Come see what came in the post!'
-            : `${talkCat.cat.name} blinks at you, tail curled.`);
+            : talkCat.cat.name === 'Sandstorm'
+              ? 'Come sit with me, Firestar. There is a warm spot by the kits.'
+              : `${talkCat.cat.name} blinks at you, tail curled.`);
   dlgOptionsEl.innerHTML = '';
   for (const opt of dialogueOptions()) {
     const b = document.createElement('button');
@@ -1916,7 +1941,7 @@ function openDialogue(t) {
     questLog.discover('fishing');
   } else if (t.kind === 'clan') {
     unlockLore('clan');
-    if (t.cat.name === 'Bramble') questLog.discover('stand-together');
+    if (t.cat.name === 'Brambleclaw') questLog.discover('stand-together');
   }
   controls.unlock(); // the unlock handler keeps the overlay hidden while talking
   renderDialogue();
@@ -2306,6 +2331,7 @@ function setWorld(name) {
   setFinaleDialogue(null);
   islandDefense.stop();
   activeWorld = name;
+  christmasStory.endReunion();
   rowingBoat.reset();
   rowingBoat.group.visible = name === 'blender';
   dressFishermanForFlight(fisherman.group, name === 'flight');
@@ -2397,12 +2423,12 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 function activeRoot() { return worlds[activeWorld]; }
 
 /** First surface hit below (or slightly above) `fromY` at x,z, or null. */
-function surfaceHit(x, z, fromY, maxDist = 200) {
+function surfaceHit(x, z, fromY, maxDist = 200, includeBridge = true) {
   ray.set(new THREE.Vector3(x, fromY, z), DOWN);
   ray.far = maxDist;
   const hits = ray.intersectObject(activeRoot(), true);
   if (activeWorld === 'blender' && townScenery.parent) {
-    const [terrain] = ray.intersectObjects(islandExpansion.collisionMeshes(x, z), false);
+    const [terrain] = ray.intersectObjects(islandExpansion.collisionMeshes(x, z, 0, includeBridge), false);
     if (terrain && (!hits.length || terrain.distance < hits[0].distance)) return terrain;
   }
   return hits.length ? hits[0] : null;
@@ -2454,7 +2480,7 @@ function splashOut() {
     respawn();
   }
   onGround = false;
-  showMessage('Yelp! Cold water! FireStar scrambles back to land.', 2.5);
+  showMessage('Yelp! Cold water! Firestar scrambles back to land.', 2.5);
 }
 
 function respawn() {
@@ -2641,7 +2667,7 @@ function travelGateway(to) {
   chirp();
   showMessage(to === 'flight'
     ? 'Welcome, pilot! Mia is at the volcanic hangar beside Bruno.'
-    : 'The world ripples - the girl pilot transforms back into FireStar, home on Flower Island.', 4);
+    : 'The world ripples - the girl pilot transforms back into Firestar, home on Flower Island.', 4);
   return true;
 }
 
@@ -2805,11 +2831,22 @@ function updatePlayer(dt) {
   if (player.y < -30) respawn();
 }
 
+function boatLanding(x, z) {
+  const hit = surfaceHit(x, z, WATER_TOP + 2.2);
+  if (!hit || isWaterHit(hit.object) || hit.point.y < WATER_TOP + 0.15 || hit.face.normal.y < 0.43) return null;
+  return hit.point.y;
+}
+
 function updateRowing(dt, time) {
+  const heading = rowingBoat.heading;
   rowingBoat.update(dt, time, keys, player, (x, z) => {
-    const surface = surfaceHit(x, z, 12);
-    return !surface || isWaterHit(surface.object) || surface.point.y <= WATER_TOP;
+    const surface = surfaceHit(x, z, 100, 200, false);
+    return !surface || isWaterHit(surface.object) || surface.point.y <= WATER_TOP + 0.02;
   });
+  if (rowingBoat.aboard) {
+    if (!thirdPerson) camera.rotateOnWorldAxis(UP, rowingBoat.heading - heading);
+    catYaw = rowingBoat.heading;
+  }
 }
 
 // ---------------------------------------------------------------- camera
@@ -2904,8 +2941,11 @@ function updateCamera(dt) {
 if (DEBUG) window.__game = {
   christmasStory, questLog, fleet,
   get avaCollection() { return avaFlowers.collection; },
-  get rowing() { return { aboard: rowingBoat.aboard, position: rowingBoat.group.position.toArray() }; },
+  get rowing() { return { owned: boatOwned, aboard: rowingBoat.aboard, heading: rowingBoat.heading,
+    position: rowingBoat.group.position.toArray() }; },
   stepRowing: dt => updateRowing(Math.min(0.1, Math.max(0, dt)), canopyTime.value),
+  stepAvaFlowers: seconds => avaFlowers.update(0, canopyTime.value, dayNight.getNight(),
+    activeWorld, player, performance.now() / 1000 + seconds),
   toggleNozzles: () => aircraft.toggleVertical(),
   get nozzleMode() { return aircraft.state.vertical ? 'vertical' : 'wing-borne'; },
   get aircraftState() { return { ...aircraft.state, position: aircraft.group.position.clone() }; },
@@ -3197,12 +3237,12 @@ function updateHud(dt) {
   updateMeter(thirstBarEl, thirst);
   if (hunger < 0.25 && !hungryWarned) {
     hungryWarned = true;
-    showMessage('FireStar is getting hungry - eat at the hut bowl');
+    showMessage('Firestar is getting hungry - eat at the hut bowl');
   }
   if (hunger > 0.4) hungryWarned = false;
   if (thirst < 0.25 && !thirstyWarned) {
     thirstyWarned = true;
-    showMessage('FireStar is thirsty - drink at the hut bowl');
+    showMessage('Firestar is thirsty - drink at the hut bowl');
   }
   if (thirst > 0.4) thirstyWarned = false;
 
@@ -3224,7 +3264,9 @@ function updateHud(dt) {
   else if (!flightMode.active && !flightMode.boarding
     && (hint = avaFlowers.hint(player, activeWorld, rowingBoat.aboard))) { /* flower action */ }
   else if (activeWorld === 'blender' && fishing.phase === 'idle'
-    && (hint = rowingBoat.hint(player))) { /* boat action */ }
+    && (hint = rowingBoat.hint(player, boatLanding))) {
+    if (!boatOwned) hint = `E - ask about the rowing boat (${BOAT_PRICE} coins)`;
+  }
   else if (nearGateway()) hint = 'Step into the black stone to cross worlds';
   else if (activeWorld === 'flight') {
     // Flight world hints (Phase 3)
@@ -3249,7 +3291,7 @@ function updateHud(dt) {
       hint = 'E - cast a line';
     } else {
       const t = talkTarget();
-      if (t?.cat.name === 'Bramble' && !islandDefense.completed) hint = 'E - talk to Bramble about defending the island';
+      if (t?.cat.name === 'Brambleclaw' && !islandDefense.completed) hint = 'E - talk to Brambleclaw about defending the island';
       else if (t) hint = `E - talk to ${talkName(t)}`;
       else if (spot) hint = SPOT_HINTS[spot.id];
       else if (nearStall()) {
@@ -3270,13 +3312,13 @@ function updateHud(dt) {
 
 const DEFENSE_SCENES = {
   briefing: [
-    [0, 4.1, 'Bramble', 'Briar Clan wants our island. They are coming for the West Meadow. Rally me at the banner, FireStar!'],
+    [0, 4.1, 'Brambleclaw', 'Briar Clan wants our island. They are coming for the West Meadow. Rally me at the banner, Firestar!'],
     [4.1, DEFENSE_SCENE_DURATION.briefing, 'Briar Clan scout', 'The meadow, the trail, the market. Before dusk, all three will be ours.'],
   ],
   victory: [
     [0, 2.5, 'Briar Clan scout', 'Aww Rats!'],
-    [2.5, 4.9, 'Ember', 'There they go! All three banners are still standing.'],
-    [4.9, DEFENSE_SCENE_DURATION.victory, 'Bramble', 'Flower Island is safe. We stood together, FireStar. This is your victory too.'],
+    [2.5, 4.9, 'Squirrelpaw', 'There they go! All three banners are still standing.'],
+    [4.9, DEFENSE_SCENE_DURATION.victory, 'Brambleclaw', 'Flower Island is safe. We stood together, Firestar. This is your victory too.'],
   ],
   defeat: [[0, DEFENSE_SCENE_DURATION.defeat, 'Briar Clan scout', 'Until next time!']],
 };
@@ -3313,7 +3355,7 @@ function frameIslandDefense() {
     camera.position.add(anchor);
     camera.lookAt(anchor.x + 0.12, anchor.y + 0.66, anchor.z);
   } else if (phase === 'victory') {
-    anchor = speaker === 'Ember' ? clanCats[4].group.position : bramble;
+    anchor = speaker === 'Squirrelpaw' ? clanCats[4].group.position : bramble;
     camera.position.add(banner);
     camera.lookAt(banner.x, banner.y + 0.85, banner.z - 0.62);
   } else {
@@ -3394,7 +3436,8 @@ renderer.setAnimationLoop(() => {
   const islandTime = dayNight.getTime();
   avaFlowers.update(dt, canopyTime.value, dayNight.getNight(), activeWorld, player);
   if (activeWorld === 'blender') {
-    christmasStory.update(player, canopyTime.value, islandTime.hours);
+    christmasStory.update(player, canopyTime.value, islandTime.hours, rowingBoat.aboard ? rowingBoat.rig : null,
+      { night: dayNight.getNight(), reunion: !islandDefense.active });
     flowerTown.setNight(dayNight.getNight(), player, islandTime);
   }
   if (activeWorld === 'flight') {

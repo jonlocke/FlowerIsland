@@ -29,3 +29,34 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - Jon's Alpine reference informs the clock tower, half-timber buildings, curved lanes, snowy firs and dense roofs. Meadow ridges rise around the flat town and keep the bridge approach graded.
 - Ava's flower collection saves individual sites and awards credits on first discovery. Regular flowers regrow at dawn. Pine replenishes food and water meters, Sun adds a warm sparkle, Tark gains a protective ring, and the lily needs the jetty rowboat.
 - Jon's follow-up uses a shared softened terrain field and blended normals on Flower Island, with smoother, noisy transitions in meadow, village and flight terrain. Round two terrain sweep: 4.58 to 4.60 FPS with 27 chunks in SwiftShader.
+
+## Round 3
+
+- Branch codex/xmas-ava-20261214 is stacked on PR 8 at 42388f1. The fisherman unlocks the rowboat for 50 coins. Lily patches regrow per bloom after one real-time minute. Button rides in a local seat and leaves at the chosen landing.
+- Clan renames preserve all quest IDs and migrate parcel names at load. Sandstorm has a nursery where Leafkit settles after rescue. Invite her through Sandstorm to take her boating.
+- Integrated Chromium playthrough passed through the boat, rescue, reunion, town quests, flights, finale and reload with no console errors. Stacked on PR 8 for review.
+
+## WORK-130 List 5 follow-ups (tess, 13 Dec)
+
+- Fixes 1-4 (night-sky seam, icy firs, fishing line, forest coverage) merged
+  to main earlier. Fix 5 swaps the box placeholder for Leah's glTF at
+  public/models/pa24-11p.glb via loadAircraftModel() in src/aircraft.js
+  (scale 0.5, y -0.875, re-pivoted propeller, refit seats and landing
+  light); placeholder stays as fallback if the load fails.
+- Fleet integration with main's setModel(): the glTF group is tracked in
+  group.userData.gltfModel, hidden off pa24, and placeholder groups stay
+  hidden once the glTF has loaded; seatCrew() uses COPILOT_SEAT for pa24
+  and [0.16, -0.28, 1.68] for jets.
+- Verified: build clean; headless Playwright 0 console errors with the glTF
+  loaded and all placeholder groups hidden; crew seated on the glTF airframe
+  at the runway spawn checked earlier with a screenshot.
+- PR #9 (tess/list5-20261211 -> main) raised; waiting on Jon to merge.
+
+## Round 4
+
+- The requested branch already existed at the verified parent 82ded81.
+- q: Use the pier's weathered timber palette for mounted signs and readable two-sided plank arms on freestanding posts.
+- r: Share the jetty material palette and keep the bridge collision plane continuous under the uneven boards.
+- s: Use three instanced sunflower poses and align picking with each bowed flower head.
+- t: Rotate translucent markers above Clan cats with an unaccepted quest. Active quest dialogue and parcel handoffs stay available through conversation.
+- u: Add firs and berry shrubs east of town, two linked loops and a cross-trail. Batch foliage by terrain chunk and cull distant batches.
