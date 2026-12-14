@@ -41,10 +41,18 @@ for (const material of [commonMaterial, glowMaterial]) {
   };
 }
 
-function flowerGeometry(species) {
+const SUNFLOWER_HEADS = [
+  { x: 0.23, y: 0.91, nod: -1.82 },
+  { x: 0.30, y: 0.85, nod: -2.10 },
+  { x: 0.35, y: 0.80, nod: -2.32 },
+];
+
+function flowerGeometry(species, head) {
   const { petals, height, hex, center } = SPECIES[species];
   const parts = [];
+  let orientBloom = false;
   function add(geometry, color) {
+    if (orientBloom) geometry.translate(0, -height, 0).rotateZ(head.nod).translate(head.x, head.y, 0);
     const rgb = new THREE.Color(color);
     const data = new Float32Array(geometry.attributes.position.count * 3);
     for (let i = 0; i < data.length; i += 3) rgb.toArray(data, i);
@@ -54,7 +62,13 @@ function flowerGeometry(species) {
       geometry.dispose();
     } else parts.push(geometry);
   }
-  add(new THREE.CylinderGeometry(0.015, 0.022, height, 5).translate(0, height / 2, 0), 0x477637);
+  if (head) {
+    const stem = new THREE.CubicBezierCurve3(new THREE.Vector3(), new THREE.Vector3(-0.035, height * 0.62, 0),
+      new THREE.Vector3(head.x * 0.40, head.y + 0.20, 0), new THREE.Vector3(head.x, head.y, 0));
+    add(new THREE.TubeGeometry(stem, 8, 0.018, 5), 0x477637);
+  } else {
+    add(new THREE.CylinderGeometry(0.015, 0.022, height, 5).translate(0, height / 2, 0), 0x477637);
+  }
   for (const direction of [-1, 1]) {
     add(new THREE.SphereGeometry(1, 5, 3).scale(0.115, 0.018, 0.046)
       .rotateZ(direction * 0.35).translate(direction * 0.09, height * (0.48 + direction * 0.1), 0), 0x598943);
@@ -71,6 +85,10 @@ function flowerGeometry(species) {
       add(bell.rotateZ(i * 0.19).translate(x, y - 0.052, 0), hex);
     }
   } else {
+    orientBloom = !!head;
+    if (head) {
+      add(new THREE.SphereGeometry(1, 9, 4).scale(0.116, 0.035, 0.116).translate(0, height - 0.025, 0), 0x62833e);
+    }
     const rings = species === 'rose' ? 3 : 1;
     for (let ring = 0; ring < rings; ring++) {
       for (let i = 0; i < petals; i++) {
@@ -121,10 +139,16 @@ export function createFlowers() {
 
   function plant(x, y, z, species) {
     const size = 0.8 + hash(Math.round(x * 13), Math.round(z * 17)) * 0.42;
+    const rotation = hash(Math.round(z * 17), Math.round(x * 13)) * Math.PI * 2;
+    const variant = species === 'sunflower' ? Math.floor(hash(Math.round(x * 33), Math.round(z * 27)) * 3) % 3 : -1;
+    const head = SUNFLOWER_HEADS[variant];
     const slot = {
+      variant,
+      pickOffset: new THREE.Vector3(head ? Math.cos(rotation) * head.x : 0, head?.y ?? SPECIES[species].height,
+        head ? -Math.sin(rotation) * head.x : 0).multiplyScalar(size),
       position: new THREE.Vector3(x, y, z),
       userData: { color: SPECIES[species].color, species },
-      size, rotation: hash(Math.round(z * 17), Math.round(x * 13)) * Math.PI * 2,
+      size, rotation,
       picked: false,
     };
     slots.push(slot);
@@ -180,10 +204,17 @@ export function createFlowers() {
     }
     patches.push(slots.slice(0, placed));
     for (const patch of patches) {
-      for (const species of new Set(patch.map(slot => slot.userData.species))) {
-        const blooms = patch.filter(slot => slot.userData.species === species);
-        const mesh = new THREE.InstancedMesh(flowerGeometry(species),
+      const batches = new Map();
+      for (const slot of patch) {
+        const key = slot.variant < 0 ? slot.userData.species : `sunflower-${slot.variant}`;
+        if (!batches.has(key)) batches.set(key, []);
+        batches.get(key).push(slot);
+      }
+      for (const [key, blooms] of batches) {
+        const { species } = blooms[0].userData;
+        const mesh = new THREE.InstancedMesh(flowerGeometry(species, SUNFLOWER_HEADS[blooms[0].variant]),
           species === 'purple' ? glowMaterial : commonMaterial, blooms.length);
+        mesh.name = key;
         mesh.userData.expansion = blooms[0].position.z < -15;
         mesh.visible = !mesh.userData.expansion || expansionUnlocked;
         group.add(mesh);
@@ -202,8 +233,7 @@ export function createFlowers() {
     let best = null;
     for (const slot of slots) {
       if (slot.picked || !slot.mesh.visible) continue;
-      probe.copy(slot.position);
-      probe.y += SPECIES[slot.userData.species].height * slot.size;
+      probe.copy(slot.position).add(slot.pickOffset);
       probe.sub(origin);
       const along = probe.dot(dir);
       if (along < 0 || along >= nearestHit || probe.lengthSq() - along * along > 0.34 ** 2) continue;
@@ -228,8 +258,7 @@ export function createFlowers() {
     let distance = maxDist * maxDist;
     for (const slot of slots) {
       if (slot.picked || !slot.mesh.visible) continue;
-      probe.copy(slot.position);
-      probe.y += SPECIES[slot.userData.species].height * slot.size;
+      probe.copy(slot.position).add(slot.pickOffset);
       const squared = probe.distanceToSquared(origin);
       if (squared >= distance) continue;
       best = slot;
