@@ -1,5 +1,8 @@
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { getQuality } from './quality.js';
+
+const SKY_RADIUS = 200;
 
 const skyVertex = `
   varying vec3 vDirection;
@@ -242,6 +245,7 @@ function animatedWater(material, skyUniforms, reflection, shore) {
 
 /** Painted sky and decorative sea beyond the playable water. */
 export function createIslandHorizon(scene, reflections = true) {
+  const fitSkyToCamera = getQuality().tier === 'low';
   const uniforms = {
     night: { value: 0 },
     time: { value: 0 },
@@ -253,7 +257,7 @@ export function createIslandHorizon(scene, reflections = true) {
     cloudShade: { value: new T.Color() },
     twilightColor: { value: DAWN.clone() },
   };
-  const sky = new T.Mesh(new T.SphereGeometry(200, 40, 20), new T.ShaderMaterial({
+  const sky = new T.Mesh(new T.SphereGeometry(SKY_RADIUS, 40, 20), new T.ShaderMaterial({
     uniforms, vertexShader: skyVertex, fragmentShader: skyFragment,
     side: T.BackSide, depthTest: false, depthWrite: false, toneMapped: false,
   }));
@@ -294,6 +298,9 @@ export function createIslandHorizon(scene, reflections = true) {
     for (const [name, extension] of extensions) extension.visible = name === world;
     if (!sky.visible) return;
     sky.position.copy(camera.position);
+    // A clipped dome exposes the flat scene background through a circular opening.
+    // Uniform scaling leaves the sky shader's local directions intact.
+    if (fitSkyToCamera) sky.scale.setScalar(Math.min(1, camera.far * 0.95 / SKY_RADIUS));
     uniforms.night.value = night;
     uniforms.time.value += dt;
     if (solarDirection) uniforms.sunDirection.value.copy(solarDirection);

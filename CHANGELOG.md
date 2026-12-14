@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Fixed the horizon artifact in Low graphics mode by keeping the painted sky dome inside the camera’s view range.
+
 - Added Ava’s Clan HUD button and roster with portraits, ranks, personalities, needs, relationships and moods.
 - Clanmates get hungry and thirsty, drink near water, and eat from the fresh-kill pile. Needs, relationships and prey are saved.
 - The Clan panel can send a hunting patrol that comes home with fresh-kill, or take Firestar along to Town Wood once the bridge opens.
