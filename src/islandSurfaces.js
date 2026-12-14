@@ -1,6 +1,36 @@
 import { MeshDepthMaterial, RGBADepthPacking } from 'three';
 
 const patterns = {
+  islandGround: `
+    vec2 p = worldPoint.xz;
+    float broad = islandNoise(p * 0.56);
+    float fine = islandNoise(p * 3.1 + 5.6);
+    float cover = texture2D(islandGroundCover, clamp(p / 32.0, 0.0, 1.0)).r;
+    float turf = smoothstep(0.21, 0.77, cover + (broad - 0.5) * 0.45 + (fine - 0.5) * 0.11);
+    float aboveWater = smoothstep(2.04, 3.15, worldPoint.y + broad * 0.23);
+    float sloped = smoothstep(0.15, 0.78, face.y);
+    float grassWeight = turf * aboveWater * sloped;
+    vec3 dune = mix(vec3(0.30, 0.24, 0.126), vec3(0.61, 0.49, 0.28), aboveWater);
+    vec3 soil = vec3(0.211, 0.133, 0.069) * (0.83 + fine * 0.32);
+    vec3 grass = mix(vec3(0.071, 0.143, 0.030), vec3(0.159, 0.292, 0.057), broad);
+    float grains = islandNoise(surface * 24.0) - 0.5;
+    float detail = 1.0 - smoothstep(0.05, 0.21, max(length(dFdx(surface)), length(dFdy(surface))));
+    diffuseColor.rgb = mix(mix(dune, soil, turf * aboveWater * (1.0 - sloped)), grass, grassWeight)
+      * (0.91 + fine * 0.14 + grains * detail * 0.24);
+  `,
+  expansionGround: `
+    vec2 p = worldPoint.xz;
+    float patches = islandNoise(p * 0.61);
+    float grain = islandNoise(p * 9.7);
+    vec3 rgb = diffuseColor.rgb;
+    float cover = smoothstep(0.035, 0.22, rgb.g - rgb.r);
+    float damp = 1.0 - smoothstep(2.1, 3.4, worldPoint.y + patches * 0.24);
+    float closeGrain = 1.0 - smoothstep(0.07, 0.30, max(length(dFdx(p)), length(dFdy(p))));
+    diffuseColor.rgb *= (0.92 + patches * 0.17 + (grain - 0.5) * closeGrain * 0.12)
+      * mix(vec3(1.0), vec3(0.73, 0.77, 0.77), damp);
+    diffuseColor.rgb = mix(diffuseColor.rgb, rgb * vec3(0.91, 0.82, 0.68),
+      cover * smoothstep(0.66, 0.88, patches) * 0.28);
+  `,
   airportPanels: `
     float seams = smoothstep(0.028, 0.078, abs(fract(surface.x * 1.8 + 0.5) - 0.5));
     float wear = islandNoise(surface * 14.0) * 0.11 + islandNoise(surface * 4.2) * 0.09;
@@ -142,9 +172,10 @@ const patterns = {
   `,
 };
 
-export function detailIslandSurface(material, kind) {
+export function detailIslandSurface(material, kind, groundCover) {
   material.customProgramCacheKey = () => 'island-surface-' + kind;
   material.onBeforeCompile = shader => {
+    if (groundCover) shader.uniforms.islandGroundCover = { value: groundCover };
     shader.vertexShader = `
       varying vec3 islandSurfacePosition;
       varying vec3 islandSurfaceNormal;
@@ -156,6 +187,7 @@ export function detailIslandSurface(material, kind) {
       ${kind === 'branchBark' ? 'islandBarkUv = uv;' : ''}
     `);
     shader.fragmentShader = `
+      ${groundCover ? 'uniform sampler2D islandGroundCover;' : ''}
       varying vec3 islandSurfacePosition;
       varying vec3 islandSurfaceNormal;
       ${kind === 'branchBark' ? 'varying vec2 islandBarkUv;' : ''}

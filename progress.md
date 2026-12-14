@@ -1,6 +1,6 @@
 # Christmas quality pass (WORK-143, 8 points)
 
-Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. Integrated playthrough passed. Current: publish and verify PR.
+Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. Round one playthrough passed and PR #7 is open.
 
 ## Flower Island visual standard
 
@@ -20,3 +20,12 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - The first redesigned town sweep measured 4.32 FPS at the same 28 chunks. Reduced flower geometry and disabled town point lights in daylight and at a distance after that sweep.
 - Added a short takeoff roll for standard planes while preserving the longer A320 roll, Harrier hover and the scripted finale launch.
 - Chromium verified all five Christmas quests, the post-office walk-in route, fishing, Bruno paint, Citation ground roll and takeoff, North Pole gift, finale retry, all phases and return. No console errors.
+
+## Round 2
+
+- Fresh home saves rendered the flight fixtures before the first Gateway trip. Mount the hangar and yard on the volcanic island at load time and detach them on return.
+- Round two rebased onto 7061eb4 (the merge of round-one PR #7). Full playthrough passed, including fresh and saved unlocks, boat, flower sites, volcanic flights and finale. Awaiting review in a follow-up PR from the same branch.
+- Button's three clues stay on the home island and the existing lost-kitten completion flag unlocks the north island. Shift+T twice records completion without the quest payout.
+- Jon's Alpine reference informs the clock tower, half-timber buildings, curved lanes, snowy firs and dense roofs. Meadow ridges rise around the flat town and keep the bridge approach graded.
+- Ava's flower collection saves individual sites and awards credits on first discovery. Regular flowers regrow at dawn. Pine replenishes food and water meters, Sun adds a warm sparkle, Tark gains a protective ring, and the lily needs the jetty rowboat.
+- Jon's follow-up uses a shared softened terrain field and blended normals on Flower Island, with smoother, noisy transitions in meadow, village and flight terrain. Round two terrain sweep: 4.58 to 4.60 FPS with 27 chunks in SwiftShader.

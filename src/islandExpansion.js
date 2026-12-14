@@ -1,18 +1,61 @@
 import * as THREE from 'three';
 import { meadowAt } from './islandMeadows.js';
+import { detailIslandSurface } from './islandSurfaces.js';
 
 const CHUNK_SIZE = 32;
 const GRID_STEP = 2;
 const LOAD_DISTANCE = 96;
 const EVICT_DISTANCE = 110;
+const RIDGES = [
+  [4, -36, 7.2, 21, 22], [41, -43, 10.3, 23, 25], [-13, -66, 12, 24, 26],
+  [40, -75, 10.8, 23, 21], [-29, -94, 13.1, 24, 26],
+  [-8, -127, 17, 29, 27], [29, -136, 20, 28, 27], [56, -112, 14, 28, 23],
+];
 
 export function expansionHeight(x, z) {
   const edge = 1 - Math.hypot((x - 16) / 114, (z + 115) / 111);
   const shore = THREE.MathUtils.smoothstep(edge, -0.025, 0.14);
-  const hills = 3.6 + 1.1 * Math.sin(x * 0.05 + z * 0.035)
+  let hills = 3.6 + 1.1 * Math.sin(x * 0.05 + z * 0.035)
     + 0.8 * Math.cos(z * 0.083) + 0.45 * Math.sin(x * 0.15 - z * 0.09);
-  const townBlend = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(x - 16), Math.abs(z + 95)), 16, 23);
-  return THREE.MathUtils.lerp(1.4 + shore * hills, 5, townBlend);
+  let rise = 0;
+  for (const [cx, cz, height, rx, rz] of RIDGES) {
+    const t = 1 - Math.hypot((x - cx) / rx, (z - cz) / rz);
+    rise += height * THREE.MathUtils.smoothstep(t, 0, 1);
+  }
+  hills += rise;
+  const avenue = (1 - THREE.MathUtils.smoothstep(Math.abs(x - 16), 2.2, 8.5))
+    * THREE.MathUtils.smoothstep(z, -92, -79);
+  const track = THREE.MathUtils.lerp(3.18, 5, 1 - THREE.MathUtils.smoothstep(z, -55, -15));
+  const land = THREE.MathUtils.lerp(1.4 + shore * hills, track, avenue * shore);
+  const townBlend = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(x - 16), Math.abs(z + 95)), 16, 26);
+  return THREE.MathUtils.lerp(land, 5, townBlend);
+}
+
+function makeHillMist(group) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(231,241,247,0.46)');
+  gradient.addColorStop(0.46, 'rgba(224,239,247,0.22)');
+  gradient.addColorStop(1, 'rgba(220,238,248,0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.SpriteMaterial({ map, depthWrite: false, transparent: true, opacity: 0.71 });
+  const mist = new THREE.Group();
+  mist.name = 'Hilltop mist';
+  for (const [i, [x, z]] of RIDGES.entries()) {
+    for (const side of [-1, 1]) {
+      const sprite = new THREE.Sprite(material);
+      const y = expansionHeight(x, z);
+      sprite.position.set(x + side * (5 + i % 3), y - 1.3 + side * 0.8, z + side * 4);
+      sprite.scale.set(23 + i % 3 * 3, 4.1 + i % 2, 1);
+      mist.add(sprite);
+    }
+  }
+  group.add(mist);
 }
 
 export function createIslandExpansion() {
@@ -20,9 +63,11 @@ export function createIslandExpansion() {
   group.name = 'Flower Island north shore';
   const chunks = new Map();
   const terrain = new THREE.MeshLambertMaterial({ vertexColors: true });
+  detailIslandSurface(terrain, 'expansionGround');
   const coast = new THREE.Color(0xc7b883);
   const grass = new THREE.Color(0x778c47);
   const path = new THREE.Color(0xb99c70);
+  const snow = new THREE.Color(0xddebf0);
   const color = new THREE.Color();
   const connector = new THREE.Mesh(
     new THREE.PlaneGeometry(3.4, 24),
@@ -31,7 +76,9 @@ export function createIslandExpansion() {
   connector.rotation.x = -Math.PI / 2;
   connector.position.set(16, 3.18, -4);
   connector.receiveShadow = true;
+  connector.name = 'Flower Town bridge';
   group.add(connector);
+  makeHillMist(group);
 
   function build(cx, cz) {
     const segments = CHUNK_SIZE / GRID_STEP;
@@ -48,8 +95,16 @@ export function createIslandExpansion() {
       positions.setY(i, y);
       land ||= y > 2;
       color.copy(coast).lerp(grass, THREE.MathUtils.smoothstep(y, 2.2, 3.25));
-      if (meadowAt(x, z)) color.lerp(grass, 0.15).multiplyScalar(1.10);
-      if (z >= -89 && y > 2.4) color.lerp(path, 1 - THREE.MathUtils.smoothstep(Math.abs(x - 16), 1.5, 3));
+      const meadow = meadowAt(x, z);
+      if (meadow) color.lerp(grass, 0.52).multiplyScalar(1.14);
+      const drift = Math.sin(x * 0.32 + z * 0.41) * 1.25 + Math.cos(x * 0.91 - z * 0.53) * 0.53;
+      const villageSnow = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(x - 16), Math.abs(z + 95)) + drift, 14, 23);
+      const ridgeSnow = THREE.MathUtils.smoothstep(y + drift, 10.5, 19);
+      color.lerp(snow, Math.max(villageSnow, meadow ? 0 : ridgeSnow) * 0.95);
+      if (z >= -86 && y > 2.4) {
+        const road = 1 - THREE.MathUtils.smoothstep(Math.abs(x - 16 - Math.sin(z * 0.16) * 0.39), 1.45, 3.1);
+        color.lerp(path, road * (1 - villageSnow * 0.44));
+      }
       color.multiplyScalar(0.95 + 0.05 * Math.sin(x * 0.67 + z * 0.43));
       colors.push(color.r, color.g, color.b);
     }
@@ -58,7 +113,15 @@ export function createIslandExpansion() {
       return null;
     }
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    geometry.computeVertexNormals();
+    const normals = geometry.attributes.normal;
+    const normal = new THREE.Vector3();
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const z = positions.getZ(i);
+      normal.set(expansionHeight(x - 0.5, z) - expansionHeight(x + 0.5, z), 1,
+        expansionHeight(x, z - 0.5) - expansionHeight(x, z + 0.5)).normalize();
+      normals.setXYZ(i, normal.x, normal.y, normal.z);
+    }
     const mesh = new THREE.Mesh(geometry, terrain);
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -99,5 +162,5 @@ export function createIslandExpansion() {
     return nearby;
   }
 
-  return { group, update, collisionMeshes, get loadedChunks() { return group.children.length - 1; } };
+  return { group, update, collisionMeshes, get loadedChunks() { return [...chunks.values()].filter(Boolean).length; } };
 }

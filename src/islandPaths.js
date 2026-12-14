@@ -61,6 +61,27 @@ export function gradeHills(grass, sand, waterLevel) {
     return corners.get(id) ?? base;
   };
   for (const mesh of meshes) rebuildSurface(mesh, cell, cellAt, corner, waterLevel);
+  if (meshes.length === 2) blendTerrainNormals(...meshes);
+}
+
+function blendTerrainNormals(first, second) {
+  const matching = new Map();
+  const normalKey = (position, i) => [position.getX(i), position.getY(i), position.getZ(i)].join(',');
+  const a = first.geometry.attributes;
+  const b = second.geometry.attributes;
+  const average = new T.Vector3();
+  for (let i = 0; i < a.position.count; i++) {
+    if (a.normal.getY(i) > 0.44) matching.set(normalKey(a.position, i), i);
+  }
+  for (let i = 0; i < b.position.count; i++) {
+    if (b.normal.getY(i) <= 0.44) continue;
+    const j = matching.get(normalKey(b.position, i));
+    if (j === undefined) continue;
+    average.set(a.normal.getX(j) + b.normal.getX(i), a.normal.getY(j) + b.normal.getY(i),
+      a.normal.getZ(j) + b.normal.getZ(i)).normalize();
+    a.normal.setXYZ(j, average.x, average.y, average.z);
+    b.normal.setXYZ(i, average.x, average.y, average.z);
+  }
 }
 
 function rebuildSurface(mesh, cell, cellAt, corner, waterLevel) {

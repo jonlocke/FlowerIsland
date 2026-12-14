@@ -1,6 +1,8 @@
 import { createBuilderShop } from './builderShop.js';
 import { createRunwayJobs } from './runwayJobs.js';
 import { createBuildersYard } from './buildersYard.js';
+import { createAvaFlowers } from './avaFlowers.js';
+import { createRowingBoat } from './rowingBoat.js';
 import { buildFleetModel } from './jetModels.js';
 import { createFlightBank, createFleet, FLEET } from './flightBank.js';
 import { createHangar } from './hangar.js';
@@ -55,7 +57,7 @@ import { refineIslandTrees } from './islandTrees.js';
 import { refineIslandBuildings } from './islandBuildings.js';
 import { addIslandPaths, gradeHills } from './islandPaths.js';
 import { rebuildPier } from './islandPier.js';
-import { bakeShoreDistance, createBeachDetails, createShoreLights, flattenShoreWater } from './islandShore.js';
+import { bakeGroundCover, bakeShoreDistance, createBeachDetails, createShoreLights, flattenShoreWater } from './islandShore.js';
 import { sampleDefenseCamera } from './islandDefenseCamera.js';
 import { createIslandWeather } from './islandWeather.js';
 import { createQuestLog } from './quests.js';
@@ -128,6 +130,7 @@ scene.add(headlamp, headlamp.target);
 // Item 12: at dawn the picked flowers grow back at their old spawn points, so
 // the 500-credit goal stays reachable no matter how many days have passed.
 dayNight.onDawn(() => {
+  avaFlowers.regrow();
   const grown = flowers.respawn();
   if (grown > 0) showMessage(`Dawn: ${grown} flowers grew back`, 4);
 });
@@ -137,11 +140,12 @@ const worlds = { blender: new THREE.Group(), code: new THREE.Group(), flight: ne
 worlds.blender.name = 'blender-world';
 worlds.code.name = 'code-chunk-world';
 worlds.flight.name = 'flight-world';
+worlds.code.visible = worlds.flight.visible = false;
 scene.add(worlds.blender, worlds.code, worlds.flight);
 const islandExpansion = createIslandExpansion();
-scene.add(islandExpansion.group);
 const flowerTown = createFlowerTown();
-worlds.blender.add(flowerTown.group, createTownSigns());
+const townScenery = new THREE.Group();
+townScenery.add(flowerTown.group, createTownSigns());
 let activeWorld = 'blender';
 
 // Flight world (List 3): loaded on-demand, contains three island regions
@@ -153,10 +157,10 @@ for (const [id, bay] of hangar.bays) {
   bay.add(model);
 }
 const buildersYard = createBuildersYard();
-worlds.flight.add(hangar.group, buildersYard.group);
 function loadFlightWorld() {
   if (flightWorldData) return flightWorldData;
   flightWorldData = createFlightWorld();
+  flightWorldData.group.getObjectByName('island-volcanic').add(hangar.group, buildersYard.group);
   worlds.flight.add(flightWorldData.group);
   islandHorizon.addWater('flight', flightWorldData.group.getObjectByName('flight-water'), null, flightWorldData.shore);
   createAirports();
@@ -166,10 +170,13 @@ function loadFlightWorld() {
   // raycasts below would hit the un-rotated geometry (identity matrixWorld)
   // and drop the player in mid-air.
   worlds.flight.updateMatrixWorld(true);
+  avaFlowers.place('flight', (x, z) => groundIn('flight', x, z)?.point.y);
   return flightWorldData;
 }
 function unloadFlightWorld() {
   if (!flightWorldData) return;
+  hangar.group.removeFromParent();
+  buildersYard.group.removeFromParent();
   islandHorizon.removeWater('flight');
   flightWorldData.shore.texture.dispose();
   worlds.flight.remove(flightWorldData.group);
@@ -248,6 +255,19 @@ const questLog = createQuestLog(questStorage, () => {
   if (gameMenu?.panel === questsPanel) renderQuests();
 });
 const flightBank = createFlightBank(questStorage, flowers.inventory);
+const rowingBoat = createRowingBoat();
+scene.add(rowingBoat.group);
+const avaFlowers = createAvaFlowers({
+  scene, storage: questStorage,
+  reward(credits) {
+    flowers.inventory.coins += credits;
+    earnCredits(credits);
+  },
+  refresh() {
+    hunger = Math.min(1, hunger + 0.35);
+    thirst = Math.min(1, thirst + 0.35);
+  },
+});
 const builderShop = createBuilderShop(questStorage, flowers.inventory, worlds.flight, hangar);
 const runwayJobs = createRunwayJobs({
   yard: buildersYard, quests: questLog, wallet: flowers.inventory,
@@ -273,6 +293,16 @@ const christmasStory = createChristmasStory({
   },
 });
 islandExpansion.group.add(christmasStory.group);
+worlds.blender.add(christmasStory.home);
+function syncTownUnlock() {
+  if (!christmasStory.townUnlocked() || townScenery.parent) return;
+  worlds.blender.add(townScenery);
+  scene.add(islandExpansion.group);
+  islandExpansion.group.updateMatrixWorld(true);
+  townScenery.updateMatrixWorld(true);
+  flowers.setExpansionUnlocked(true);
+}
+syncTownUnlock();
 let gameMenu = null;
 let gameMenuResumeLock = false;
 let hasNorthPoleGift = false;
@@ -1132,6 +1162,7 @@ islandMetadata.then((info) => {
     }
     if (info && info.jetty) {
       JETTY.set(info.jetty.x, info.jetty.y, info.jetty.z);
+      rowingBoat.place(JETTY);
       placeFisherman();
     }
     shoreLights.place(info?.stall, info?.jetty);
@@ -1148,18 +1179,20 @@ loader.load(
     const pier = rebuildPier(gltf.scene, info?.jetty);
     if (pier) islandWeather.group.add(pier);
     prepareMeshes(gltf.scene);
+    const grass = gltf.scene.getObjectByName('world_grass');
+    const cover = grass ? bakeGroundCover(grass) : null;
     const surfaces = { wood: 'bark', leaves: 'canopy', grass: 'grass', sand: 'sand', stone: 'stone' };
+    if (cover) surfaces.grass = surfaces.sand = surfaces.dirt = 'islandGround';
     for (const [name, pattern] of Object.entries(surfaces)) {
       const mesh = gltf.scene.getObjectByName('world_' + name);
       if (!mesh) continue;
-      detailIslandSurface(mesh.material, pattern);
+      detailIslandSurface(mesh.material, pattern, pattern === 'islandGround' ? cover : undefined);
       if (name === 'leaves') animateIslandCanopy(mesh, canopyTime);
     }
     const planks = gltf.scene.getObjectByName('world_planks');
     if (planks) detailBuildingMaterial(planks.material);
     worlds.blender.add(gltf.scene);
     const sand = gltf.scene.getObjectByName('world_sand');
-    const grass = gltf.scene.getObjectByName('world_grass');
     const shore = bakeShoreDistance([sand, grass], WATER_TOP);
     gradeHills(grass, sand, WATER_TOP);
     addIslandPaths(gltf.scene, grass, sand);
@@ -1176,6 +1209,8 @@ loader.load(
     worldLoaded = true;
     placeStallCat();
     placeClanCats();
+    christmasStory.placeHomeClues((x, z) => groundBelow(x, z, 30));
+    avaFlowers.place('blender', (x, z) => groundBelow(x, z, 30));
     placeFisherman();
     if (gatewayAccess) raiseGateway({ restore: true });
     respawn();
@@ -1525,11 +1560,26 @@ function tryInteract() {
   }
   // a line out at the jetty end wins over everything: E is the strike key
   if (fishing.phase !== 'idle' && nearJettyTip()) { fishingInput(); return; }
+  const avaReply = avaFlowers.interact(player, activeWorld, rowingBoat.aboard);
+  if (avaReply) { showMessage(avaReply, 4); return; }
+  if (activeWorld === 'blender') {
+    const boatReply = rowingBoat.interact(player);
+    if (boatReply) {
+      velocity.set(0, 0, 0);
+      showMessage(boatReply, 4);
+      return;
+    }
+  }
   const t = talkTarget();
   if (t) { openDialogue(t); return; }
   if (activeWorld === 'blender') {
     const christmasReply = christmasStory.interact(player);
-    if (christmasReply) { showMessage(christmasReply); return; }
+    if (christmasReply) {
+      const wasLocked = !townScenery.parent;
+      syncTownUnlock();
+      showMessage(wasLocked && townScenery.parent ? 'You found Button! The bridge to Flower Town is open.' : christmasReply);
+      return;
+    }
   }
   // learned the lesson and holding the rod: cast from the very end
   if (nearJettyTip() && hasRod && learnedFishing) { startFishing(); return; }
@@ -1615,7 +1665,7 @@ function talkTarget() {
   consider(stallCat, 'shop');
   consider(fisherman, 'fish', FISH_TALK_RANGE);
   for (const c of clanCats) consider(c, 'clan');
-  if (activeWorld === 'blender') consider(christmasStory.grandma, 'grandma');
+  if (activeWorld === 'blender' && christmasStory.townUnlocked()) consider(christmasStory.grandma, 'grandma');
   if (activeWorld === 'flight') {
     consider(hangar.mechanic, 'mechanic', 2.4);
     consider(buildersYard.bruno, 'bruno', 2.5);
@@ -1976,6 +2026,7 @@ function renderInventory() {
     ['Fishing rod', Number(hasRod)],
     ['Headlamp', Number(hasHeadlamp)],
     [NORTH_POLE_GIFT.name, Number(hasNorthPoleGift), NORTH_POLE_GIFT.description],
+    ...avaFlowers.collection,
   ].filter(([, count]) => count > 0);
   inventoryList.replaceChildren();
   if (!items.length) {
@@ -2034,6 +2085,7 @@ for (const menu of [questMenu, itemMenu]) {
 
 const keys = new Set();
 let lastTap = 0; // timestamp of the previous T tap (dev "tt" combo)
+let lastTownTap = -Infinity;
 // List 5 item 25: true while the opening cutscene owns the screen — all game
 // input and the gameplay loop are suspended until the handoff runs.
 let introActive = true;
@@ -2045,6 +2097,23 @@ export function setDeathStarEncounterActive(active) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyT' && e.shiftKey) {
+    const editing = e.target instanceof HTMLElement
+      && (e.target.isContentEditable || e.target.matches('input, textarea, select'));
+    if (editing || e.repeat || !worldLoaded || activeWorld !== 'blender'
+        || introActive || gameMenu || dialogueOpen || journalOpen) {
+      lastTownTap = -Infinity;
+      return;
+    }
+    const now = performance.now();
+    if (now - lastTownTap <= 1000) {
+      questLog.complete('lost-kitten');
+      syncTownUnlock();
+      showMessage('Test shortcut: Flower Town is open.', 3);
+      lastTownTap = -Infinity;
+    } else lastTownTap = now;
+    return;
+  }
   if (gameMenu) {
     if (!e.repeat && (e.code === gameMenu.key || e.code === 'Escape')) {
       e.preventDefault();
@@ -2237,6 +2306,8 @@ function setWorld(name) {
   setFinaleDialogue(null);
   islandDefense.stop();
   activeWorld = name;
+  rowingBoat.reset();
+  rowingBoat.group.visible = name === 'blender';
   dressFishermanForFlight(fisherman.group, name === 'flight');
   worlds.blender.visible = name === 'blender';
   islandExpansion.group.visible = worlds.blender.visible;
@@ -2330,7 +2401,7 @@ function surfaceHit(x, z, fromY, maxDist = 200) {
   ray.set(new THREE.Vector3(x, fromY, z), DOWN);
   ray.far = maxDist;
   const hits = ray.intersectObject(activeRoot(), true);
-  if (activeWorld === 'blender') {
+  if (activeWorld === 'blender' && townScenery.parent) {
     const [terrain] = ray.intersectObjects(islandExpansion.collisionMeshes(x, z), false);
     if (terrain && (!hits.length || terrain.distance < hits[0].distance)) return terrain;
   }
@@ -2624,7 +2695,7 @@ function blocked(pos, dir, dist) {
       ray.set(sideOrigin, dir);
       ray.far = dist + PLAYER_RADIUS;
       if (ray.intersectObject(activeRoot(), true).length) return true;
-      if (activeWorld === 'blender' && ray.intersectObjects(
+      if (activeWorld === 'blender' && townScenery.parent && ray.intersectObjects(
         islandExpansion.collisionMeshes(sideOrigin.x, sideOrigin.z, ray.far), false,
       ).length) return true;
     }
@@ -2734,6 +2805,13 @@ function updatePlayer(dt) {
   if (player.y < -30) respawn();
 }
 
+function updateRowing(dt, time) {
+  rowingBoat.update(dt, time, keys, player, (x, z) => {
+    const surface = surfaceHit(x, z, 12);
+    return !surface || isWaterHit(surface.object) || surface.point.y <= WATER_TOP;
+  });
+}
+
 // ---------------------------------------------------------------- camera
 const THIRD_DIST = 4.5;   // how far from the cat the camera sits
 const THIRD_HEIGHT = 1.6; // how far above the feet
@@ -2825,13 +2903,16 @@ function updateCamera(dt) {
 // Debug handle for headless testing (Playwright browser_evaluate).
 if (DEBUG) window.__game = {
   christmasStory, questLog, fleet,
+  get avaCollection() { return avaFlowers.collection; },
+  get rowing() { return { aboard: rowingBoat.aboard, position: rowingBoat.group.position.toArray() }; },
+  stepRowing: dt => updateRowing(Math.min(0.1, Math.max(0, dt)), canopyTime.value),
   toggleNozzles: () => aircraft.toggleVertical(),
   get nozzleMode() { return aircraft.state.vertical ? 'vertical' : 'wing-borne'; },
   get aircraftState() { return { ...aircraft.state, position: aircraft.group.position.clone() }; },
   get aircraftProfile() { return { id: aircraft.modelId, ...aircraft.profile }; },
   get wallet() { return flowers.inventory.coins; },
   setWallet: amount => { flowers.inventory.coins = amount; },
-  get expansion() { return { loadedChunks: islandExpansion.loadedChunks }; },
+  get expansion() { return { unlocked: !!townScenery.parent, loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings: flightBank.savings,
@@ -2988,7 +3069,7 @@ if (DEBUG) window.__game = {
   stepWalk(x, z) {
     setThirdPerson(true);
     catYaw = Math.atan2(x - player.x, z - player.z);
-    if (activeWorld === 'blender') islandExpansion.update(player.x, player.z);
+    if (activeWorld === 'blender' && townScenery.parent) islandExpansion.update(player.x, player.z);
     keys.add('KeyW');
     updatePlayer(0.05);
     keys.delete('KeyW');
@@ -3140,6 +3221,10 @@ function updateHud(dt) {
   else if (dialogueOpen || journalOpen) hint = '';
   else if (islandDefense.active) hint = islandDefense.cinematic ? '' : DEFENSE_GUIDANCE;
   else if (safeOpen) hint = '1 deposit - 2 withdraw - E close';
+  else if (!flightMode.active && !flightMode.boarding
+    && (hint = avaFlowers.hint(player, activeWorld, rowingBoat.aboard))) { /* flower action */ }
+  else if (activeWorld === 'blender' && fishing.phase === 'idle'
+    && (hint = rowingBoat.hint(player))) { /* boat action */ }
   else if (nearGateway()) hint = 'Step into the black stone to cross worlds';
   else if (activeWorld === 'flight') {
     // Flight world hints (Phase 3)
@@ -3285,10 +3370,11 @@ renderer.setAnimationLoop(() => {
   }
   if (introActive || gameMenu || tryQuestEnding()) return;
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
-  if (activeWorld === 'blender') islandExpansion.update(player.x, player.z);
+  if (activeWorld === 'blender' && townScenery.parent) islandExpansion.update(player.x, player.z);
   // Boarding freezes the player at the nose (the crew are seated in the
   // cockpit); flying hands the player position to the aircraft below.
-  if (!flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);
+  if (activeWorld === 'blender') updateRowing(dt, canopyTime.value);
+  if (!rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);
   const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
   const moving = keys.has('KeyW') || keys.has('KeyS');
   const turning = keys.has('KeyA') || keys.has('KeyD');
@@ -3306,11 +3392,15 @@ renderer.setAnimationLoop(() => {
   canopyTime.value += dt;
   runwayJobs.update(dt);
   const islandTime = dayNight.getTime();
+  avaFlowers.update(dt, canopyTime.value, dayNight.getNight(), activeWorld, player);
   if (activeWorld === 'blender') {
     christmasStory.update(player, canopyTime.value, islandTime.hours);
-    flowerTown.setNight(dayNight.getNight(), player);
+    flowerTown.setNight(dayNight.getNight(), player, islandTime);
   }
-  if (activeWorld === 'flight') builderShop.update(canopyTime.value, dayNight.getNight(), runwayJobs.isExtended('volcanic'));
+  if (activeWorld === 'flight') {
+    hangar.mechanic.update(canopyTime.value);
+    builderShop.update(canopyTime.value, dayNight.getNight(), runwayJobs.isExtended('volcanic'));
+  }
   islandWeather.update(dt, islandTime.hours + islandTime.minutes / 60, player, activeWorld === 'blender');
   flowers.setNight(dayNight.getNight(), dt);
   if (!dayNight.isDarkNow() || activeWorld !== 'blender') headlampOn = false;

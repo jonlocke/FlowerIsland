@@ -21,7 +21,7 @@ QUESTS.push({ id: 'flower-thief', name: 'The Flower Thief', giver: 'Storm',
   objective: 'Follow a trail of petals and paw prints to find the flower thief.', target: 3, counter: 'clues' });
 
 QUESTS.push({ id: 'lost-kitten', name: 'The Lost Kitten', giver: 'Thistle',
-  objective: 'Ask around the town shops and check the flower basket.', target: 3, counter: 'shop clues' });
+  objective: 'Follow Button’s clues on Flower Island to open the bridge to town.', target: 3, counter: 'clues' });
 
 QUESTS.push({ id: 'flower-show', name: 'The Flower Show', giver: 'Ember',
   objective: 'Pick one bloom from each meadow and show Grandma your collection.', target: 5, counter: 'meadow blooms' });

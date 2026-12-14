@@ -6,6 +6,41 @@ const EXTENT = LAND_SIZE + MARGIN * 2;
 const RESOLUTION = EXTENT * 5;
 const MAX_DISTANCE = 3;
 
+// Use the baked grass footprint as a soft field shared across every terrain mesh.
+export function bakeGroundCover(grass) {
+  const cells = new Uint8Array(LAND_SIZE * LAND_SIZE);
+  const { position, normal } = grass.geometry.attributes;
+  const index = grass.geometry.index;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+    if (normal.getY(a) < 0.9) continue;
+    const x = Math.floor(Math.min(position.getX(a), position.getX(b), position.getX(c)));
+    const z = Math.floor(Math.min(position.getZ(a), position.getZ(b), position.getZ(c)));
+    if (x >= 0 && z >= 0 && x < LAND_SIZE && z < LAND_SIZE) cells[z * LAND_SIZE + x] = 1;
+  }
+  const cover = new Uint8Array(cells.length);
+  const weights = [1, 4, 6, 4, 1];
+  for (let z = 0; z < LAND_SIZE; z++) {
+    for (let x = 0; x < LAND_SIZE; x++) {
+      let sample = 0;
+      for (let dz = -2; dz <= 2; dz++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const px = x + dx, pz = z + dz;
+          if (px >= 0 && pz >= 0 && px < LAND_SIZE && pz < LAND_SIZE) {
+            sample += cells[pz * LAND_SIZE + px] * weights[dx + 2] * weights[dz + 2];
+          }
+        }
+      }
+      cover[z * LAND_SIZE + x] = Math.round(sample * 255 / 256);
+    }
+  }
+  const texture = new T.DataTexture(cover, LAND_SIZE, LAND_SIZE, T.RedFormat);
+  texture.minFilter = texture.magFilter = T.LinearFilter;
+  texture.name = 'Flower Island ground cover';
+  texture.needsUpdate = true;
+  return texture;
+}
+
 export function flattenShoreWater(water, waterLevel) {
   if (!water) return;
   const original = water.geometry;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeBox, townSign } from './flowerTown.js';
-import { makeTownPerson } from './christmasStory.js';
+import { createTownPerson } from './fisherman.js';
 
 function cone(group, x, y, z) {
   const mesh = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.52, 8), new THREE.MeshLambertMaterial({ color: 0xe58c36 }));
@@ -34,9 +34,7 @@ export function createBuildersYard() {
   cone(group, 2.1, 3.1, -10.35);
   cone(group, 8.5, 3.1, -10.35);
   makeBox(group, 5.7, 3.53, -12.5, 2.2, 0.88, 0.55, 0x92684c);
-  const bruno = makeTownPerson('Bruno', 0xda752b, 0xe8c148);
-  makeBox(bruno.group, 0, 1.61, 0.085, 0.52, 0.055, 0.48, 0xe8c148);
-  makeBox(bruno.group, 0, 0.95, 0.314, 0.41, 0.44, 0.035, 0xe8d453);
+  const bruno = createTownPerson('builder');
   bruno.group.position.set(5.7, 3.08, -13.0);
   const marker = townSign('!', 0.64);
   marker.scale.y = 3;

@@ -107,6 +107,7 @@ function hash(ix, iz) {
 }
 
 export function createFlowers() {
+  let expansionUnlocked = false;
   const group = new THREE.Group();
   group.name = 'flowers';
   const inventory = { red: 0, yellow: 0, blue: 0, purple: 0, bundles: 0, coins: 0 };
@@ -183,6 +184,8 @@ export function createFlowers() {
         const blooms = patch.filter(slot => slot.userData.species === species);
         const mesh = new THREE.InstancedMesh(flowerGeometry(species),
           species === 'purple' ? glowMaterial : commonMaterial, blooms.length);
+        mesh.userData.expansion = blooms[0].position.z < -15;
+        mesh.visible = !mesh.userData.expansion || expansionUnlocked;
         group.add(mesh);
         blooms.forEach((slot, index) => {
           Object.assign(slot, { mesh, index });
@@ -198,7 +201,7 @@ export function createFlowers() {
     let nearestHit = PICK_RANGE;
     let best = null;
     for (const slot of slots) {
-      if (slot.picked) continue;
+      if (slot.picked || !slot.mesh.visible) continue;
       probe.copy(slot.position);
       probe.y += SPECIES[slot.userData.species].height * slot.size;
       probe.sub(origin);
@@ -224,7 +227,7 @@ export function createFlowers() {
     let best = null;
     let distance = maxDist * maxDist;
     for (const slot of slots) {
-      if (slot.picked) continue;
+      if (slot.picked || !slot.mesh.visible) continue;
       probe.copy(slot.position);
       probe.y += SPECIES[slot.userData.species].height * slot.size;
       const squared = probe.distanceToSquared(origin);
@@ -287,6 +290,12 @@ export function createFlowers() {
 
   return {
     group, inventory, populate, aimFlower, nearest, respawn, craftBundle, sellAtStall, setVisible, setNight,
+    setExpansionUnlocked(unlocked) {
+      expansionUnlocked = unlocked;
+      for (const patch of group.children) {
+        if (patch.userData.expansion) patch.visible = unlocked;
+      }
+    },
     get lastPicked() { return lastPicked; },
     pick: (origin, dir) => take(aimFlower(origin, dir)),
     pickNearest: origin => take(nearest(origin)),
