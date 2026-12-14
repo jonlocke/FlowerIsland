@@ -7,6 +7,7 @@
 2. Bring orchards and greenery up to the Flower Town standard.
    [DONE — Added instanced branch structure, layered crowns, orchard fruit and weeping willows in src/islandVillages.js]
 3. Document the visual standard and link it from the repository.
+   [DONE — Documented the Flower Town visual standard, with reference links in docs/STYLE.md, README.md and Features-and-fixes.md]
 4. Ground hilltop trees and scenery, support sloped foundations and audit buried bases.
 5. Pitch Firestar on slopes and add a downhill bottom-slide.
 6. Avoid terrain and building clipping in third person.
