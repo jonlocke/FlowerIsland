@@ -6,6 +6,7 @@
 2) Add automatic and selectable quality tiers.
    [DONE — Added device-based graphics defaults and an inventory setting, with rendering, weather and chunk budgets in src/quality.js and the associated systems.]
 3) Support iOS/iPadOS Safari and Home Screen play.
+   [DONE — Added the iOS viewport, safe-area layout, audio unlock, portrait hint, manifest and icons in index.html, src/main.js, src/style.css and public/.]
 4) Enable LAN and Tailscale serving and document play in PHONE.md.
 5) Document multiplayer readiness and a path from PC to hosted play.
 

@@ -32,7 +32,7 @@ import { createIslandExpansion } from './islandExpansion.js';
 // chest height, with a small automatic step-up for 1-block steps.
 
 import * as THREE from 'three';
-import { bindQualitySettings, getQuality } from './quality.js';
+import { bindQualitySettings, getQuality, tabletDevice } from './quality.js';
 import { bindings, createPlayerInput } from './playerInput.js';
 import { mountTouchControls } from './touchControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
@@ -1233,6 +1233,9 @@ const touchOverride = new URLSearchParams(location.search).get('touch');
 const touchEnabled = touchOverride === '1' || (touchOverride !== '0' &&
   (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
 document.body.classList.toggle('touch-play', touchEnabled);
+document.body.classList.toggle('phone-play', touchEnabled && !tabletDevice() &&
+  Math.min(screen.width, screen.height) < 600);
+window.addEventListener('touchend', () => { initAudio(); }, { once: true, passive: true, capture: true });
 const controls = touchEnabled ? Object.assign(new THREE.EventDispatcher(), {
   isLocked: false,
   lock() {
@@ -3438,6 +3441,7 @@ renderer.setAnimationLoop(() => {
       else layout = safeOpen ? 'safe' : 'ground';
     }
     updateTouch(layout);
+    document.body.classList.toggle('touch-in-game', Boolean(layout));
   }
   if (!openingCard.hidden) {
     if (worldLoaded) {

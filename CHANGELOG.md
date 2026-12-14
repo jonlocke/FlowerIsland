@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Flower Island touch devices (WORK-145)
 
+- Added iOS safe-area and audio handling, a phone rotation hint, and Home Screen metadata and icons.
 - Added automatic phone and tablet graphics tiers and a quality override under Inventory.
 - Added touch walking, camera drag, ground and flight controls, and a shared player input interface.
 - Kept interactive dialogue fixed on screen and paused the idle camera while it is open.

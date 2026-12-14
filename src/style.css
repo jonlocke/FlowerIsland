@@ -282,3 +282,44 @@ canvas { display: block; }
 #quality-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #quality-select { font: inherit; }
 .touch-play #quality-select { min-height: var(--touch-target); }
+
+/* Keep iOS browser chrome and Home Screen cutouts clear of game controls. */
+html, body { overscroll-behavior: none; }
+.touch-play {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+.touch-play #opening-loading, .touch-play #overlay, .touch-play .game-menu {
+  box-sizing: border-box;
+  padding: max(10px, var(--safe-top)) max(12px, var(--safe-right))
+    max(10px, var(--safe-bottom)) max(12px, var(--safe-left));
+}
+.touch-play #hud { top: calc(10px + var(--safe-top)); left: calc(12px + var(--safe-left)); }
+.touch-play #stats { top: calc(55px + var(--safe-top)); left: calc(12px + var(--safe-left));
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px); }
+.touch-play #quests-button { top: calc(9px + var(--safe-top)); right: calc(12px + var(--safe-right)); }
+.touch-play #inventory-button { top: calc(9px + var(--safe-top)); right: calc(111px + var(--safe-right)); }
+.touch-play #message { top: calc(96px + var(--safe-top)); left: calc(12px + var(--safe-left)); }
+.touch-play #hint { bottom: calc(8px + var(--safe-bottom)); }
+.touch-play .touch-stick { left: calc(12px + var(--safe-left)); bottom: calc(14px + var(--safe-bottom)); }
+.touch-play .touch-actions { right: calc(12px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
+.touch-play #intro-skip { right: calc(16px + var(--safe-right)); bottom: calc(16px + var(--safe-bottom)); }
+.touch-play :is(#journal, #dialogue, .game-menu section) {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px);
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
+  overscroll-behavior: contain;
+}
+.touch-play :is(button, select, #overlay, #jr-entries, #dialogue, .game-menu section) { touch-action: manipulation; }
+.touch-play #touch-controls button { touch-action: none; }
+.touch-play #quality-select { font-size: 16px; }
+#rotate-phone { display: none; }
+@media (orientation: portrait) {
+  .phone-play.touch-in-game #rotate-phone {
+    display: block; position: fixed; z-index: 5; left: 50%; transform: translateX(-50%);
+    bottom: calc(150px + var(--safe-bottom)); width: max-content; max-width: 90vw;
+    margin: 0; padding: 6px 9px; border-radius: 8px; background: #263e34e6;
+    color: #fff2d2; font: 600 12px system-ui, sans-serif; pointer-events: none;
+  }
+}
