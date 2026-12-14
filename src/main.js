@@ -70,6 +70,7 @@ import { befriend, createClan, LIKES, tickClan } from './clan.js';
 import { createClanPanel } from './clanPanel.js';
 import { addCatch, createClanProps, prey, startPatrol, updatePatrol } from './clanHunt.js';
 import { beginSunbathe, createClanForest, endSunbathe, trailhead } from './clanForest.js';
+import { atPatrolStop } from './clanPatrolRoute.js';
 import { startPreyGame } from './clanMinigames.js';
 import { askCinderpelt, createClanMedicine } from './clanMedicine.js';
 import { getFinaleApron, getFinaleCast, sampleFinaleBoarding, PILOT_SEAT, FINALE_BOARDING_SEATED } from './finaleBoarding.js';
@@ -2295,6 +2296,15 @@ function returnFromForest() {
   showMessage(`${cats[0].name} brought home ${haul}. Well done, patrol!`, 5);
 }
 
+function currentPatrolStop() {
+  return clanForest.patrolStops[clan.forestTrip.stop];
+}
+
+function nextPatrolStop() {
+  clan.forestTrip.stop++;
+  showMessage(currentPatrolStop().goal, 5);
+}
+
 function interactWithClanForest() {
   if (clan.sunbathing) {
     const { third } = clan.sunbathing;
@@ -2302,11 +2312,25 @@ function interactWithClanForest() {
     setThirdPerson(third);
     return true;
   }
-  if (clan.forestTrip && Math.hypot(player.x - trailhead.x, player.z - trailhead.z) < 2.1) {
-    returnFromForest();
-    return true;
+  const trip = clan.forestTrip;
+  const stop = trip && currentPatrolStop();
+  const reached = stop && atPatrolStop(player, stop);
+  if (trip) {
+    if (activeWorld !== 'blender' || rowingBoat.aboard || islandDefense.active) return false;
+    if (atPatrolStop(player, trailhead)) {
+      returnFromForest();
+      return true;
+    }
+    if (!reached) {
+      showMessage(stop.goal, 4);
+      return true;
+    }
+    if (!prey[stop.id] || stop.id === 'shrew') {
+      nextPatrolStop();
+      return true;
+    }
   }
-  const spot = forestSpot();
+  const spot = stop || forestSpot();
   if (!spot) return false;
   if (spot.id === 'sun') {
     const third = thirdPerson;
@@ -2332,7 +2356,7 @@ function interactWithClanForest() {
         showMessage(`You brought ${haul} to the fresh-kill pile!`, 5);
         saveClan(clan);
       }
-      if (clan.forestTrip) returnFromForest();
+      if (trip && clan.forestTrip === trip) nextPatrolStop();
     },
   });
   controls.unlock();
@@ -2340,16 +2364,22 @@ function interactWithClanForest() {
 }
 
 function joinClanPatrol(cats) {
+  if (clan.forestTrip) {
+    closeGameMenu();
+    showMessage(currentPatrolStop().goal, 5);
+    return;
+  }
   if (activeWorld !== 'blender' || !townScenery.parent || islandDefense.active || rowingBoat.aboard) {
     closeGameMenu();
     showMessage('Meet Leafkit at camp to open the way to Town Wood. You can send the patrol ahead for now.', 5);
     return;
   }
-  clan.forestTrip = { cats, position: player.clone() };
+  clan.forestTrip = { cats, position: player.clone(), stop: 0,
+    lead: new THREE.Vector2(trailhead.x, trailhead.z), heading: Math.PI / 2 };
   player.set(trailhead.x, trailhead.y, trailhead.z);
   velocity.set(0, 0, 0);
   closeGameMenu();
-  showMessage('Town Wood! Follow the trail to look for prey or find a sunny rock.', 5);
+  showMessage('Follow your patrol. ' + currentPatrolStop().goal + '!', 5);
 }
 
 const clanPanel = createClanPanel(clan, document.getElementById('clan-roster'), cats => {
@@ -3818,7 +3848,12 @@ function updateHud(dt) {
   } else if (activeWorld === 'blender') {
     const huntSpot = forestSpot();
     if (clan.sunbathing) hint = 'E - get up';
-    else if (clan.forestTrip && Math.hypot(player.x - trailhead.x, player.z - trailhead.z) < 2.1) hint = 'E - return to camp';
+    else if (clan.forestTrip) {
+      const stop = currentPatrolStop();
+      if (atPatrolStop(player, stop)) hint = `E - ${stop.goal}`;
+      else if (atPatrolStop(player, trailhead)) hint = `E - return to camp · Next: ${stop.label}`;
+      else hint = `Follow your patrol to ${stop.label} · ${stop.goal}`;
+    }
     else if (huntSpot?.id === 'sun') hint = 'E - sunbathe on the warm rock';
     else if (huntSpot) hint = `E - look for ${prey[huntSpot.id].plural}`;
     else if (!rowingBoat.aboard && medicine.near(player)) hint = 'E - ask Cinderpelt to help';
@@ -4075,7 +4110,7 @@ renderer.setAnimationLoop(() => {
   for (const cat of clanCats) cat.update(dt, player);
   if (activeWorld === 'blender') medicine.update(dt, elapsed, player, clanGround);
   updateClanNeeds(dt);
-  if (activeWorld === 'blender') clanForest.update(clan, elapsed, christmasStory.home, islandGroundHeight);
+  if (activeWorld === 'blender') clanForest.update(clan, elapsed, christmasStory.home, islandGroundHeight, player);
   if (foxBoats.group.visible) foxBoats.update(dt, elapsed);
   if (flightFoxBoats.group.visible) flightFoxBoats.update(dt, elapsed);
   if (flightWorldData) updateForestCulling(flightWorldData.group, camera, quality.forestDistance);

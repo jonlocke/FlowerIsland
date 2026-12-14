@@ -4,6 +4,7 @@ import { createClanCat } from './cat.js';
 import { befriend, LIKES, roster } from './clan.js';
 import { prey } from './clanHunt.js';
 import { expansionSurfaceHeight as ground } from './islandExpansion.js';
+import { createPatrolGuide, createPatrolStops, walkPatrol } from './clanPatrolRoute.js';
 
 export const trailhead = { x: 45, y: ground(45, -100), z: -100 };
 const sites = [
@@ -93,19 +94,25 @@ export function createClanForest() {
   const patrolModels = new Map();
   const patrolPack = new THREE.Group();
   group.add(patrolPack);
-  const route = [[43, -100], [48, -100], [52, -100], [56, -98.5], [60, -100]];
+  const patrolStops = createPatrolStops(spots, trailhead);
+  const showGuide = createPatrolGuide(group, patrolStops);
+  const route = [trailhead, ...patrolStops].map(({ x, z }) => [x, z]);
   const campRoute = [[14.3, 12.5], [15.4, 10], [16, 6.7], [16, 4], [16, 1.3]];
+  let lastTime = 0;
 
-  function updatePatrol(clan, time, camp, campGround) {
-    const members = clan.patrol?.cats ?? clan.forestTrip?.cats;
+  function updatePatrol(clan, time, camp, campGround, player, dt) {
+    const trip = clan.forestTrip;
+    showGuide(trip, player);
+    const members = trip?.cats ?? clan.patrol?.cats;
     patrolPack.visible = !!members;
     if (!members) return;
     for (const model of patrolModels.values()) model.group.visible = false;
-    const phase = clan.patrol ? (performance.now() - clan.patrol.started) / 1000 : time;
-    const nearCamp = !!clan.patrol && (phase < 5 || phase > 20);
+    const phase = clan.patrol ? (performance.now() - clan.patrol.started) / 1000 : 0;
+    const nearCamp = !trip && (phase < 5 || phase > 20);
     const parent = nearCamp ? camp : group;
     if (patrolPack.parent !== parent) parent.add(patrolPack);
     const path = nearCamp ? campRoute : route;
+    const walking = trip ? walkPatrol(trip, patrolStops[trip.stop], dt) : true;
     for (let index = 0; index < members.length; index++) {
       const member = members[index];
       if (!patrolModels.has(member.name)) {
@@ -118,21 +125,21 @@ export function createClanForest() {
       }
       const { group: actor } = patrolModels.get(member.name);
       actor.visible = true;
-      const step = ((phase * 0.42 + route.length * 2 - index * 0.31) % 8);
-      const forward = nearCamp ? phase < 5 : step < 4;
-      const progress = nearCamp ? THREE.MathUtils.clamp((forward ? phase : 24 - phase) - index * 0.3, 0, 4)
-        : forward ? step : 8 - step;
-      const leg = Math.min(3, Math.floor(progress));
+      const forward = !nearCamp || phase < 5;
+      const step = nearCamp ? (forward ? phase : 24 - phase) : (phase - 5) / 3;
+      const progress = THREE.MathUtils.clamp(step - index * 0.18, 0, path.length - 1);
+      const leg = Math.min(path.length - 2, Math.floor(progress));
       const fraction = progress - leg;
       const [ax, az] = path[leg];
       const [bx, bz] = path[leg + 1];
-      const x = THREE.MathUtils.lerp(ax, bx, fraction);
-      const z = THREE.MathUtils.lerp(az, bz, fraction) + index * 0.32;
+      const heading = trip?.heading ?? (Math.atan2(bx - ax, bz - az) + (forward ? 0 : Math.PI));
+      const x = trip ? trip.lead.x - Math.sin(heading) * index * 0.5 : THREE.MathUtils.lerp(ax, bx, fraction);
+      const z = trip ? trip.lead.y - Math.cos(heading) * index * 0.5 : THREE.MathUtils.lerp(az, bz, fraction) + index * 0.32;
       const height = nearCamp ? (campGround(x, z) ?? 3.2) : ground(x, z);
-      actor.position.set(x, height + Math.abs(Math.sin(time * 12 + index)) * 0.045, z);
-      actor.rotation.y = Math.atan2(bx - ax, bz - az) + (forward ? 0 : Math.PI);
+      actor.position.set(x, height + (walking ? Math.abs(Math.sin(time * 12 + index)) * 0.045 : 0), z);
+      actor.rotation.y = heading;
       const { parts } = actor.userData;
-      const swing = Math.sin(time * 11 + index) * 0.42;
+      const swing = walking ? Math.sin(time * 11 + index) * 0.42 : 0;
       parts.legFL.rotation.x = parts.legBR.rotation.x = swing;
       parts.legFR.rotation.x = parts.legBL.rotation.x = -swing;
     }
@@ -144,7 +151,7 @@ export function createClanForest() {
   group.add(motes);
 
   return {
-    group, spots,
+    group, spots, patrolStops,
     near(player) {
       let closest = 2.4 ** 2;
       let match = null;
@@ -156,9 +163,10 @@ export function createClanForest() {
       }
       return match;
     },
-    update(clan, time, camp, campGround) {
+    update(clan, time, camp, campGround, player) {
       companion.group.visible = !!clan.sunbathing;
-      updatePatrol(clan, time, camp, campGround);
+      updatePatrol(clan, time, camp, campGround, player, Math.min(0.1, time - lastTime));
+      lastTime = time;
       motes.visible = !!clan.sunbathing;
       if (clan.sunbathing) {
         const { spot } = clan.sunbathing;
