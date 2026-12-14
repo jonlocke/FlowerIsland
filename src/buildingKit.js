@@ -127,6 +127,7 @@ export function addTownBuilding(group, building, glass, bulbs, shop, w, d, eaves
     bulbs.add(new THREE.IcosahedronGeometry(size, 0), color, x, y, z);
   const { x, z, color, name } = shop;
   const front = d / 2;
+  const doorWidth = post ? 1.95 : 1.6;
   const trim = timber;
   const box = (dx, dy, dz, ...shape) => building.box(x + dx, base + dy, z + dz, ...shape);
   const beam = (ax, ay, bx, by, dz, depth = 0.15) =>
@@ -152,7 +153,6 @@ export function addTownBuilding(group, building, glass, bulbs, shop, w, d, eaves
   }
   box(0, eaves / 2, -front, w, eaves, 0.24, color);
   box(0, eaves / 2 + 1.22, front, w, eaves - 2.44, 0.23, color);
-  const doorWidth = post ? 1.95 : 1.6;
   for (const side of [-1, 1]) {
     box(side * (w / 2 - 0.11), eaves / 2, 0, 0.22, eaves, d, color);
     box(side * (w + doorWidth) / 4, 1.22, front, (w - doorWidth) / 2, 2.44, 0.23, color);
