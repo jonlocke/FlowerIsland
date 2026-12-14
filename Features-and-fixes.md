@@ -11,6 +11,7 @@
 4. Ground hilltop trees and scenery, support sloped foundations and audit buried bases.
    [DONE — Matched scenery roots to the rendered expansion triangles, corrected fir offsets and added slope foundations and a debug audit in src/islandExpansion.js, src/townWood.js, src/islandVillages.js, src/buildingKit.js and src/main.js]
 5. Pitch Firestar on slopes and add a downhill bottom-slide.
+   [DONE — Added Firestar slope pitch, downhill momentum, steering, seated pose and a short puff in src/main.js and src/cat.js]
 6. Avoid terrain and building clipping in third person.
 7. Spawn pickable meadow flowers in clumps of one to four.
 [List 9 WORK-146]

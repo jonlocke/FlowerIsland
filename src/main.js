@@ -2771,6 +2771,39 @@ function blocked(pos, dir, dist) {
 const sideDirs = [new THREE.Vector3()];
 const forward = new THREE.Vector3();
 const moveVec = new THREE.Vector3();
+const SLIDE_DURATION = 1.35;
+const SLIDE_GRADE = Math.tan(27 * Math.PI / 180);
+const slideDirection = new THREE.Vector3();
+const slopeNormal = new THREE.Vector3();
+const slopeNormalMatrix = new THREE.Matrix3();
+let slopePitch = 0;
+let slideTime = 0;
+let slideCooldown = 0;
+let downhillTime = 0;
+let slidePuff;
+let puffTime = 0;
+
+function startSlidePuff() {
+  if (!slidePuff) {
+    slidePuff = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0),
+      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+    scene.add(slidePuff);
+  }
+  slidePuff.position.copy(player);
+  slidePuff.material.color.setHex(player.y > 11 ? 0xe8eef4 : 0xa99271);
+  slidePuff.visible = true;
+  puffTime = 0.32;
+}
+
+function updateSlidePuff(dt) {
+  if (!puffTime) return;
+  puffTime = Math.max(0, puffTime - dt);
+  slidePuff.visible = puffTime > 0;
+  slidePuff.position.y += dt * 0.7;
+  slidePuff.material.opacity = puffTime * 1.35;
+  slidePuff.scale.set(0.48 - puffTime, 0.29 - puffTime * 0.62, 0.48 - puffTime);
+}
+
 function updatePlayer(dt) {
   swipeCd = Math.max(0, swipeCd - dt);
   pounceCd = Math.max(0, pounceCd - dt);
@@ -2798,6 +2831,14 @@ function updatePlayer(dt) {
   }
   const move = moveVec;
   const speed = input.has('run') ? RUN_SPEED : WALK_SPEED;
+  const wasGrounded = onGround;
+  const startY = player.y;
+  slideCooldown = Math.max(0, slideCooldown - dt);
+  slideTime = Math.max(0, slideTime - dt);
+  if (!onGround || input.has('jump') || pounceT > 0) slideTime = 0;
+  if (slideTime > 0) {
+    move.multiplyScalar(0.52).addScaledVector(slideDirection, (3.5 + 3 * slideTime) / speed);
+  }
 
   // horizontal movement one axis at a time (lets you slide along walls)
   for (const axis of ['x', 'z']) {
@@ -2853,7 +2894,10 @@ function updatePlayer(dt) {
   // ground collision: cast down from just above the feet
   // start the ray STEP_HEIGHT above the feet so fast falls can't tunnel through a block
   const hit = surfaceHit(player.x, player.z, player.y + STEP_HEIGHT, 60);
-  if (hit !== null && player.y <= hit.point.y + 0.001 && velocity.y <= 0) {
+  const canFollowSlope = wasGrounded && !input.has('jump') && hit?.face
+    && hit.point.y >= startY - Math.min(0.28, move.length() * speed * dt + 0.04);
+  let pitchTarget = 0;
+  if (hit !== null && (player.y <= hit.point.y + 0.001 || canFollowSlope) && velocity.y <= 0) {
     if (isWaterHit(hit.object)) {
       splashOut(); // the cat never stands on the water surface
     } else {
@@ -2861,10 +2905,30 @@ function updatePlayer(dt) {
       velocity.y = 0;
       onGround = true;
       pounceAir = false;
+      if (activeWorld === 'blender' && f && hit.face && !pounceT) {
+        slopeNormalMatrix.getNormalMatrix(hit.object.matrixWorld);
+        slopeNormal.copy(hit.face.normal).applyNormalMatrix(slopeNormalMatrix);
+        if (slopeNormal.y > 0.25) {
+          const facingX = thirdPerson ? Math.sin(catYaw) : forward.x;
+          const facingZ = thirdPerson ? Math.cos(catYaw) : forward.z;
+          const grade = -(slopeNormal.x * facingX + slopeNormal.z * facingZ) / slopeNormal.y;
+          pitchTarget = THREE.MathUtils.clamp(-Math.atan(grade), -0.48, 0.48);
+          downhillTime = grade * Math.sign(f) < -SLIDE_GRADE ? downhillTime + dt : 0;
+          if (downhillTime > 0.18 && slideCooldown === 0) {
+            slideDirection.set(slopeNormal.x, 0, slopeNormal.z).normalize();
+            slideTime = SLIDE_DURATION;
+            slideCooldown = 6;
+            startSlidePuff();
+          }
+        }
+      }
     }
   } else {
     onGround = false;
   }
+  if (!onGround || !f || pitchTarget === 0) downhillTime = 0;
+  if (!onGround) slideTime = 0;
+  slopePitch = THREE.MathUtils.damp(slopePitch, pitchTarget, 10, dt);
 
   // fell off the world
   if (player.y < -30) respawn();
@@ -2998,6 +3062,7 @@ if (DEBUG) window.__game = {
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings: flightBank.savings,
     catYaw, camOrbitYaw, camPitch: camOrbitPitch, hunger, thirst, hours: dayNight.getTime().hours,
+    slopePitch, sliding: slideTime > 0,
     spot: computeSpot(), swiping: swipeT > 0, pouncing: pounceAir,
   }),
   get goal() { return { lifetimeEarned, goalDone, hasRod }; },
@@ -3471,6 +3536,12 @@ renderer.setAnimationLoop(() => {
   // cockpit); flying hands the player position to the aircraft below.
   if (activeWorld === 'blender') updateRowing(dt, canopyTime.value);
   if (!rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);
+  else {
+    slideTime = 0;
+    downhillTime = 0;
+    slopePitch = 0;
+  }
+  updateSlidePuff(dt);
   const running = input.has('run');
   const moving = input.forward !== 0 || input.has('forward') || input.has('back');
   const turning = input.turn !== 0 || input.has('left') || input.has('right');
@@ -3556,6 +3627,8 @@ renderer.setAnimationLoop(() => {
       idleTime,
       swipe: swipeT > 0 ? 1 - swipeT / SWIPE_TIME : 0,
       pounce: pounceAir,
+      slopePitch,
+      sliding: slideTime > 0,
       bundle: flowers.inventory.bundles > 0,
     });
   }
