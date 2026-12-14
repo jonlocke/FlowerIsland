@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 16 WORK-161]
+
+1. Low graphics mode no longer shows a big peach ball on the horizon; Medium and High look unchanged (Jon 14 Dec).
+   [DONE — Kept the painted sky dome inside the Low camera’s far plane in src/islandHorizon.js so the flat background cannot show through.]
+
 [List 15 WORK-157]
 
 1. A top-right Clan button opens the roster (Ava 14 Dec).
