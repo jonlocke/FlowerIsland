@@ -10,6 +10,8 @@
    [DONE - Added family labels and friendship minimums when creating or loading a Clan in src/clan.js.]
 4. Patrol cats move more naturally: a loose staggered formation side by side, gentle meandering, slightly varied speed, brief sniffing or looking-around pauses and catching up, without overlapping, while still reaching each stop and returning to camp (Jon 14 Dec).
    [DONE - Added individual movement, staggered spacing, and short pauses for joined and sent patrols in src/clanPatrolRoute.js and src/clanForest.js.]
+5. The fishing mini-game shows an animated cat paw swiping into the water, with darting fish under a shimmering rippling surface, splashes, near-miss wobbles, a catch animation that flicks the fish onto the bank, and a gentle difficulty ramp (Jon 14 Dec).
+   [DONE - Drew and animated the pond, paw, fish and splash in src/clanMinigames.js, added a gradually tightening catch window, and styled the responsive pond in src/style.css.]
 
 [List 18 WORK-163]
 

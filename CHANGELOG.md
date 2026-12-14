@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Fishing now has a ginger paw swipe, darting fish under rippling water, splashes, near-miss wobbles, catches that fly onto the bank, and a gentle difficulty ramp.
+
 - Patrol cats spread out, meander, and briefly stop to sniff or look around before catching up, with space between cats on the way to each stop and back to camp.
 - Very thirsty clanmates refill Thirst and briefly show a Drinking mood. Patrol cats drink at the Town Wood pond.
 - Choose one to three cats for a hunting patrol with touch or keyboard, with three cats selected by default.

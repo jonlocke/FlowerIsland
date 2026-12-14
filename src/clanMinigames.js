@@ -4,6 +4,220 @@ import { chirp } from './audio.js';
 const duration = 50;
 const alternate = (index, count) => (index + 1 + Math.floor(Math.random() * (count - 1))) % count;
 
+const pondWidth = 480;
+const pondHeight = 164;
+const swipeDuration = 0.68;
+const strikeTime = 0.12;
+const strikeX = 236;
+const strikeY = 105;
+const bankX = 419;
+
+const fishing = {
+  title: 'Fishing at the pond',
+  instruction: 'When the fish swims into the gold ripples, tap the pond or press Swipe.',
+  labels: [],
+  create: () => ({ clock: 0, phase: -1.45, x: 110, y: 106, direction: 1, reach: 57, swipe: null }),
+  action(state) {
+    if (state.swipe && state.clock - state.swipe.start < swipeDuration) return;
+    const distance = Math.abs(state.x - strikeX);
+    const hit = distance <= state.reach;
+    state.swipe = {
+      start: state.clock, x: state.x, y: state.y, direction: state.direction,
+      hit, near: !hit && distance <= state.reach + 37,
+    };
+    if (hit) return true;
+    return state.swipe.near ? 'Almost! The fish wriggled away.' : 'Wait for the fish to reach the gold ripples.';
+  },
+  tick(state, dt) {
+    const ramp = Math.min(1, state.clock / duration);
+    state.reach = 57 - 17 * ramp;
+    // Shape the swim curve to dart through the middle and ease into turns.
+    state.phase += dt * (1.65 + 0.7 * ramp) * (1 + 0.20 * Math.sin(state.clock * 2.1));
+    const swim = Math.sin(state.phase);
+    state.x = strikeX + 127 * (1.12 * swim - 0.12 * swim ** 3);
+    state.y = 105 + 12 * Math.sin(state.phase * 1.7) + 4 * Math.sin(state.clock * 4.2);
+    state.direction = Math.cos(state.phase) >= 0 ? 1 : -1;
+  },
+};
+
+function drawFish(paint, x, y, direction, angle, tail) {
+  paint.save();
+  paint.translate(x, y);
+  paint.rotate(angle);
+  paint.scale(direction, 1);
+  paint.fillStyle = '#3c737d';
+  paint.beginPath();
+  paint.moveTo(-14, 0);
+  paint.quadraticCurveTo(-27 + tail, -15, -31 + tail, -10);
+  paint.quadraticCurveTo(-26 + tail, 0, -31 + tail, 10);
+  paint.quadraticCurveTo(-27 + tail, 15, -14, 0);
+  paint.fill();
+  paint.fillStyle = '#b7e6d1';
+  paint.beginPath();
+  paint.ellipse(0, 0, 21, 11, 0, 0, Math.PI * 2);
+  paint.fill();
+  paint.fillStyle = '#67a99e';
+  paint.beginPath();
+  paint.ellipse(-5, 3, 9, 3, -0.24, 0, Math.PI * 2);
+  paint.fill();
+  paint.fillStyle = '#193d47';
+  paint.beginPath();
+  paint.arc(12, -2.5, 2.4, 0, Math.PI * 2);
+  paint.fill();
+  paint.restore();
+}
+
+function drawFishingPaw(paint, progress) {
+  // The shoulder stays offscreen as the foreleg pivots into the pond.
+  paint.save();
+  paint.translate(333 - 97 * progress, 38 + 67 * progress);
+  paint.rotate(0.83 - 0.30 * progress);
+  paint.fillStyle = '#dc934f';
+  paint.strokeStyle = '#824728';
+  paint.lineWidth = 2.5;
+  paint.beginPath();
+  paint.moveTo(-18, -150);
+  paint.lineTo(22, -150);
+  paint.quadraticCurveTo(13, -46, 20, -11);
+  paint.bezierCurveTo(28, 0, 26, 17, 16, 18);
+  paint.quadraticCurveTo(11, 25, 3, 22);
+  paint.quadraticCurveTo(-4, 26, -11, 21);
+  paint.bezierCurveTo(-25, 23, -30, 8, -23, -7);
+  paint.quadraticCurveTo(-15, -52, -18, -150);
+  paint.fill();
+  paint.stroke();
+
+  paint.fillStyle = '#f7c385';
+  paint.beginPath();
+  paint.ellipse(-3, 9, 20, 11, 0, 0, Math.PI * 2);
+  paint.fill();
+  paint.fillStyle = '#ab602e';
+  for (const y of [-45, -29]) {
+    paint.beginPath();
+    paint.moveTo(16, y - 5);
+    paint.quadraticCurveTo(5, y - 3, -8, y + 5);
+    paint.quadraticCurveTo(5, y + 2, 17, y + 3);
+    paint.fill();
+  }
+  const claws = Math.max(0, (progress - 0.42) / 0.58);
+  if (claws > 0) {
+    paint.fillStyle = '#fff1d5';
+    for (const x of [-14, -3, 8, 18]) {
+      paint.beginPath();
+      paint.moveTo(x - 3, 17);
+      paint.quadraticCurveTo(x + 2, 18, x - 1, 18 + 12 * claws);
+      paint.lineTo(x + 5, 17);
+      paint.fill();
+    }
+  }
+  paint.restore();
+}
+
+function makePond(board) {
+  const canvas = document.createElement('canvas');
+  canvas.width = pondWidth;
+  canvas.height = pondHeight;
+  canvas.setAttribute('aria-hidden', 'true');
+  board.append(canvas);
+  const paint = canvas.getContext('2d', { alpha: false });
+  // Bake the shoreline and water colour once. Per frame only the swimmers and surface move.
+  const backdrop = document.createElement('canvas');
+  backdrop.width = pondWidth;
+  backdrop.height = pondHeight;
+  const ground = backdrop.getContext('2d');
+  const water = ground.createLinearGradient(0, 25, 0, pondHeight);
+  water.addColorStop(0, '#429c96');
+  water.addColorStop(1, '#194b64');
+  ground.fillStyle = water;
+  ground.fillRect(0, 0, pondWidth, pondHeight);
+  ground.fillStyle = '#94ab6b';
+  ground.fillRect(0, 0, pondWidth, 23);
+  ground.beginPath();
+  ground.moveTo(367, 0);
+  ground.bezierCurveTo(394, 50, 355, 108, 400, pondHeight);
+  ground.lineTo(pondWidth, pondHeight);
+  ground.lineTo(pondWidth, 0);
+  ground.fill();
+  ground.strokeStyle = '#dbbc80';
+  ground.lineWidth = 5;
+  ground.beginPath();
+  ground.moveTo(0, 23);
+  ground.quadraticCurveTo(186, 14, 377, 26);
+  ground.bezierCurveTo(391, 59, 359, 117, 400, pondHeight);
+  ground.stroke();
+  for (const [x, y, size] of [[23, 15, 9], [102, 14, 6], [411, 45, 12], [451, 64, 9], [454, 143, 10], [395, 113, 5]]) {
+    ground.fillStyle = '#657f50';
+    ground.beginPath();
+    ground.ellipse(x, y, size, 3, -0.12, 0, Math.PI * 2);
+    ground.fill();
+  }
+
+  return state => {
+    const { clock, swipe } = state;
+    const age = swipe ? clock - swipe.start : Infinity;
+    const splashAge = age - strikeTime;
+    const flight = Math.min(1, Math.max(0, splashAge / 0.47));
+    const airborne = swipe?.hit && age < swipeDuration;
+    paint.drawImage(backdrop, 0, 0);
+
+    paint.strokeStyle = Math.abs(state.x - strikeX) <= state.reach && !airborne ? '#ffe9a0' : '#d9ba6c';
+    paint.lineWidth = 2;
+    for (const scale of [1, 0.78]) {
+      paint.beginPath();
+      paint.ellipse(strikeX, strikeY, scale * state.reach, scale * 28, 0, 0, Math.PI * 2);
+      paint.stroke();
+    }
+
+    if (!airborne) {
+      const wobble = swipe?.near && splashAge >= 0 && age < swipeDuration
+        ? Math.sin(splashAge * 54) * (1 - splashAge / swipeDuration) : 0;
+      paint.globalAlpha = 0.84;
+      drawFish(paint, state.x, state.y + wobble * 6, state.direction, wobble * 0.36, 4 * Math.sin(clock * 20));
+      paint.globalAlpha = 1;
+    }
+
+    paint.lineWidth = 1.5;
+    for (let i = 0; i < 12; i++) {
+      const x = 15 + i % 4 * 88 + 15 * Math.sin(clock * 1.25 + i);
+      const y = 45 + Math.floor(i / 4) * 43 + (i % 3) * 6;
+      paint.globalAlpha = 0.24 + 0.14 * Math.sin(clock * 2 + i);
+      paint.strokeStyle = '#b9f6e6';
+      paint.beginPath();
+      paint.moveTo(x, y);
+      paint.quadraticCurveTo(x + 18, y - 4, x + 41, y);
+      paint.stroke();
+    }
+    paint.globalAlpha = 1;
+
+    if (airborne) {
+      const x = swipe.x + (bankX - swipe.x) * flight;
+      const y = swipe.y + (108 - swipe.y) * flight - 74 * Math.sin(Math.PI * flight);
+      drawFish(paint, x, y, flight === 0 ? swipe.direction : 1, flight * Math.PI * 2, 3 * Math.sin(clock * 22));
+    }
+
+    const progress = age < strikeTime ? Math.sin(age / strikeTime * Math.PI / 2)
+      : Math.max(0, 1 - splashAge / 0.42) ** 1.7;
+    drawFishingPaw(paint, progress);
+    if (splashAge >= 0 && splashAge < 0.47) {
+      const spread = splashAge / 0.47;
+      paint.globalAlpha = 1 - spread;
+      paint.strokeStyle = '#d6fff7';
+      paint.beginPath();
+      paint.ellipse(strikeX, strikeY + 12, 10 + 69 * spread, 4 + 18 * spread, 0, 0, Math.PI * 2);
+      paint.stroke();
+      paint.fillStyle = '#d6fff7';
+      for (let i = 0; i < 9; i++) {
+        const x = strikeX + (i - 4) * (4 + spread * 14);
+        const y = strikeY + 12 - Math.sin(Math.PI * spread) * (20 + (i % 3) * 14);
+        paint.beginPath();
+        paint.ellipse(x, y, 2.3, 3.6, (i - 4) * 0.14, 0, Math.PI * 2);
+        paint.fill();
+      }
+      paint.globalAlpha = 1;
+    }
+  };
+}
+
 const games = {
   bird: {
     title: 'Climb for a bird', instruction: 'Alternate paws up the trunk. At the top, pounce when the marker is in gold.',
@@ -66,17 +280,7 @@ const games = {
       }
     },
   },
-  fish: {
-    title: 'Fishing at the pond', instruction: 'Wait for a fish to swim into the gold zone, then tap the paw to swipe.',
-    labels: [], timed: true,
-    create: () => ({ clock: 0, lastCatch: -1 }),
-    action(state) {
-      const lap = Math.floor(state.clock / 2.6);
-      if (state.wave < 0.27 || state.wave > 0.75 || state.lastCatch === lap) return 'Watch for the next fish in the gold zone.';
-      state.lastCatch = lap;
-      return true;
-    },
-  },
+  fish: fishing,
   rabbit: {
     title: 'Race the rabbit', instruction: 'Cut across to its lane, then burst with the paw when the energy marker is in gold.',
     labels: ['Left lane', 'Middle lane', 'Right lane'], terrain: '▰',
@@ -234,8 +438,10 @@ export function startPreyGame(playerState, { id, parent, readStick, onExit }) {
     board.append(button);
     return button;
   });
-  const icon = drawPrey(id);
-  board.append(icon);
+  const drawPond = id === 'fish' ? makePond(board) : null;
+  const icon = drawPond ? null : drawPrey(id);
+  if (icon) board.append(icon);
+  meter.hidden = !!drawPond;
   crouch.hidden = id !== 'mouse';
   parent.append(root);
   paw.focus();
@@ -300,12 +506,14 @@ export function startPreyGame(playerState, { id, parent, readStick, onExit }) {
           }
         }
       }
-      const timed = game.timed || state.step === 5;
-      meter.classList.toggle('timed', !!timed);
-      marker.style.left = `${(timed ? state.wave : state.progress ?? 0) * 100}%`;
-      icon.hidden = (id === 'vole' || id === 'shrew') && state.target < 0;
-      if (timed && !slots.length) icon.style.left = `${10 + state.wave * 80}%`;
-      else if (slots.length) icon.style.left = `${(state.target + 0.5) * 100 / slots.length}%`;
+      if (drawPond) drawPond(state);
+      else {
+        const timed = game.timed || state.step === 5;
+        meter.classList.toggle('timed', !!timed);
+        marker.style.left = `${(timed ? state.wave : state.progress ?? 0) * 100}%`;
+        icon.hidden = (id === 'vole' || id === 'shrew') && state.target < 0;
+        if (slots.length) icon.style.left = `${(state.target + 0.5) * 100 / slots.length}%`;
+      }
       slots.forEach((slot, index) => {
         slot.classList.toggle('rustle', state.target === index);
         slot.classList.toggle('selected', state.cursor === index);
