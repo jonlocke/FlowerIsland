@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- The shopkeeper and unlocked T or touch Menu summons place the Gateway on clear land ahead of the cat.
+
+- Added touch drag camera look on the game background with simultaneous joystick movement.
+
+- Added first-gesture fullscreen and a HUD toggle with a saved opt-out, plus landscape Home Screen settings and safe-area layouts.
+
+- Suppressed game text selection, touch callouts, browser drag and double-tap zoom while preserving form editing and panel scrolling.
+
 - Clustered meadow flowers into one to four individually pickable stems while preserving species stock and dawn regrowth in src/flowers.js
 
 - Raised and shortened the ground orbit against terrain and village buildings with eased recovery in src/main.js
