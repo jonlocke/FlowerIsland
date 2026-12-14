@@ -2,7 +2,18 @@ import * as THREE from 'three';
 import { befriend, feedClan, mood, roster } from './clan.js';
 
 export const prey = {
-  mouse: { name: 'Mouse', plural: 'mice', food: 64, game: 'mouse', colour: 0xa28a78 },
+  mouse: { name: 'Mouse', plural: 'mice', food: 64, game: 'mouse', colour: 0xa28a78, model: [
+    [0xa28a78, 0, 0, 0, 0.27, 0.14, 0.16], [0xc0a592, 0.16, 0.04, 0, 0.13, 0.12, 0.13],
+    [0xd49489, 0.14, 0.13, 0.06, 0.06, 0.07, 0.05], [0x9d716b, -0.22, -0.03, 0, 0.25, 0.035, 0.04],
+  ] },
+  bird: { name: 'Bird', plural: 'birds', food: 72, game: 'bird', colour: 0xa87645, model: [
+    [0xa87645, 0, 0, 0, 0.24, 0.17, 0.15], [0x683c36, 0.10, 0.10, 0, 0.12, 0.12, 0.12],
+    [0xe9b555, 0.19, 0.09, 0, 0.07, 0.045, 0.05], [0x6e5245, -0.16, 0.03, 0, 0.15, 0.06, 0.1],
+  ] },
+  fish: { name: 'Fish', plural: 'fish', food: 67, game: 'fish', colour: 0x8ebdc8, model: [
+    [0x8ebdc8, 0, 0, 0, 0.28, 0.11, 0.095], [0x47788b, -0.17, 0, 0, 0.09, 0.15, 0.045],
+    [0x233c41, 0.09, 0.024, 0.05, 0.035, 0.035, 0.02],
+  ] },
 };
 
 export function addCatch(clan, caught) {

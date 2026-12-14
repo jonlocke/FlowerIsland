@@ -7,7 +7,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - Added Ava’s Clan HUD button and roster with portraits, ranks, personalities, needs, relationships and moods.
 - Clanmates get hungry and thirsty, drink near water, and eat from the fresh-kill pile. Needs, relationships and prey are saved.
-- The Clan panel can send a hunting patrol that comes home with fresh-kill.
+- The Clan panel can send a hunting patrol that comes home with fresh-kill, or take Firestar along to Town Wood once the bridge opens.
+- Added bird climbing, mouse stalking and fish paw-swiping games and sunny rocks for a rest with Squirrelpaw in Town Wood.
 
 - Moved graphics quality out of Inventory into Settings, available from the HUD gear and touch Menu with the same saved preference and apply/reload behavior.
 

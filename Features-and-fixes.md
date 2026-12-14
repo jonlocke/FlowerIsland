@@ -9,11 +9,13 @@
 3. Simulate gentle needs, drinking, feeding and need indicators (Ava 14 Dec).
    [DONE - Added slow needs, water proximity, fresh-kill feeding and world badges in src/clan.js, src/clanHunt.js and src/main.js.]
 4. Send a hunting patrol or join to catch prey (Ava 14 Dec).
-   Phase A: auto-return patrol and fresh-kill pile in src/clanHunt.js and src/clanPanel.js.
+   [DONE - Added auto-return patrols that feed the Clan, and joined trips to Town Wood with prey games and a return to camp in src/clanHunt.js, src/clanPanel.js and src/main.js.]
 5. Persist clan needs, relationships and fresh-kill per player (Jon 14 Dec).
    [DONE - Added per-player state and backward-compatible local saves in src/clan.js and src/saveGame.js.]
 6. Add bird climbing, mouse bush chase and fish paw-swipe games (Ava 14 Dec).
+   [DONE - Added three distinct timed games with touch, keyboard and mouse controls in src/clanMinigames.js, src/touchControls.js and src/style.css.]
 7. Hunt and sunbathe in Town island’s forest (Ava 14 Dec).
+   [DONE - Added a Town Wood trailhead, three prey habitats and sunny rocks with a resting cat and a mood boost in src/clanForest.js and src/main.js.]
 8. Add rabbit chase, squirrel tree-hop, vole burrows, frog lily pads and shrew scent trail (Ava 14 Dec).
 
 [List 14 WORK-154]

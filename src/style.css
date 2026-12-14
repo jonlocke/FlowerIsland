@@ -431,3 +431,36 @@ body:has(#clan-button[aria-expanded="true"]) #hud-actions button:not(#clan-butto
 }
 #dialogue { top: calc(62px + var(--safe-top)); }
 .touch-play #dialogue { top: calc(64px + var(--safe-top)); max-height: min(48dvh, calc(var(--safe-height) - 74px)); }
+
+.clan-game { background: #13282170; }
+.clan-game section { width: min(530px, 100%); }
+.clan-game button { min-height: 44px; touch-action: manipulation; }
+.hunt-score, .hunt-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hunt-controls { justify-content: flex-end; }
+.hunt-board {
+  position: relative; display: flex; justify-content: space-around; align-items: end; gap: 5px;
+  min-height: clamp(82px, 20dvh, 144px); padding: 8px 0;
+  background: linear-gradient(#516d55, #304b34 70%, #6c5537 70%);
+  border-radius: 8px; overflow: hidden;
+}
+.hunt-board[data-game="bird"] { background: linear-gradient(90deg, #4f6d4a 38%, #6c4b33 38% 62%, #4f6d4a 62%); }
+.hunt-board[data-game="fish"] { background: repeating-linear-gradient(0deg, #276161 0 11px, #327e7c 11px 14px); }
+.hunt-board button { box-sizing: border-box; width: 30%; line-height: 1.15; }
+.hunt-board button span { display: block; font-size: 22px; }
+.hunt-board button.rustle { border-color: #ffd37d; background: #566344; }
+.hunt-board button.selected { outline: 2px solid #b7d9f7; outline-offset: -3px; }
+.hunt-prey { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-size: 30px; pointer-events: none; }
+.hunt-board[data-game="fish"] .hunt-prey { top: 30%; }
+.hunt-meter { position: relative; height: 10px; margin: 12px 8px 0; background: #425d47; border-radius: 6px; }
+.hunt-meter.timed { background: linear-gradient(90deg, #425d47 27%, #dfb35d 27% 75%, #425d47 75%); }
+.hunt-meter i { position: absolute; width: 9px; height: 16px; border-radius: 4px; top: -3px; transform: translateX(-50%); background: #fff1cd; }
+.hunt-reply { min-height: 1.5em; }
+.hunt-crouch[aria-pressed="true"] { background: #61593d; }
+#touch-controls.touch-hunt { z-index: 21; }
+.touch-hunt .touch-stick { width: clamp(62px, 16vmin, 94px); }
+.touch-hunt .touch-actions { width: auto; }
+@media (max-width: 570px) {
+  .touch-play .clan-game { padding-bottom: 90px; }
+  .touch-play .clan-game section { max-height: calc(100dvh - 112px); }
+}
+
