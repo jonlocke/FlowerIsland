@@ -51,3 +51,8 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
   loaded and all placeholder groups hidden; crew seated on the glTF airframe
   at the runway spawn checked earlier with a screenshot.
 - PR #9 (tess/list5-20261211 -> main) raised; waiting on Jon to merge.
+
+## Round 4
+
+- The requested branch already existed at the verified parent 82ded81.
+- q: Use the pier's weathered timber palette for mounted signs and readable two-sided plank arms on freestanding posts.

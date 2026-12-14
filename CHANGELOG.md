@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Flower Island Christmas polish, Round 4
+
+- Restyled Christmas signs with weathered wooden boards, posts and painted lettering.
+
 ### Ava's Christmas
 - Rescuing Leafkit opens the bridge to a snowy Alpine village, surrounded by misty meadow hills.
 - The old fisherman sells a rowing boat for 50 coins. Row around Flower Island, land on its beaches, and pick Water Lilies from patches that regrow in a minute.

@@ -55,7 +55,7 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
   let siblingVisiting = false;
   home.add(sandstorm.group, nursery.group);
   const garden = plantMessage();
-  const lookout = townSign('Look at your Christmas garden', 4.5);
+  const lookout = townSign('Look at your Christmas garden', 4.5, 1.2);
   lookout.position.set(SECRET_GARDEN.x, expansionHeight(SECRET_GARDEN.x, SECRET_GARDEN.z - 8) + 1.2,
     SECRET_GARDEN.z - 8);
   group.add(grandma.group, garden, lookout);
