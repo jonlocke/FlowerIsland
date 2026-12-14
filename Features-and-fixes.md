@@ -1,5 +1,14 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 18 WORK-163]
+
+1. On a hunting patrol, visit the thicket, sunny rocks, pond and border around Town Wood before returning to camp (Ava 14 Dec).
+   [DONE - Patrol cats lead between marked stops with a goal at each in src/clanPatrolRoute.js, src/clanForest.js and src/main.js.]
+2. A visible 3D fresh-kill pile in camp grows and shrinks as prey is caught and eaten (Ava 14 Dec).
+   [DONE - Reused the nursery pile and added a sign and instanced voxel prey in src/clanFreshKillPile.js and src/clanHunt.js.]
+3. Sometimes meet a cat from another clan on patrol and choose to chase it off in a short scuffle or take care of it (Ava 14 Dec).
+   [DONE - Added a 30% chance of meeting Thimblefern of Pebblebank Clan, with three gentle paw moves or help that improves patrol bonds, in src/clanStranger.js, src/clanForest.js and src/main.js.]
+
 [List 17 WORK-162]
 
 1. Clan Hunger and Thirst bars go down visibly over a few minutes of play, gently and without punishment (Ava 14 Dec).

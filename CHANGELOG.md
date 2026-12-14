@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Hunting patrols lead Firestar between marked stops at the Town Wood thicket, sunny rocks, pond and border before returning to camp.
+- Camp's signed fresh-kill pile shows voxel prey and grows or shrinks as the Clan adds or eats prey.
+- Joined patrols have a 30% chance of meeting Thimblefern of Pebblebank Clan, with a choice to chase them home in a short scuffle or help their paw and gain favor with the patrol.
+
 - Clan hunger and thirst now drain visibly in the open roster, and each clanmate rolls a new mood about once a minute based on their needs. Helping clanmates fills their friendship hearts, which carry over from existing Clan saves.
 
 - Fixed the horizon artifact in Low graphics mode by keeping the painted sky dome inside the camera’s view range.

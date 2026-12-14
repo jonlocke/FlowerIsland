@@ -71,6 +71,7 @@ import { createClanPanel } from './clanPanel.js';
 import { addCatch, createClanProps, prey, startPatrol, updatePatrol } from './clanHunt.js';
 import { beginSunbathe, createClanForest, endSunbathe, trailhead } from './clanForest.js';
 import { atPatrolStop } from './clanPatrolRoute.js';
+import { openClanStranger, STRANGER_CHANCE } from './clanStranger.js';
 import { startPreyGame } from './clanMinigames.js';
 import { askCinderpelt, createClanMedicine } from './clanMedicine.js';
 import { getFinaleApron, getFinaleCast, sampleFinaleBoarding, PILOT_SEAT, FINALE_BOARDING_SEATED } from './finaleBoarding.js';
@@ -2305,6 +2306,8 @@ function nextPatrolStop() {
   showMessage(currentPatrolStop().goal, 5);
 }
 
+let forcedPatrolMeeting;
+
 function interactWithClanForest() {
   if (clan.sunbathing) {
     const { third } = clan.sunbathing;
@@ -2323,6 +2326,19 @@ function interactWithClanForest() {
     }
     if (!reached) {
       showMessage(stop.goal, 4);
+      return true;
+    }
+    if (stop.id === 'shrew' && trip.meeting && !trip.meeting.departing) {
+      const wasLocked = controls.isLocked;
+      input.clear();
+      openClanStranger(clan, () => {
+        input.clear();
+        if (wasLocked) controls.lock();
+        saveClan(clan);
+        nextPatrolStop();
+      });
+      overlay.classList.add('hidden');
+      controls.unlock();
       return true;
     }
     if (!prey[stop.id] || stop.id === 'shrew') {
@@ -2374,7 +2390,9 @@ function joinClanPatrol(cats) {
     showMessage('Meet Leafkit at camp to open the way to Town Wood. You can send the patrol ahead for now.', 5);
     return;
   }
-  clan.forestTrip = { cats, position: player.clone(), stop: 0,
+  const meetsStranger = forcedPatrolMeeting ?? Math.random() < STRANGER_CHANCE;
+  forcedPatrolMeeting = undefined;
+  clan.forestTrip = { cats, position: player.clone(), stop: 0, meeting: meetsStranger ? {} : null,
     lead: new THREE.Vector2(trailhead.x, trailhead.z), heading: Math.PI / 2 };
   player.set(trailhead.x, trailhead.y, trailhead.z);
   velocity.set(0, 0, 0);
@@ -3512,6 +3530,7 @@ if (DEBUG) window.__game = {
   get expansion() { return { unlocked: !!townScenery.parent, loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
   clan, clanForest, medicine,
+  forceNextPatrolMeeting: (enabled = true) => { forcedPatrolMeeting = enabled; },
   advanceClan(seconds) {
     updateClanNeeds(seconds);
     progressClanPatrol(performance.now() + seconds * 1000);
@@ -3850,7 +3869,9 @@ function updateHud(dt) {
     if (clan.sunbathing) hint = 'E - get up';
     else if (clan.forestTrip) {
       const stop = currentPatrolStop();
-      if (atPatrolStop(player, stop)) hint = `E - ${stop.goal}`;
+      if (atPatrolStop(player, stop)) {
+        hint = stop.id === 'shrew' && clan.forestTrip.meeting ? 'E - talk to the cat by the border' : `E - ${stop.goal}`;
+      }
       else if (atPatrolStop(player, trailhead)) hint = `E - return to camp · Next: ${stop.label}`;
       else hint = `Follow your patrol to ${stop.label} · ${stop.goal}`;
     }

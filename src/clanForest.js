@@ -5,6 +5,7 @@ import { befriend, LIKES, roster } from './clan.js';
 import { prey } from './clanHunt.js';
 import { expansionSurfaceHeight as ground } from './islandExpansion.js';
 import { createPatrolGuide, createPatrolStops, walkPatrol } from './clanPatrolRoute.js';
+import { createClanStranger } from './clanStranger.js';
 
 export const trailhead = { x: 45, y: ground(45, -100), z: -100 };
 const sites = [
@@ -95,6 +96,8 @@ export function createClanForest() {
   const patrolPack = new THREE.Group();
   group.add(patrolPack);
   const patrolStops = createPatrolStops(spots, trailhead);
+  const border = patrolStops.find(stop => stop.id === 'shrew');
+  const stranger = createClanStranger(group);
   const showGuide = createPatrolGuide(group, patrolStops);
   const route = [trailhead, ...patrolStops].map(({ x, z }) => [x, z]);
   const campRoute = [[14.3, 12.5], [15.4, 10], [16, 6.7], [16, 4], [16, 1.3]];
@@ -103,6 +106,7 @@ export function createClanForest() {
   function updatePatrol(clan, time, camp, campGround, player, dt) {
     const trip = clan.forestTrip;
     showGuide(trip, player);
+    stranger.update(trip?.meeting, border, patrolStops[trip?.stop] === border, player, dt);
     const members = trip?.cats ?? clan.patrol?.cats;
     patrolPack.visible = !!members;
     if (!members) return;

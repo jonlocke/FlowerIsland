@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import { townSign } from './buildingKit.js';
 import { expansionSurfaceHeight as ground } from './islandExpansion.js';
 
@@ -14,7 +13,7 @@ export function createPatrolStops(spots, trailhead) {
     stop('sun', 'Sunny Rocks', 'Check the sunny rocks for tracks', 0, 1.4),
     stop('fish', 'Pond', 'Check the pond for fish', -1.4, 1.4),
     stop('shrew', 'Wood edge', 'Check the border by the tall grass', 0, 1.5),
-    { ...trailhead, id: 'return', label: 'Camp trail', goal: 'Follow the trail back to camp' },
+    { ...trailhead, id: 'return', label: 'Camp trail', goal: 'Return to camp' },
   ];
 }
 
