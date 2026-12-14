@@ -4,15 +4,32 @@ To do:-
 1) More villages on Town island — the island still looks barren, so add
    3-5 clusters of houses in the Flower Town style, with paths linking them
    to the roads.
+   [DONE - src/islandVillages.js (new): four clusters (Willow Hollow,
+   Millbrook, Stonefield, Longmoor) of 4-6 cottages each in the Flower Town
+   palette (cream and terracotta walls, cone roofs with snow caps, doors,
+   windows, chimneys), joined by dirt tracks coloured into the terrain via
+   villageTrailDistance(); per-chunk InstancedMesh content so it loads and
+   unloads with the chunks; verified in the browser at Willow Hollow,
+   0 console errors.]
 2) Orchards and trees lining the road to town — rows of fruit trees along
    both sides of the road, like orchards.
+   [DONE - Orchard rows flank the avenue from z -78 to -22, 5.2-6.1 units
+   either side of the road centreline: trunk, two leaf blobs and four apple
+   dots per tree, skipping meadows and the town square; verified in the
+   browser looking down the road towards town.]
 3) Extra greenery — trees and bushes where land is bare, keeping the roads
    and quest spots clear.
+   [DONE - Trees and bushes scattered on a 4-unit grid over the bare
+   plains (60% fill), with keep-outs for the town core, meadows, woodland,
+   the road corridor, village centres and steep ground; verified in the
+   browser around the villages and the avenue.]
 4) Keep Features-and-fixes.md and CHANGELOG.md up to date for this batch.
    [DONE - List 6 created; the Ava's Christmas section now itemises every
    merged Christmas PR (#6-#12); CHANGELOG [Unreleased] checked in sync
    (Round 4, Ava's Christmas and the List 5 follow-ups are all recorded
-   there already, so no new user-visible line is due until items 1-3 land).]
+   there already, so no new user-visible line is due until items 1-3 land).
+   Items 1-3 have now landed and the CHANGELOG gained a "North shore
+   villages and orchards" entry for them.]
 
 [List 5 follow-ups (WORK-130, 13 Dec)]
 1) The night sky has a vertical seam where the star/noise azimuth wraps.

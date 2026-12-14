@@ -73,14 +73,24 @@ on bare land, 4) docs (done first). Hard stop 08:00 GMT, wrap by 07:40.
   Christmas section itemised per merged PR (#6-#12). CHANGELOG [Unreleased]
   verified in sync (Round 4 + Ava's Christmas + List 5 follow-ups already
   recorded), so no new line until items 1-3 land.
-- Terrain survey (.qwen/tmp/scan.mjs, scratch): open land found for the
-  north corridor flanking the road (x -20..44, z -8..-30, flat - good for
-  orchards), west of town (x -60..-40, z -84..-96) and southwest
-  (x -70..-40, z -100..-140) for village clusters, plus east coast
-  (x 80..108). Keep-outs: town core (x 2-30, z -82..-110), the five meadows
-  (islandMeadows.js), the woodland (x 37-78, z -86..-140), lily patches
-  (north coast [-101,-120],[134,-119],[16,-231]) and the road corridor.
-- Plan: measure baseline FPS first, then build per-chunk village/orchard
-  content on the createWoodChunk()/townWood.js InstancedMesh pattern so it
-  batches and culls with the terrain chunks. One browser check per item,
-  build after each, FPS after all items, then rebase + PR.
+- Terrain survey (.qwen/tmp/scan.mjs, scratch): village sites on the flat
+  western/southwestern plains (Willow Hollow -66,-96; Millbrook -56,-70;
+  Stonefield -46,-56; Longmoor -62,-132); orchards flank the avenue at
+  +/-5.2-6.1 from the road centreline, z -78..-22. Keep-outs: town core
+  (r 26), meadows, woodland, road corridor, village centres (r 11).
+- Code done: src/islandVillages.js (new) exports createLifeChunk() and
+  villageTrailDistance(); islandExpansion.js imports it, colours village
+  tracks into terrain vertices, adds the life group per chunk, and its
+  eviction/visibility loops now cover ALL child batches (were children[0]
+  only). Houses = box walls + cone roof + snow cap + door/windows/chimney;
+  orchard trees = trunk + 2 leaf blobs + 4 apple dots; greenery = scattered
+  trees/bushes on a 4-unit grid, 60% fill.
+- Gotcha: port 5173 serves Jon's MAIN checkout, not this worktree (fetch of
+  /src/islandVillages.js returned the SPA fallback). Worktree tests need a
+  second Vite on --port 5174 (background task bg_3c17e0a9; stop when done).
+- Verified in browser (5174, ?debug=1, Shift+T town unlock): Willow Hollow
+  cottages with snow caps render, orchard rows with apples line the road,
+  greenery covers the plains; 20 fps = 20 fps baseline; 0 console errors.
+- Docs: [DONE] markers for List 6 items 1-3 in Features-and-fixes.md and a
+  "North shore villages and orchards" CHANGELOG entry added. Next: build,
+  commit, rebase on main, push, PR, Khan WORK-144 to Waiting on Jon.
