@@ -3528,6 +3528,7 @@ renderer.setAnimationLoop(() => {
   frameFinale(dt);
   if (activeWorld === 'blender') christmasStory.frame(camera);
   frameIslandDefense();
+  dayNight.positionStars(camera);
   islandHorizon.update(camera, dayNight.getNight(), activeWorld, dt, dayNight.solarDirection);
   islandHorizon.renderReflection(renderer, camera, activeWorld);
   renderer.render(scene, camera);

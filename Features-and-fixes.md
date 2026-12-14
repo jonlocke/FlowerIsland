@@ -8,6 +8,7 @@ To do:-
 3) Animate the retractable undercarriage.
    [DONE — Added hinged PA-24 gear that folds after liftoff and extends before touchdown in src/aircraft.js.]
 4) Show night stars across the whole sky.
+   [DONE — Centred the existing 700-point starfield on the active camera in src/skyCycle.js and src/main.js.]
 5) Give Ava four gold captain’s bars on each epaulette.
 
 [List 5 follow-ups (WORK-130, 13 Dec)]
