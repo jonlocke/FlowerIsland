@@ -14,8 +14,10 @@ Card WORK-149 (assignee Tess), In Progress.
   save-restore animation; openGameMenu(questMenu) clears the badge. Verified live
   discovery (toast + badge 2) and reload (no animation); 0 console errors. Docs
   (CHANGELOG, Features-and-fixes) updated. Khan comment posted.
-- NOW: final wrap — rebase onto origin/main, build, one browser check, PR vs main,
-  card to Waiting on Jon.
+- ALL THREE ITEMS DONE and in PR #20 (https://github.com/jonlocke/FlowerIsland/pull/20),
+  rebased onto main 3d4294e, build green, post-rebase smoke check passed (0 console
+  errors). Card moved to Waiting on Jon. Nothing left on this branch unless Jon asks
+  for changes; if main moves, rebase again before continuing.
 
 ## Gotchas
 
