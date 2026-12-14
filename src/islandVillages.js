@@ -58,6 +58,7 @@ const SHRUBS = [0x526d3e, 0x65764a, 0x6b6250, 0x526b58];
 const APPLE = 0xbf4a3e;
 
 const trunk = new THREE.CylinderGeometry(0.14, 0.2, 1, 6);
+const branch = new THREE.CylinderGeometry(0.05, 0.105, 1, 6);
 const blob = new THREE.IcosahedronGeometry(1, 0);
 const material = new THREE.MeshLambertMaterial();
 
@@ -101,9 +102,9 @@ export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
   const maxZ = minZ + size;
   const inChunk = (x, z) => x >= minX && x < maxX && z >= minZ && z < maxZ;
 
-  const instances = new Map([[trunk, []], [blob, []]]);
-  const add = (geometry, color, x, y, z, w, h, d, yaw = 0) => {
-    instances.get(geometry).push({ color, x, y, z, w, h, d, yaw });
+  const instances = new Map([[trunk, []], [branch, []], [blob, []]]);
+  const add = (geometry, color, x, y, z, w, h, d, yaw = 0, lean = 0) => {
+    instances.get(geometry).push({ color, x, y, z, w, h, d, yaw, lean });
   };
 
   const group = new THREE.Group();
@@ -138,6 +139,27 @@ export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
   panes.finish();
   bulbs.finish();
 
+  function broadleaf(x, y, z, turn, leaf, size, willow = false) {
+    add(trunk, BARK, x, y + size * 0.78 - 0.05, z, size, size * 1.56, size, turn);
+    add(blob, leaf, x, y + size * 1.98, z, size * 0.93, size * 0.85, size * 0.93, turn);
+    const limbs = detailScale >= 0.8 ? 4 : 3;
+    for (let limb = 0; limb < limbs; limb++) {
+      const angle = turn + limb * 2.4;
+      const reach = size * (willow ? 0.93 : 0.68);
+      const dx = Math.cos(angle) * reach;
+      const dz = -Math.sin(angle) * reach;
+      const rise = size * 0.58;
+      add(branch, BARK, x + dx / 2, y + size * 1.27 + rise / 2, z + dz / 2,
+        size, Math.hypot(reach, rise), size, angle, -Math.atan2(reach, rise));
+      add(blob, leaf, x + dx, y + size * (willow ? 1.62 : 1.88), z + dz,
+        size * 0.67, size * (willow ? 0.96 : 0.61), size * 0.67, angle);
+    }
+  }
+
+  for (const [x, z, turn] of [[-70, -94, 0.8], [-64, -93, 2.4]]) {
+    if (inChunk(x, z)) broadleaf(x, heightAt(x, z), z, turn, 0x78834a, 1.37, true);
+  }
+
   // Orchard rows flanking the avenue, north of the town square.
   for (let iz = Math.floor(-78 / 2.6); iz <= Math.floor(-22 / 2.6); iz++) {
     const z = iz * 2.6 + scatter(iz, 0, 21) * 1.4;
@@ -150,10 +172,7 @@ export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
       if (y < 3.05) continue;
       const turn = scatter(iz, side, 23) * Math.PI * 2;
       const leaf = ORCHARD_LEAF[Math.floor(scatter(iz, side, 24) * 3)];
-      add(trunk, BARK, x, y + 0.6, z, 1, 1.5, 1, turn);
-      add(blob, leaf, x, y + 1.95, z, 1.45, 1.2, 1.45, turn);
-      const [bx, bz] = [x + Math.cos(turn) * 0.55, z - Math.sin(turn) * 0.55];
-      add(blob, leaf, bx, y + 1.55, bz, 0.95, 0.8, 0.95, turn);
+      broadleaf(x, y, z, turn, leaf, 1);
       for (let f = 0; f < Math.ceil(4 * detailScale); f++) {
         const fa = turn + f * 1.7;
         add(blob, APPLE, x + Math.cos(fa) * 1.05, y + 1.75 + (f % 2) * 0.45,
@@ -179,10 +198,7 @@ export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
       const turn = scatter(ix, iz, 34) * Math.PI * 2;
       const shade = Math.floor(scatter(ix, iz, 35) * 4);
       if (r < 0.3) {
-        add(trunk, BARK, x, y + 0.4, z, 0.7, 1.0, 0.7, turn);
-        add(blob, GREENS[shade], x, y + 1.35, z, 1.05 + r, 0.95 + r, 1.05 + r, turn);
-        const [bx, bz] = [x + Math.cos(turn) * 0.6, z - Math.sin(turn) * 0.6];
-        add(blob, GREENS[(shade + 1) % 4], bx, y + 1.05, bz, 0.7, 0.6, 0.7, turn);
+        broadleaf(x, y, z, turn, GREENS[shade], 0.67 + r);
       } else {
         add(blob, SHRUBS[shade], x, y + 0.32, z, 0.62 + r * 0.5, 0.4 + r * 0.3, 0.7 + r * 0.5, turn);
         add(blob, SHRUBS[(shade + 2) % 4], x + 0.5, y + 0.26, z - 0.35, 0.42, 0.3, 0.45, turn + 1);
@@ -197,10 +213,10 @@ export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
     const mesh = new THREE.InstancedMesh(geometry, material, entries.length);
     mesh.name = geometry === trunk ? 'Orchard and grove trunks' : 'Leaves and fruit';
     mesh.receiveShadow = true;
-    entries.forEach(({ color, x, y, z, w, h, d, yaw }, i) => {
+    entries.forEach(({ color, x, y, z, w, h, d, yaw, lean }, i) => {
       pose.position.set(x, y, z);
       pose.scale.set(w, h, d);
-      pose.rotation.y = yaw;
+      pose.rotation.set(0, yaw, lean);
       pose.updateMatrix();
       mesh.setMatrixAt(i, pose.matrix);
       mesh.setColorAt(i, tint.set(color));
