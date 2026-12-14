@@ -177,10 +177,11 @@ function buildAircraft() {
   return { group, propeller, passengers, landingSpot, lensMat, landingLens, placeholderParts };
 }
 
-// The glTF wheel bottoms are at local y = 0. Match the runway clearance
-// used by spawn and autoland while keeping the original flight origin.
+// Spawn and autoland add 0.75 above the airport runway reference. The
+// runway slab rises another 0.10 above that reference, and the glTF wheels
+// start at local y = 0.
 const MODEL_SCALE = 0.5;
-const MODEL_Y = -0.75;
+const MODEL_Y = -0.65;
 
 /** Copilot seat anchor used by the boarding sequence. */
 export const COPILOT_SEAT = [0.16, -0.28, 0.75];
@@ -253,8 +254,8 @@ function loadAircraftModel(group, refs, isComanche) {
 
     for (const p of refs.placeholderParts) p.visible = false;
     // The cockpit and its seats stay inside the hidden placeholder fuselage.
-    refs.landingLens.position.set(0, -0.325, 1.3);
-    refs.landingSpot.position.set(0, -0.275, 1.25);
+    refs.landingLens.position.set(0, MODEL_Y + 0.425, 1.3);
+    refs.landingSpot.position.set(0, MODEL_Y + 0.475, 1.25);
   }, undefined, (err) => {
     console.warn('PA-24 glTF failed to load, keeping the box placeholder', err);
   });
