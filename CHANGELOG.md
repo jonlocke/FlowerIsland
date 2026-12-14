@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - Aligned the PA-24 wheel line with the runway and concealed occupants of the sealed cabin in src/aircraft.js and src/main.js.
 - Refined the canopy, spinner and tail details on the low-poly N5611P airframe in src/aircraft.js and public/models/pa24-11p.glb.
+- Added hinged PA-24 gear that folds after liftoff and extends before touchdown in src/aircraft.js.
 
 ### Flower Island Christmas polish, Round 4
 

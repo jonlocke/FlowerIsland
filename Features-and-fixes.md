@@ -6,6 +6,7 @@ To do:-
 2) Remodel the PA-24 Comanche to match N5611P.
    [DONE — Refined the canopy, spinner and tail details on the low-poly N5611P airframe in src/aircraft.js and public/models/pa24-11p.glb.]
 3) Animate the retractable undercarriage.
+   [DONE — Added hinged PA-24 gear that folds after liftoff and extends before touchdown in src/aircraft.js.]
 4) Show night stars across the whole sky.
 5) Give Ava four gold captain’s bars on each epaulette.
 

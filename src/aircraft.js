@@ -185,6 +185,32 @@ const MODEL_Y = -0.75;
 /** Copilot seat anchor used by the boarding sequence. */
 export const COPILOT_SEAT = [0.16, -0.28, 0.75];
 
+const GEAR_TRAVEL_SECONDS = 1.05;
+
+function createGearHinges(airframe) {
+  const mounts = [
+    ['MainGear_L', [-1.29, 0.85, 0], 'z', Math.PI / 2],
+    ['MainGear_R', [1.29, 0.85, 0], 'z', -Math.PI / 2],
+    ['NoseGear', [0, 0.66, -1.9], 'x', -Math.PI / 2],
+  ];
+  const hinges = mounts.map(([name, position, axis, angle]) => {
+    const leg = airframe.getObjectByName(name);
+    const hinge = new THREE.Group();
+    hinge.name = `${name} hinge`;
+    hinge.position.set(...position);
+    leg.parent.add(hinge);
+    hinge.attach(leg);
+    return { hinge, axis, angle };
+  });
+  return (retraction) => {
+    const eased = THREE.MathUtils.smoothstep(retraction, 0, 1);
+    for (const { hinge, axis, angle } of hinges) {
+      hinge.rotation[axis] = angle * eased;
+      hinge.visible = retraction < 1;
+    }
+  };
+}
+
 /** Load the PA-24 glTF and swap it in for the box placeholder. On any load
  *  error the placeholder stays visible, so the game never loses its plane. */
 function loadAircraftModel(group, refs, isComanche) {
@@ -210,6 +236,7 @@ function loadAircraftModel(group, refs, isComanche) {
     group.add(model);
     group.userData.gltfModel = model; // fleet setModel() hides it off pa24
     group.updateMatrixWorld(true);
+    group.userData.poseGear = createGearHinges(gltf.scene);
 
     // Propeller: re-centre the pivot on the hub so rotation.z spins the
     // blades in place instead of orbiting them around the node origin.
@@ -268,6 +295,8 @@ export function createAircraft() {
   const original = group.children.filter(child => child.isGroup && child !== passengers);
   const models = new Map();
   let profile = FLEET.pa24;
+  let gearRetraction = 0;
+  let takeoffHeight = 0;
   const state = {
     airborne: false,
     vertical: false,
@@ -404,6 +433,7 @@ export function createAircraft() {
 
     /** Take off: set airborne, climb. */
     takeoff({ fromRunway = false } = {}) {
+      takeoffHeight = group.position.y;
       state.airborne = true;
       if (modelId === 'a320' || (fromRunway && !state.vertical)) {
         state.runwayRoll = modelId === 'a320' ? 2.5 : 0.85;
@@ -435,7 +465,14 @@ export function createAircraft() {
      * Returns true if the aircraft is in approach range of destination.
      */
     update(dt, input) {
-      group.userData.spinProp(dt);
+      if (modelId === 'pa24') {
+        group.userData.spinProp(dt);
+        const retracting = state.airborne && !state.autoland && !state.runwayRoll
+          && (gearRetraction > 0 || group.position.y > takeoffHeight + 0.5);
+        const direction = retracting ? 1 : -1;
+        gearRetraction = THREE.MathUtils.clamp(gearRetraction + direction * dt / GEAR_TRAVEL_SECONDS, 0, 1);
+        group.userData.poseGear?.(gearRetraction);
+      }
 
       const nozzles = models.get('harrier')?.getObjectByName('nozzles');
       if (nozzles) {
@@ -491,13 +528,24 @@ export function createAircraft() {
           group.position.z -= (dz / dxz) * step;
         }
         const rate = Math.max(6, (group.position.y - targetY) * 1.2);
-        group.position.y = Math.max(targetY, group.position.y - rate * dt);
+        // Where an approach starts low, finish extending before descending
+        // the last metre. Keep an already lower aircraft at its current height.
+        const descentFloor = modelId === 'pa24' && gearRetraction > 0
+          ? Math.max(targetY, Math.min(targetY + 1, group.position.y)) : targetY;
+        group.position.y = Math.max(descentFloor, group.position.y - rate * dt);
         const turn = state.autoland.yaw - state.yaw;
         state.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * level;
         group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
-        if (dxz < 0.55 && group.position.y <= targetY + 0.05) {
+        if (dxz < 0.55 && group.position.y <= targetY + 0.05
+          && (modelId !== 'pa24' || gearRetraction === 0)) {
           if (modelId === 'a320') state.landingRoll = 1.75;
           else {
+            if (modelId === 'pa24') {
+              group.position.y = targetY;
+              state.pitch = 0;
+              state.roll = 0;
+              group.rotation.set(0, state.yaw, 0, 'YXZ');
+            }
             state.autoland = null;
             state.airborne = false;
             state.landed = true;
@@ -626,6 +674,8 @@ export function createAircraft() {
       if (position) group.position.copy(position);
       group.rotation.set(0, yaw, 0);
       passengers.visible = false;
+      gearRetraction = 0;
+      group.userData.poseGear?.(0);
       routeLine.visible = false;
     },
   };
