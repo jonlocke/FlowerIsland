@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Suppressed game text selection, touch callouts, browser drag and double-tap zoom while preserving form editing and panel scrolling.
+
 - Clustered meadow flowers into one to four individually pickable stems while preserving species stock and dawn regrowth in src/flowers.js
 
 - Raised and shortened the ground orbit against terrain and village buildings with eased recovery in src/main.js

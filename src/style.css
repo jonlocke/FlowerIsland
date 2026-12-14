@@ -317,6 +317,19 @@ canvas { display: block; }
 
 /* Keep iOS browser chrome and Home Screen cutouts clear of game controls. */
 html, body { overscroll-behavior: none; }
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:is(input, textarea, select, [contenteditable]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+canvas { touch-action: none; }
 .touch-play {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);

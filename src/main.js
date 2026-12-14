@@ -1261,6 +1261,16 @@ pointerControls.addEventListener('lock', () => {
 pointerControls.addEventListener('unlock', () => {
   if (!touchEnabled) onPlayUnlock();
 });
+// Keep native editing gestures available for form fields inside game panels.
+function suppressGameSelection(event) {
+  if (!event.target.closest?.('input, textarea, select, [contenteditable]')) {
+    event.preventDefault();
+  }
+}
+for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
+  document.addEventListener(type, suppressGameSelection);
+}
+
 const overlay = document.getElementById('overlay');
 const worldLabel = document.getElementById('world-label');
 const clockLabel = document.getElementById('clock');
