@@ -6,6 +6,8 @@
    [DONE - Added a timed Drinking mood for camp cats and used the existing Pond stop for both patrol modes in src/clan.js and src/clanForest.js.]
 2. Send Hunting Patrol lets the player choose 1 to 3 cats, with three preselected and reasons shown for Cinderpelt and Leafkit. It works with touch and keyboard (Ava 14 Dec).
    [DONE - Added the selection step before the join prompt in src/clanPanel.js and styled the choices in src/style.css.]
+3. Greystripe starts as a best friend, and Sandstorm, Leafkit and Squirrelpaw are labelled Family with full hearts. Existing saves keep any higher values (Ava 14 Dec).
+   [DONE - Added family labels and friendship minimums when creating or loading a Clan in src/clan.js.]
 
 [List 18 WORK-163]
 

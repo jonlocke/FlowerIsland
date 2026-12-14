@@ -20,6 +20,8 @@ export const canHunt = ({ rank }) => rank !== 'Kit' && rank !== 'Medicine Cat';
 
 export const NEEDS = { hunger: 0.16, thirst: 0.2, low: 40, initial: 88, drinkAt: 20, drinkRefill: 90 };
 export const LIKES = { feeding: 5, sentPatrol: 4, joinedPatrol: 6, sunbathing: 2, medicine: 3, talking: 2 };
+const FAMILY = new Set(['Sandstorm', 'Leafkit', 'Squirrelpaw']);
+const BEST_FRIEND = 85;
 const MOOD_INTERVAL = 60;
 const MOODS = ['Content', 'Happy', 'Playful', 'Excited', 'Hungry', 'Thirsty', 'Sad'];
 const bounded = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;
@@ -27,10 +29,13 @@ const bounded = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.m
 export function createClan(saved) {
   const cats = Object.fromEntries(roster.map(({ name }, index) => {
     const cat = saved?.cats?.[name];
+    const family = FAMILY.has(name);
+    const minimumLikes = family ? 100 : name === 'Greystripe' ? BEST_FRIEND : 0;
     const state = {
       hunger: bounded(cat?.hunger, NEEDS.initial),
       thirst: bounded(cat?.thirst, NEEDS.initial),
-      likes: bounded(cat?.likes, bounded(cat?.bond, 35)),
+      likes: Math.max(minimumLikes, bounded(cat?.likes, bounded(cat?.bond, 35))),
+      family,
       happy: 0,
       drinking: 0,
       moodIndex: 0,
@@ -87,7 +92,8 @@ function rollMood(cat) {
 }
 
 export function relationship(cat) {
-  if (cat.likes >= 85) return 'Best friend';
+  if (cat.family) return 'Family';
+  if (cat.likes >= BEST_FRIEND) return 'Best friend';
   if (cat.likes >= 65) return 'Really likes you';
   if (cat.likes >= 45) return 'Likes you';
   return cat.likes >= 25 ? 'Getting to know you' : 'A little';
