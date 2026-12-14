@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Restored desktop pointer lock and mouse look on touchscreen and pen tablet PCs, with automatic switching between touch and desktop controls (WORK-147).
 - Combined the touch, PA-24 and night sky, and village and orchard work into one PR. Lower graphics tiers reduce village and orchard detail.
 
 ### Aircraft and night sky (WORK-146)

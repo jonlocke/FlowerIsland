@@ -1,3 +1,11 @@
+[List 10 WORK-147]
+1) Restore desktop mouse look so the mouse turns the camera and steers the character in first person, with the desktop controls visible.
+   [DONE — Restored pointer lock, the desktop controls list and the shared mouse look path in src/main.js.]
+2) Keep mouse look available on hybrid laptops and pen tablet desktops regardless of their reported touch point count.
+   [DONE — Use pointer and hover capabilities for the initial mode in src/main.js, while keeping both URL overrides.]
+3) Switch between touch and desktop controls as the player changes input devices.
+   [DONE — Switch on actual pointer events, reset held inputs and update the prompts and controls in src/main.js, and accept only touch drags in src/touchControls.js.]
+
 [List 9 WORK-146]
 1) Fold the three Flower Island PRs into one PR against main.
    [DONE — Combined #15 (List 6), #13 (List 7) and #14 (List 8), preserved their commits and records, and applied the graphics tiers to village and orchard chunks in src/islandExpansion.js and src/islandVillages.js.]

@@ -12,7 +12,7 @@ export function mountTouchControls(input, canvas) {
   function drag(element, start, move, end) {
     let pointer;
     element.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'mouse' || pointer !== undefined || !start(event)) return;
+      if (event.pointerType !== 'touch' || pointer !== undefined || !start(event)) return;
       pointer = event.pointerId;
       element.setPointerCapture(pointer);
     });
@@ -87,6 +87,7 @@ export function mountTouchControls(input, canvas) {
       button.textContent = label;
       if (hold) {
         button.addEventListener('pointerdown', event => {
+          if (root.hidden) return;
           event.preventDefault();
           button.setPointerCapture(event.pointerId);
           held.add(button);
