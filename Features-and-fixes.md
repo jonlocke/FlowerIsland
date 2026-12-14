@@ -15,6 +15,7 @@
 6. Avoid terrain and building clipping in third person.
    [DONE — Raised and shortened the ground orbit against terrain and village buildings with eased recovery in src/main.js]
 7. Spawn pickable meadow flowers in clumps of one to four.
+   [DONE — Clustered meadow flowers into one to four individually pickable stems while preserving species stock and dawn regrowth in src/flowers.js]
 [List 9 WORK-146]
 1) Fold the three Flower Island PRs into one PR against main.
    [DONE — Combined #15 (List 6), #13 (List 7) and #14 (List 8), preserved their commits and records, and applied the graphics tiers to village and orchard chunks in src/islandExpansion.js and src/islandVillages.js.]
