@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { befriend, canHunt, feedClan, NEEDS, roster } from './clan.js';
+import { befriend, canHunt, feedClan, LIKES, NEEDS, roster } from './clan.js';
 
 export const prey = {
   mouse: { name: 'Mouse', plural: 'mice', food: 64, game: 'mouse', colour: 0xa28a78, model: [
@@ -64,7 +64,7 @@ export function updatePatrol(clan, now = performance.now()) {
   if (!clan.patrol || now < clan.patrol.deadline) return '';
   const { cats } = clan.patrol;
   clan.patrol = null;
-  for (const { name } of cats) befriend(clan.cats[name], 4);
+  for (const { name } of cats) befriend(clan.cats[name], LIKES.sentPatrol);
   return `${cats[0].name} is back with ${addCatch(clan, { mouse: 4 })} for the fresh-kill pile!`;
 }
 

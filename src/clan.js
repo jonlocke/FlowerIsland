@@ -19,6 +19,7 @@ export const roster = [campRoster[2], CINDERS, ...campRoster.filter(cat => cat.r
 export const canHunt = ({ rank }) => rank !== 'Kit' && rank !== 'Medicine Cat';
 
 export const NEEDS = { hunger: 0.16, thirst: 0.2, low: 40, initial: 88 };
+export const LIKES = { feeding: 5, sentPatrol: 4, joinedPatrol: 6, sunbathing: 2, medicine: 3, talking: 2 };
 const MOOD_INTERVAL = 60;
 const MOODS = ['Content', 'Happy', 'Playful', 'Excited', 'Hungry', 'Thirsty', 'Sad'];
 const bounded = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;
@@ -29,7 +30,7 @@ export function createClan(saved) {
     const state = {
       hunger: bounded(cat?.hunger, NEEDS.initial),
       thirst: bounded(cat?.thirst, NEEDS.initial),
-      bond: bounded(cat?.bond, 35),
+      likes: bounded(cat?.likes, bounded(cat?.bond, 35)),
       happy: 0,
       moodIndex: 0,
       moodIn: MOOD_INTERVAL + index * 2,
@@ -49,7 +50,7 @@ export function createClan(saved) {
 
 export function befriend(cat, amount) {
   if (!cat) return;
-  cat.bond = Math.min(100, cat.bond + amount);
+  cat.likes = Math.min(100, cat.likes + amount);
   cat.happy = 90;
 }
 
@@ -79,9 +80,10 @@ function rollMood(cat) {
 }
 
 export function relationship(cat) {
-  if (cat.bond >= 85) return 'Best friend';
-  if (cat.bond >= 65) return 'Close';
-  return cat.bond >= 30 ? 'Friendly' : 'Wary';
+  if (cat.likes >= 85) return 'Best friend';
+  if (cat.likes >= 65) return 'Really likes you';
+  if (cat.likes >= 45) return 'Likes you';
+  return cat.likes >= 25 ? 'Getting to know you' : 'A little';
 }
 
 export function feedClan(clan, prey) {
@@ -93,7 +95,7 @@ export function feedClan(clan, prey) {
     if (!id) break;
     clan.food[id]--;
     cat.hunger = Math.min(100, cat.hunger + prey[id].food);
-    befriend(cat, 5);
+    befriend(cat, LIKES.feeding);
   }
 }
 

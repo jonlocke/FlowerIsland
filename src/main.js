@@ -66,7 +66,7 @@ import { sampleDefenseCamera } from './islandDefenseCamera.js';
 import { createIslandWeather } from './islandWeather.js';
 import { createQuestLog } from './quests.js';
 import { hasSavedGame, resetSavedGame, SAVE_KEYS, loadClanSave, saveClan } from './saveGame.js';
-import { befriend, createClan, tickClan } from './clan.js';
+import { befriend, createClan, LIKES, tickClan } from './clan.js';
 import { createClanPanel } from './clanPanel.js';
 import { addCatch, createClanProps, prey, startPatrol, updatePatrol } from './clanHunt.js';
 import { beginSunbathe, createClanForest, endSunbathe, trailhead } from './clanForest.js';
@@ -2137,7 +2137,7 @@ function openDialogue(t) {
     unlockLore('fisher');
     questLog.discover('fishing');
   } else if (t.kind === 'clan') {
-    befriend(clan.cats[t.cat.name], 2);
+    befriend(clan.cats[t.cat.name], LIKES.talking);
     saveClan(clan);
     unlockLore('clan');
     if (t.cat.name === 'Brambleclaw') questLog.discover('stand-together');
@@ -2289,7 +2289,7 @@ function returnFromForest() {
   player.copy(position);
   velocity.set(0, 0, 0);
   clan.forestTrip = null;
-  for (const { name } of cats) befriend(clan.cats[name], 6);
+  for (const { name } of cats) befriend(clan.cats[name], LIKES.joinedPatrol);
   const haul = addCatch(clan, { mouse: 2, bird: 1 });
   saveClan(clan);
   showMessage(`${cats[0].name} brought home ${haul}. Well done, patrol!`, 5);

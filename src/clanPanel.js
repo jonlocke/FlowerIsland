@@ -10,12 +10,20 @@ export function createClanPanel(clan, root, send, join, care) {
     const count = Object.values(clan.food).reduce((sum, n) => sum + n, 0);
     const pile = `Fresh-kill pile: ${count}${clan.patrol ? ' · A patrol is hunting' : ''}`;
     if (status.textContent !== pile) status.textContent = pile;
-    for (const { cat, hunger, thirst, patrol, feeling } of rows) {
+    for (const { cat, hunger, thirst, patrol, feeling, likes, hearts } of rows) {
       hunger.value = cat.hunger;
       thirst.value = cat.thirst;
       if (patrol) patrol.hidden = cat.hunger > NEEDS.low || !!clan.patrol || !!clan.forestTrip;
       const currentMood = mood(cat);
       if (feeling.textContent !== currentMood) feeling.textContent = currentMood;
+      if (Number(hearts.getAttribute('aria-valuenow')) !== cat.likes || !hearts.textContent) {
+        const description = relationship(cat);
+        const filled = Math.ceil(cat.likes / 20);
+        likes.textContent = description;
+        hearts.textContent = '♥'.repeat(filled) + '♡'.repeat(5 - filled);
+        hearts.setAttribute('aria-valuenow', cat.likes);
+        hearts.setAttribute('aria-valuetext', description);
+      }
     }
   }
 
@@ -56,12 +64,14 @@ export function createClanPanel(clan, root, send, join, care) {
         <label>Hunger <meter min="0" max="100" low="${NEEDS.low}" optimum="100"></meter></label>
         <label>Thirst <meter min="0" max="100" low="${NEEDS.low}" optimum="100"></meter></label>
         <p class="clan-personality">${personality}</p>
-        <p>Feels about you: <strong>${relationship(cat)}</strong></p>
+        <p>Likes you: <strong class="clan-likes"></strong>
+          <span class="clan-hearts" role="meter" aria-label="Friendship" aria-valuemin="0" aria-valuemax="100"></span></p>
         <p>Feels right now: <strong class="clan-feeling"></strong></p>`;
       const [hunger, thirst] = card.querySelectorAll('meter');
       const patrol = canHunt({ rank }) ? button('Send Hunting Patrol', () => select(name)) : null;
       if (patrol) card.append(patrol);
-      rows.push({ cat, hunger, thirst, patrol, feeling: card.querySelector('.clan-feeling') });
+      rows.push({ cat, hunger, thirst, patrol, feeling: card.querySelector('.clan-feeling'),
+        likes: card.querySelector('.clan-likes'), hearts: card.querySelector('.clan-hearts') });
       if (rank === 'Medicine Cat') card.append(button('Ask Cinderpelt to help', () => {
         const reply = askCinderpelt(clan);
         render();
