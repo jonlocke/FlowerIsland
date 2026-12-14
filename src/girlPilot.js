@@ -10,6 +10,8 @@ import * as THREE from 'three';
 const SKIN = 0xf5d0b0;
 const HAIR = 0x8b4513;
 const JACKET = 0x2c5aa0;
+const EPAULETTE = 0x172843;
+const CAPTAIN_GOLD = 0xecc452;
 const PANTS = 0x3a3a3a;
 const SHOES = 0x1a1a1a;
 const EYE = 0x4a6fa5;
@@ -72,6 +74,15 @@ function buildGirl() {
 
   // Arms: pivot at the shoulder
   for (const [name, side] of [['L', -1], ['R', 1]]) {
+    const epaulette = new THREE.Group();
+    epaulette.name = `captain-epaulette-${name}`;
+    epaulette.position.set(side * 0.197, 0.836, 0.026);
+    part(torso, EPAULETTE, 0.144, 0.018, 0.11, side * 0.197, 0.827, 0.026);
+    for (let stripe = 0; stripe < 4; stripe++) {
+      part(epaulette, CAPTAIN_GOLD, 0.017, 0.008, 0.093, (stripe - 1.5) * 0.029, 0.004, 0);
+    }
+    torso.add(epaulette);
+
     const arm = new THREE.Group();
     arm.position.set(side * 0.24, 0.78, 0);
     part(arm, JACKET, 0.1, 0.32, 0.1, 0, -0.16, 0); // upper arm

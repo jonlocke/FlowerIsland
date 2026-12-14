@@ -24,7 +24,6 @@ const DAY_SKY_C = new THREE.Color(DAY_SKY);
 const NIGHT_SKY_C = new THREE.Color(NIGHT_SKY);
 
 const STAR_COUNT = 700;
-const SKY_RADIUS = 250; // inside camera.far (300)
 const MOON_DISTANCE = 230;
 const MOON_RADIUS = 9;
 
@@ -60,9 +59,9 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
     const u = Math.random() * 2 - 1;
     const phi = Math.random() * Math.PI * 2;
     const s = Math.sqrt(1 - u * u);
-    starPositions[i * 3] = center.x + s * Math.cos(phi) * SKY_RADIUS;
-    starPositions[i * 3 + 1] = center.y + Math.abs(u) * SKY_RADIUS;
-    starPositions[i * 3 + 2] = center.z + s * Math.sin(phi) * SKY_RADIUS;
+    starPositions[i * 3] = s * Math.cos(phi);
+    starPositions[i * 3 + 1] = Math.abs(u);
+    starPositions[i * 3 + 2] = s * Math.sin(phi);
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
@@ -71,6 +70,7 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
     transparent: true, opacity: 0, depthWrite: false, fog: false,
   });
   const stars = new THREE.Points(starGeo, starMat);
+  stars.name = 'night-stars';
   stars.renderOrder = -1; // behind everything else
   scene.add(stars);
 
@@ -123,6 +123,12 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
     moon.visible = moon.material.opacity > 0.01;
   }
 
+  function positionStars(camera) {
+    if (!stars.visible) return;
+    stars.position.copy(camera.position);
+    stars.scale.setScalar(camera.far * 0.95);
+  }
+
   // Cycle progress is not uniform (To do 8): the first DAY_SHARE of the
   // cycle is daylight (sun angle 0..PI), the remainder is night (PI..2PI).
   function tToAngle(t) {
@@ -169,5 +175,5 @@ export function createDayNight({ scene, sun, hemi, center = new THREE.Vector3(16
    * like the hut lantern (To do 11). Tracks the same curve as the sky. */
   function getNight() { return night; }
 
-  return { update, getTime, setHours, isDarkNow, onDawn, getNight, solarDirection };
+  return { update, positionStars, getTime, setHours, isDarkNow, onDawn, getNight, solarDirection };
 }
