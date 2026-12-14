@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### North shore villages and orchards
+
+- Four new satellite villages on the northern Flower Island shore (Willow
+  Hollow, Millbrook, Stonefield and Longmoor): clusters of Flower Town style
+  cottages with snowy roofs, chimneys and lit windows, joined to each other
+  and to the town road by dirt tracks.
+- Orchard rows of apple trees now line both sides of the road to town.
+- Extra trees and bushes green up the bare northern plains, kept clear of
+  roads, meadows, woodland and village centres.
+
 ### Flower Island Christmas polish, Round 4
 
 - Restyled Christmas signs with weathered wooden boards, posts and painted lettering.

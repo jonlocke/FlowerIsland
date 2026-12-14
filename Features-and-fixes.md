@@ -1,5 +1,36 @@
 To do:-
 
+[List 6 WORK-144]
+1) More villages on Town island — the island still looks barren, so add
+   3-5 clusters of houses in the Flower Town style, with paths linking them
+   to the roads.
+   [DONE - src/islandVillages.js (new): four clusters (Willow Hollow,
+   Millbrook, Stonefield, Longmoor) of 4-6 cottages each in the Flower Town
+   palette (cream and terracotta walls, cone roofs with snow caps, doors,
+   windows, chimneys), joined by dirt tracks coloured into the terrain via
+   villageTrailDistance(); per-chunk InstancedMesh content so it loads and
+   unloads with the chunks; verified in the browser at Willow Hollow,
+   0 console errors.]
+2) Orchards and trees lining the road to town — rows of fruit trees along
+   both sides of the road, like orchards.
+   [DONE - Orchard rows flank the avenue from z -78 to -22, 5.2-6.1 units
+   either side of the road centreline: trunk, two leaf blobs and four apple
+   dots per tree, skipping meadows and the town square; verified in the
+   browser looking down the road towards town.]
+3) Extra greenery — trees and bushes where land is bare, keeping the roads
+   and quest spots clear.
+   [DONE - Trees and bushes scattered on a 4-unit grid over the bare
+   plains (60% fill), with keep-outs for the town core, meadows, woodland,
+   the road corridor, village centres and steep ground; verified in the
+   browser around the villages and the avenue.]
+4) Keep Features-and-fixes.md and CHANGELOG.md up to date for this batch.
+   [DONE - List 6 created; the Ava's Christmas section now itemises every
+   merged Christmas PR (#6-#12); CHANGELOG [Unreleased] checked in sync
+   (Round 4, Ava's Christmas and the List 5 follow-ups are all recorded
+   there already, so no new user-visible line is due until items 1-3 land).
+   Items 1-3 have now landed and the CHANGELOG gained a "North shore
+   villages and orchards" entry for them.]
+
 [List 5 follow-ups (WORK-130, 13 Dec)]
 1) The night sky has a vertical seam where the star/noise azimuth wraps.
    [DONE - islandHorizon.js nightDetail() samples the seamless 3D view
@@ -196,4 +227,29 @@ Done:-
 The Christmas branch adds Flower Town, themed meadows, Grandma's parcel,
 four clan cat quests, the volcanic hangar, three flyable jets, Bruno's runway
 quests and shop, and the three-phase Death Star finale. The Icy airport is
-reserved for Vader's destination. The PR records playthrough coverage.
+reserved for Vader's destination. Merged to main 14 Dec:
+
+6) Ava's Christmas update: bigger island, Flower Town, realistic flowers,
+   cat quests, the volcanic hangar and aircraft, Bruno's runway quests and
+   the three-phase Death Star finale.
+   [DONE - PR #6 "Ava's Christmas update", merged 13 Dec.]
+7) Christmas quality pass: town buildings and the hangar grouped on the
+   volcanic island at the signed flight apron.
+   [DONE - PR #7 "Christmas update quality pass", merged 13 Dec.]
+8) Christmas quality pass round two: softened terrain field, blended
+   normals and the rebuilt Flower Town square.
+   [DONE - PR #8 "Christmas quality pass round two", merged 14 Dec.]
+9) List 5 follow-ups (WORK-130): night-sky seam, icy fir variants, fishing
+   line/bobber visibility, 20-35% flight-world tree coverage and Leah's
+   PA-24 glTF.
+   [DONE - PR #9 "List 5 follow-ups", merged 14 Dec.]
+10) Ava's boat, Warrior names and Sandstorm: the fisherman sells a rowing
+    boat, Firestar leads the renamed Clan, and Sandstorm's nursery.
+    [DONE - PR #10 "Ava's boat, Warrior names and Sandstorm", merged 14 Dec.]
+11) Round 4 polish: weathered timber signs, jetty-plank bridge, nodding
+    sunflowers, rotating Clan quest markers and the Town island wood with
+    firs, berry shrubs and linked trails.
+    [DONE - PR #11 "Flower Island Round 4 polish", merged 14 Dec.]
+12) Brought Christmas round 4 and the Ava work into main.
+    [DONE - PR #12 "Bring Christmas round 4 + Ava work into main", merged
+    14 Dec (follow-up to #8).]
