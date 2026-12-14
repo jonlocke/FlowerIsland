@@ -10,6 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Restyled Christmas signs with weathered wooden boards, posts and painted lettering.
 - Rebuilt the Flower Town bridge with jetty planks, pilings and sagging rope rails.
 - Gave sunflowers curved stems, drooping seed heads and varied poses.
+- Replaced Clan quest signs with rotating, translucent question marks that disappear when a quest is accepted.
 
 ### Ava's Christmas
 - Rescuing Leafkit opens the bridge to a snowy Alpine village, surrounded by misty meadow hills.

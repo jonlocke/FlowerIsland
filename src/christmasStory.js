@@ -40,6 +40,24 @@ function plantMessage() {
   return mesh;
 }
 
+function questMarkerFactory() {
+  const curve = new THREE.CatmullRomCurve3([
+    [-0.16, 0.18], [-0.11, 0.29], [0.04, 0.31], [0.16, 0.22],
+    [0.15, 0.11], [0.03, 0.015], [0, -0.085],
+  ].map(([x, y]) => new THREE.Vector3(x, y, 0)));
+  const hook = new THREE.TubeGeometry(curve, 20, 0.054, 8);
+  const dot = new THREE.SphereGeometry(0.061, 10, 8).translate(0, -0.235, 0);
+  const material = new THREE.MeshBasicMaterial({ color: 0xffdb8a, transparent: true, opacity: 0.76, depthWrite: false });
+  return () => {
+    const marker = new THREE.Group();
+    marker.name = 'Quest available';
+    marker.position.y = 2.02;
+    marker.visible = false;
+    marker.add(new THREE.Mesh(hook, material), new THREE.Mesh(dot, material));
+    return marker;
+  };
+}
+
 export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
   const grandma = createTownPerson('grandma');
   grandma.group.position.set(POST_COUNTER.x, POST_COUNTER.y, POST_COUNTER.z);
@@ -66,10 +84,9 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
   const missions = [createFlowerShow({ group, quests, reward }), createFlowerThief({ group, quests, reward }), createMailRun({ group, quests, reward })];
   const townUnlocked = () => quests.status('lost-kitten') === 'complete';
 
+  const createQuestMarker = questMarkerFactory();
   const markers = clanCats.map(cat => {
-    const marker = townSign('!', 0.75);
-    marker.scale.y = 3;
-    marker.position.set(0, 2.1, 0);
+    const marker = createQuestMarker();
     cat.group.add(marker);
     return [cat, marker];
   });
@@ -110,7 +127,7 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
       clanTopics.push({ label: 'Ask about being deputy', reply: () =>
         'I help you look after the Clan, Firestar. A deputy becomes leader when the Clan needs a new one.' });
     }
-    if (!townUnlocked()) return [...kitten.options(name).map(option => ({ ...option, quest: true })), ...clanTopics];
+    if (!townUnlocked()) return [...kitten.options(name), ...clanTopics];
     const list = [...clanTopics];
     if (name === 'Grandma' && !quests.status('parcel')) {
       list.push({ label: 'Is there any post for me?', reply: () => {
@@ -125,7 +142,7 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
     }
     if (clanCats.some(cat => cat.name === name) && quests.status('parcel') === 'active' && quests.count('parcel') < 5
         && !quests.hasStep('parcel', name)) {
-      list.push({ label: 'Ask for a piece of the map', quest: true, reply: () => {
+      list.push({ label: 'Ask for a piece of the map', reply: () => {
         quests.step('parcel', name);
         return quests.count('parcel') === 5
           ? 'That is the last piece! The map points to the Secret Meadow, west of town.'
@@ -133,7 +150,7 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
       } });
     }
     const missionOptions = missions.flatMap(mission => mission.options?.(name) ?? []);
-    return [...list, ...missionOptions.map(option => ({ ...option, quest: true }))];
+    return [...list, ...missionOptions];
   }
 
   function endReunion() {
@@ -157,7 +174,8 @@ export function createChristmasStory({ quests, reward, clanCats, unlockLore }) {
       siblingVisiting = true;
     }
     for (const [cat, marker] of markers) {
-      marker.visible = options(cat.name).some(option => option.quest);
+      marker.visible = options(cat.name).some(({ questId }) => questId && !quests.status(questId));
+      if (marker.visible) marker.rotation.y = time * 1.75 - cat.group.rotation.y;
     }
     if (!townUnlocked()) return;
     for (const mission of missions) mission.update?.(player, time, hours);

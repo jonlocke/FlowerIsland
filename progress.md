@@ -58,3 +58,4 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - q: Use the pier's weathered timber palette for mounted signs and readable two-sided plank arms on freestanding posts.
 - r: Share the jetty material palette and keep the bridge collision plane continuous under the uneven boards.
 - s: Use three instanced sunflower poses and align picking with each bowed flower head.
+- t: Rotate translucent markers above Clan cats with an unaccepted quest. Active quest dialogue and parcel handoffs stay available through conversation.
