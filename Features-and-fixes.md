@@ -10,6 +10,7 @@ To do:-
 4) Show night stars across the whole sky.
    [DONE — Centred the existing 700-point starfield on the active camera in src/skyCycle.js and src/main.js.]
 5) Give Ava four gold captain’s bars on each epaulette.
+   [DONE — Added four gold stripes to each shoulder board in src/girlPilot.js.]
 
 [List 5 follow-ups (WORK-130, 13 Dec)]
 1) The night sky has a vertical seam where the star/noise azimuth wraps.
