@@ -1,5 +1,13 @@
 To do:-
 
+[List 8 WORK-146]
+1) Seat the plane on its gear with characters inside the cabin.
+   [DONE — Aligned the PA-24 wheel line with the runway and concealed occupants of the sealed cabin in src/aircraft.js and src/main.js.]
+2) Remodel the PA-24 Comanche to match N5611P.
+3) Animate the retractable undercarriage.
+4) Show night stars across the whole sky.
+5) Give Ava four gold captain’s bars on each epaulette.
+
 [List 5 follow-ups (WORK-130, 13 Dec)]
 1) The night sky has a vertical seam where the star/noise azimuth wraps.
    [DONE - islandHorizon.js nightDetail() samples the seamless 3D view

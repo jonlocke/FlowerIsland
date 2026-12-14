@@ -516,21 +516,19 @@ function checkTicketDesk() {
   }
 }
 
-// Crew seating (List 4 item 10): the girl pilot and the fisherman co-pilot
-// ride in the open cockpit. While seated their groups are parented to the
-// airframe so they bank and pitch with the plane, and the render loop skips
-// the avatar update that would otherwise park the girl on top of the
-// fuselage at the player's feet.
+// Crew travel with the airframe. The sealed Comanche cabin conceals the
+// full-size avatars between boarding and disembarkation.
 let crewSeated = false;
+let concealedCrewVisibility = null;
 
-/** Seat both crew in the cockpit. Cockpit local space: the cockpit group
- *  sits at (0, 0.35, 0.8) in the fuselage; seat pans are at x = +/-0.16
- *  with their tops at fuselage y 0.44, so the groups' origins (hip height
- *  for the fisherman, ground-between-feet for the girl) land at
- *  y = 0.04 and y = -0.28 respectively, z = 0.75 against the backrests. */
 function seatCrew() {
   if (crewSeated) return;
   crewSeated = true;
+  if (aircraft.modelId === 'pa24') {
+    concealedCrewVisibility = [playerGirl.group.visible, fisherman.group.visible];
+    playerGirl.group.visible = false;
+    fisherman.group.visible = false;
+  }
   aircraft.group.add(playerGirl.group);
   playerGirl.group.position.set(...(aircraft.modelId === 'pa24' ? PILOT_SEAT : [-0.19, 0, 1.68]));
   playerGirl.group.rotation.set(0, 0, 0);
@@ -545,6 +543,10 @@ function seatCrew() {
 function unseatCrew() {
   if (!crewSeated) return;
   crewSeated = false;
+  if (concealedCrewVisibility) {
+    [playerGirl.group.visible, fisherman.group.visible] = concealedCrewVisibility;
+    concealedCrewVisibility = null;
+  }
   scene.add(playerGirl.group);
   scene.add(fisherman.group);
   playerGirl.setSeated(false);
