@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { befriend, feedClan, mood, roster } from './clan.js';
+import { befriend, canHunt, feedClan, mood, roster } from './clan.js';
 
 export const prey = {
   mouse: { name: 'Mouse', plural: 'mice', food: 64, game: 'mouse', colour: 0xa28a78, model: [
@@ -13,6 +13,26 @@ export const prey = {
   fish: { name: 'Fish', plural: 'fish', food: 67, game: 'fish', colour: 0x8ebdc8, model: [
     [0x8ebdc8, 0, 0, 0, 0.28, 0.11, 0.095], [0x47788b, -0.17, 0, 0, 0.09, 0.15, 0.045],
     [0x233c41, 0.09, 0.024, 0.05, 0.035, 0.035, 0.02],
+  ] },
+  rabbit: { name: 'Rabbit', plural: 'rabbits', food: 80, game: 'rabbit', colour: 0xab9b7a, model: [
+    [0xab9b7a, -0.13, 0, 0, 0.30, 0.22, 0.18], [0xb6a783, 0.13, 0.07, 0, 0.18, 0.18, 0.15],
+    [0xc7b39a, 0.09, 0.23, 0.04, 0.06, 0.23, 0.06], [0xf0e6cc, -0.28, 0.07, 0, 0.085, 0.10, 0.10],
+  ] },
+  squirrel: { name: 'Squirrel', plural: 'squirrels', food: 70, game: 'squirrel', colour: 0xaf673d, model: [
+    [0xa95832, 0, 0, 0, 0.25, 0.16, 0.15], [0xc58251, 0.14, 0.10, 0, 0.14, 0.13, 0.13],
+    [0x99502e, -0.23, 0.13, 0, 0.13, 0.35, 0.13], [0x7c412c, 0.14, 0.19, 0, 0.06, 0.07, 0.07],
+  ] },
+  vole: { name: 'Vole', plural: 'voles', food: 62, game: 'vole', colour: 0x775847, model: [
+    [0x775847, -0.045, 0, 0, 0.30, 0.16, 0.19], [0x967662, 0.13, 0.04, 0, 0.14, 0.13, 0.14],
+    [0x503d32, 0.13, 0.115, 0.05, 0.055, 0.05, 0.045], [0x463933, 0.2, 0.025, 0.04, 0.04, 0.04, 0.08],
+  ] },
+  frog: { name: 'Frog', plural: 'frogs', food: 65, game: 'frog', colour: 0x749e4c, model: [
+    [0x749e4c, -0.03, 0, 0, 0.28, 0.14, 0.19], [0x9eb05d, 0.1, 0.04, 0, 0.19, 0.11, 0.19],
+    [0xc1bb68, 0.15, 0.12, 0.06, 0.07, 0.06, 0.07], [0x446f40, -0.11, -0.02, 0.12, 0.16, 0.07, 0.1],
+  ] },
+  shrew: { name: 'Shrew', plural: 'shrews', food: 60, game: 'shrew', colour: 0x685a52, model: [
+    [0x685a52, -0.04, 0, 0, 0.27, 0.12, 0.14], [0x876e60, 0.12, 0.015, 0, 0.12, 0.10, 0.09],
+    [0xac8879, 0.20, 0.003, 0, 0.08, 0.04, 0.05], [0x67524a, -0.24, -0.03, 0, 0.15, 0.03, 0.03],
   ] },
 };
 
@@ -29,20 +49,19 @@ export function addCatch(clan, caught) {
 
 export function patrolCats(clan, preferred) {
   const priority = name => name === preferred ? -101 : clan.cats[name].hunger;
-  return roster.filter(cat => cat.rank !== 'Kit')
+  return roster.filter(canHunt)
     .sort((a, b) => priority(a.name) - priority(b.name)).slice(0, 3);
 }
 
 export function startPatrol(clan, cats) {
   if (clan.patrol) return false;
-  clan.patrol = { cats, remaining: 24 };
+  const started = performance.now();
+  clan.patrol = { cats, started, deadline: started + 24000 };
   return true;
 }
 
-export function updatePatrol(clan, dt) {
-  if (!clan.patrol) return '';
-  clan.patrol.remaining -= dt;
-  if (clan.patrol.remaining > 0) return '';
+export function updatePatrol(clan, now = performance.now()) {
+  if (!clan.patrol || now < clan.patrol.deadline) return '';
   const { cats } = clan.patrol;
   clan.patrol = null;
   for (const { name } of cats) befriend(clan.cats[name], 4);

@@ -3,16 +3,20 @@ import { CLAN_CATS } from './cat.js';
 const profiles = [
   ['Warrior', 'We’ll check the trail together. A good patrol looks after every cat.'],
   ['Warrior', 'Keep your paws still and let the forest do the talking.'],
-  ['Warrior', 'Fancy a ramble, Firestar? I know a quiet spot by the water.'],
+  ['Deputy', 'Fancy a ramble, Firestar? I know a quiet spot by the water.'],
   ['Apprentice', 'Greystripe showed me those tracks. Want to see if I can find them again?'],
   ['Apprentice', 'Dad, guess what I heard in the trees today! Can I show you?'],
   ['Queen', 'Both our girls are safe, Firestar. Come sit with us when you have a moment.'],
   ['Kit', 'Look at my feather! I’m saving it for my first day as an apprentice.'],
 ];
-export const roster = [...CLAN_CATS,
+export const CINDERS = { name: 'Cinderpelt', rank: 'Medicine Cat', fur: 0x4c505a, belly: 0x838794, eye: 0x81b5ce,
+  personality: 'You can tell me where it hurts, Firestar. I promise the herbs only taste a little dreadful.' };
+const campRoster = [...CLAN_CATS,
   { name: 'Sandstorm', fur: 0xecc295, eye: 0x729f59 },
   { name: 'Leafkit', fur: 0xd7985f, eye: 0x729f59 },
 ].map((cat, i) => ({ ...cat, rank: profiles[i][0], personality: profiles[i][1] }));
+export const roster = [campRoster[2], CINDERS, ...campRoster.filter(cat => cat.rank !== 'Deputy')];
+export const canHunt = ({ rank }) => rank !== 'Kit' && rank !== 'Medicine Cat';
 
 export const NEEDS = { hunger: 0.045, thirst: 0.055, low: 40, initial: 88 };
 const bounded = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;

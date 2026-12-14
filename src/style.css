@@ -450,7 +450,14 @@ body:has(#clan-button[aria-expanded="true"]) #hud-actions button:not(#clan-butto
 .hunt-board button.rustle { border-color: #ffd37d; background: #566344; }
 .hunt-board button.selected { outline: 2px solid #b7d9f7; outline-offset: -3px; }
 .hunt-prey { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-size: 30px; pointer-events: none; }
-.hunt-board[data-game="fish"] .hunt-prey { top: 30%; }
+.hunt-board[data-game="fish"] .hunt-prey { top: 20%; }
+.hunt-prey { width: 64px; height: 50px; image-rendering: pixelated; }
+.hunt-board[data-game="squirrel"] { background: linear-gradient(135deg, #435e43 20%, #6a4c33 21% 32%, #506c43 33% 60%, #78563a 61% 69%, #3b6049 70%); }
+.hunt-board[data-game="rabbit"] { background: repeating-linear-gradient(0deg, #897444 0 20px, #a08d5c 20px 22px); }
+.hunt-board[data-game="vole"] { background: linear-gradient(#83734c, #55402f); }
+.hunt-board[data-game="frog"] { background: repeating-linear-gradient(0deg, #2c6964 0 17px, #3c807a 17px 20px); }
+.hunt-board[data-game="shrew"] { background: repeating-linear-gradient(100deg, #425f38 0 10px, #68794b 10px 17px); }
+.hunt-board[data-game="shrew"] .hunt-prey { opacity: 0.45; filter: brightness(2); }
 .hunt-meter { position: relative; height: 10px; margin: 12px 8px 0; background: #425d47; border-radius: 6px; }
 .hunt-meter.timed { background: linear-gradient(90deg, #425d47 27%, #dfb35d 27% 75%, #425d47 75%); }
 .hunt-meter i { position: absolute; width: 9px; height: 16px; border-radius: 4px; top: -3px; transform: translateX(-50%); background: #fff1cd; }
@@ -462,5 +469,12 @@ body:has(#clan-button[aria-expanded="true"]) #hud-actions button:not(#clan-butto
 @media (max-width: 570px) {
   .touch-play .clan-game { padding-bottom: 90px; }
   .touch-play .clan-game section { max-height: calc(100dvh - 112px); }
+}
+
+
+.touch-play:has(#clan-button:not([hidden])) #stats { top: calc(65px + var(--safe-top)); }
+.touch-play:has(#clan-button:not([hidden])) #message { top: calc(104px + var(--safe-top)); }
+@media (max-width: 500px) {
+  .touch-play:has(#clan-button:not([hidden])) #message { top: calc(132px + var(--safe-top)); }
 }
 

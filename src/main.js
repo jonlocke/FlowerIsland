@@ -71,6 +71,7 @@ import { createClanPanel } from './clanPanel.js';
 import { addCatch, createClanProps, prey, startPatrol, updatePatrol } from './clanHunt.js';
 import { beginSunbathe, createClanForest, endSunbathe, trailhead } from './clanForest.js';
 import { startPreyGame } from './clanMinigames.js';
+import { askCinderpelt, createClanMedicine } from './clanMedicine.js';
 import { getFinaleApron, getFinaleCast, sampleFinaleBoarding, PILOT_SEAT, FINALE_BOARDING_SEATED } from './finaleBoarding.js';
 import { createNorthPoleGift, NORTH_POLE_GIFT } from './northPoleGift.js';
 
@@ -316,21 +317,36 @@ const clan = createClan(loadClanSave());
 const clanForest = createClanForest();
 islandExpansion.group.add(clanForest.group);
 const leafkitGroup = christmasStory.home.getObjectByName('clan-cat-Leafkit');
-const clanActors = [...clanCats, christmasStory.sandstorm, { name: 'Leafkit', group: leafkitGroup }];
-const clanProps = createClanProps(clanActors, christmasStory.home.getObjectByName("Sandstorm's nursery"));
+const nursery = christmasStory.home.getObjectByName("Sandstorm's nursery");
+const medicine = createClanMedicine(nursery);
+christmasStory.home.add(medicine.group);
+const clanActors = [...clanCats, christmasStory.sandstorm, { name: 'Leafkit', group: leafkitGroup }, medicine.cat];
+const clanProps = createClanProps(clanActors, nursery);
+const clanGround = (x, z) => groundBelow(x, z, 30);
+let clanSaveTime = 0;
+let clearingClanSave = false;
+const clanWaterPosition = new THREE.Vector3();
+window.addEventListener('pagehide', () => { if (!clearingClanSave && clanSaveTime > 0) saveClan(clan); });
 
 function updateClanNeeds(dt) {
   if (!tickClan(clan, dt, name => {
-    const position = clanActors.find(cat => cat.name === name)?.group.position;
-    const bowl = house.waterPos;
-    return !!position && ((bowl && position.distanceToSquared(bowl) < 16) || position.y < WATER_TOP + 0.8);
+    if (activeWorld !== 'blender') return false;
+    const group = clanActors.find(cat => cat.name === name)?.group;
+    if (!group?.visible) return false;
+    group.getWorldPosition(clanWaterPosition);
+    return (house.placed && clanWaterPosition.distanceToSquared(house.waterPos) < 16)
+      || (clanWaterPosition.y > WATER_TOP && clanWaterPosition.y < WATER_TOP + 1.2);
   }, prey)) return;
-  clanProps.update(clan, (x, z) => groundBelow(x, z, 30));
-  saveClan(clan);
+  clanProps.update(clan, clanGround);
+  clanSaveTime += dt;
+  if (clanSaveTime >= 8) {
+    clanSaveTime = 0;
+    saveClan(clan);
+  }
 }
 
-function progressClanPatrol(dt) {
-  const reply = updatePatrol(clan, dt);
+function progressClanPatrol(now) {
+  const reply = updatePatrol(clan, now);
   if (!reply) return;
   saveClan(clan);
   showMessage(reply, 5);
@@ -1731,6 +1747,11 @@ function sellAll() {
 
 function tryInteract() {
   if (interactWithClanForest()) return;
+  if (activeWorld === 'blender' && !rowingBoat.aboard && !islandDefense.active && medicine.near(player)) {
+    showMessage(askCinderpelt(clan), 5);
+    saveClan(clan);
+    return;
+  }
   if (islandDefense.active) {
     if (!islandDefense.rally(player) && !islandDefense.cinematic) showMessage('Defend the banner. ' + DEFENSE_GUIDANCE, 3);
     return;
@@ -2330,7 +2351,7 @@ const clanPanel = createClanPanel(clan, document.getElementById('clan-roster'), 
   if (!startPatrol(clan, cats)) return;
   closeGameMenu();
   showMessage(`${cats[0].name} leads the hunting patrol. They’ll be back soon!`, 4);
-}, joinClanPatrol);
+}, joinClanPatrol, () => saveClan(clan));
 const clanMenu = {
   render: clanPanel.render,
   panel: document.getElementById('clan-panel'),
@@ -3455,10 +3476,10 @@ if (DEBUG) window.__game = {
   setWallet: amount => { flowers.inventory.coins = amount; },
   get expansion() { return { unlocked: !!townScenery.parent, loadedChunks: islandExpansion.loadedChunks }; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
-  clan, clanForest,
+  clan, clanForest, medicine,
   advanceClan(seconds) {
     updateClanNeeds(seconds);
-    progressClanPatrol(seconds);
+    progressClanPatrol(performance.now() + seconds * 1000);
   },
   debug: () => ({
     idleTime, orbitWeight, thirdPerson, sit: playerCat.sit, safeOpen, savings: flightBank.savings,
@@ -3795,6 +3816,7 @@ function updateHud(dt) {
     else if (clan.forestTrip && Math.hypot(player.x - trailhead.x, player.z - trailhead.z) < 2.1) hint = 'E - return to camp';
     else if (huntSpot?.id === 'sun') hint = 'E - sunbathe on the warm rock';
     else if (huntSpot) hint = `E - look for ${prey[huntSpot.id].plural}`;
+    else if (!rowingBoat.aboard && medicine.near(player)) hint = 'E - ask Cinderpelt to help';
     else if (fishing.phase !== 'idle') {
       hint = fishing.phase === 'bite'
         ? 'E - strike! the bobber dipped'
@@ -3934,6 +3956,7 @@ renderer.setAnimationLoop(() => {
     }
     return;
   }
+  if (!introActive) progressClanPatrol();
   if (introActive || gameMenu || tryQuestEnding()) return;
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   if (activeWorld === 'blender' && townScenery.parent) islandExpansion.update(player.x, player.z);
@@ -4044,8 +4067,8 @@ renderer.setAnimationLoop(() => {
   }
   stallCat.update(dt, player);
   for (const cat of clanCats) cat.update(dt, player);
+  if (activeWorld === 'blender') medicine.update(dt, elapsed, player, clanGround);
   updateClanNeeds(dt);
-  progressClanPatrol(dt);
   if (activeWorld === 'blender' && townScenery.parent) clanForest.update(clan, elapsed);
   if (foxBoats.group.visible) foxBoats.update(dt, elapsed);
   if (flightFoxBoats.group.visible) flightFoxBoats.update(dt, elapsed);
@@ -4176,6 +4199,7 @@ openingCancel.addEventListener('click', () => confirmRestart(false));
 openingReset.addEventListener('click', () => {
   try {
     resetSavedGame(questStorage);
+    clearingClanSave = true;
   } catch {
     saveError.hidden = false;
     return;

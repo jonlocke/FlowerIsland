@@ -17,6 +17,9 @@
 7. Hunt and sunbathe in Town island’s forest (Ava 14 Dec).
    [DONE - Added a Town Wood trailhead, three prey habitats and sunny rocks with a resting cat and a mood boost in src/clanForest.js and src/main.js.]
 8. Add rabbit chase, squirrel tree-hop, vole burrows, frog lily pads and shrew scent trail (Ava 14 Dec).
+   [DONE - Added five distinct games and matching trailside habitats and prey models in src/clanMinigames.js, src/clanForest.js and src/clanHunt.js.]
+9. List Greystripe as Deputy and Cinderpelt as Medicine Cat near the top, and give Cinderpelt a camp spot and a way to help clanmates (Ava 14 Dec).
+   [DONE - Added Deputy Greystripe, Cinderpelt’s herb nook, a gentle uneven gait and a mood boost in src/clan.js, src/clanMedicine.js, src/clanPanel.js and src/main.js. Medicine cats stay in camp when patrols leave.]
 
 [List 14 WORK-154]
 

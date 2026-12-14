@@ -1,7 +1,8 @@
-import { mood, NEEDS, relationship, roster } from './clan.js';
+import { canHunt, mood, NEEDS, relationship, roster } from './clan.js';
 import { patrolCats } from './clanHunt.js';
+import { askCinderpelt } from './clanMedicine.js';
 
-export function createClanPanel(clan, root, send, join) {
+export function createClanPanel(clan, root, send, join, care) {
   const button = (label, click) => {
     const element = document.createElement('button');
     element.type = 'button';
@@ -28,7 +29,7 @@ export function createClanPanel(clan, root, send, join) {
       actions.scrollIntoView({ block: 'nearest' });
       actions.querySelector('button').focus();
     }
-    if (!clan.patrol) actions.append(button('Send Hunting Patrol', () => select()));
+    if (!clan.patrol && !clan.forestTrip) actions.append(button('Send Hunting Patrol', () => select()));
     const cards = document.createElement('div');
     cards.className = 'clan-cards';
     for (const { name, rank, personality, fur, eye } of roster) {
@@ -42,7 +43,17 @@ export function createClanPanel(clan, root, send, join) {
         <p class="clan-personality">${personality}</p>
         <p>Feels about you: <strong>${relationship(cat)}</strong></p>
         <p>Feels right now: <strong>${mood(cat)}</strong></p>`;
-      if (cat.hunger <= NEEDS.low && !clan.patrol && rank !== 'Kit') card.append(button('Send Hunting Patrol', () => select(name)));
+      if (cat.hunger <= NEEDS.low && !clan.patrol && !clan.forestTrip && canHunt({ rank })) card.append(button('Send Hunting Patrol', () => select(name)));
+      if (rank === 'Medicine Cat') card.append(button('Ask Cinderpelt to help', () => {
+        const reply = askCinderpelt(clan);
+        render();
+        const note = document.createElement('p');
+        note.setAttribute('role', 'status');
+        note.textContent = reply;
+        root.firstElementChild.append(note);
+        care();
+        root.querySelector('.clan-cards article:nth-child(2) button').focus();
+      }));
       cards.append(card);
     }
     root.replaceChildren(actions, cards);

@@ -7,8 +7,10 @@ import { expansionSurfaceHeight as ground } from './islandExpansion.js';
 
 export const trailhead = { x: 45, y: ground(45, -100), z: -100 };
 const sites = [
-  ['mouse', 50, -102], ['bird', 54, -98], ['fish', 57, -108],
+  ['mouse', 50, -102], ['bird', 54, -98], ['fish', 57, -111],
   ['sun', 52, -102], ['sun', 54, -103],
+  ['rabbit', 47, -108], ['squirrel', 60, -99], ['vole', 51, -113],
+  ['frog', 59, -110], ['shrew', 61, -115],
 ];
 const moss = 0x557243;
 const ochre = 0x8c7958;
@@ -48,10 +50,22 @@ export function createClanForest() {
         const angle = i * Math.PI * 2 / 7;
         mesh(root, rock, ochre, Math.cos(angle) * 1.85, 0.16, Math.sin(angle) * 1.25, 0.38, 0.36, 0.38);
       }
-    } else if (id === 'bird') {
+    } else if (id === 'bird' || id === 'squirrel') {
       mesh(root, cube, 0x74533d, 0, 1.75, 0, 0.32, 3.5, 0.36);
       mesh(root, cube, 0x74533d, 0.48, 1.7, 0, 1.25, 0.14, 0.18);
       mesh(root, rock, moss, 0.25, 3.1, 0, 1.3, 0.85, 1.2);
+    } else if (id === 'vole' || id === 'rabbit') {
+      mesh(root, rock, ochre, -0.24, 0.06, 0, 0.75, 0.26, 0.52);
+      mesh(root, rock, 0x41392f, 0.05, 0.12, 0.36, 0.34, 0.18, 0.23);
+    } else if (id === 'frog') {
+      mesh(root, rock, 0x3e7776, 0, 0.08, 0, 0.98, 0.16, 0.77);
+      mesh(root, rock, moss, 0.27, 0.22, 0.25, 0.27, 0.04, 0.21);
+    } else if (id === 'shrew') {
+      for (let i = 0; i < 9; i++) {
+        const blade = mesh(root, cube, i % 2 ? moss : 0x849554,
+          (i % 3 - 1) * 0.23, 0.23, (Math.floor(i / 3) - 1) * 0.19, 0.06, 0.54, 0.045);
+        blade.rotation.z = (i - 4) * 0.12;
+      }
     } else {
       mesh(root, rock, moss, -0.3, 0.35, 0, 0.67, 0.52, 0.62);
       mesh(root, rock, 0x78954f, 0.35, 0.23, 0.1, 0.47, 0.39, 0.47);
@@ -59,7 +73,8 @@ export function createClanForest() {
     let animal;
     if (id !== 'sun') {
       animal = new THREE.Group();
-      animal.position.set(id === 'bird' ? 0.66 : 0.3, id === 'bird' ? 1.88 : 0.31, 0.32);
+      const inTree = id === 'bird' || id === 'squirrel';
+      animal.position.set(inTree ? 0.66 : 0.3, inTree ? 1.88 : 0.34, 0.32);
       for (const [colour, ...dimensions] of prey[id].model) mesh(animal, cube, colour, ...dimensions);
       root.add(animal);
     }
@@ -75,6 +90,52 @@ export function createClanForest() {
   companion.group.visible = false;
   companion.group.traverse(object => { if (object.isMesh) object.raycast = () => {}; });
 
+  const patrolModels = new Map();
+  const patrolPack = new THREE.Group();
+  group.add(patrolPack);
+  const route = [[43, -100], [48, -100], [52, -100], [56, -98.5], [60, -100]];
+
+  function updatePatrol(clan, time) {
+    const members = clan.patrol?.cats ?? clan.forestTrip?.cats;
+    patrolPack.visible = !!members;
+    if (!members) return;
+    for (const model of patrolModels.values()) model.group.visible = false;
+    const phase = clan.patrol ? (performance.now() - clan.patrol.started) / 1000 : time;
+    for (let index = 0; index < members.length; index++) {
+      const member = members[index];
+      if (!patrolModels.has(member.name)) {
+        const model = createClanCat(member);
+        model.group.traverse(object => {
+          if (object.isMesh) { object.raycast = () => {}; object.castShadow = false; }
+        });
+        patrolPack.add(model.group);
+        patrolModels.set(member.name, model);
+      }
+      const { group: actor } = patrolModels.get(member.name);
+      actor.visible = true;
+      const step = ((phase * 0.42 + route.length * 2 - index * 0.31) % 8);
+      const forward = step < 4;
+      const progress = forward ? step : 8 - step;
+      const leg = Math.min(3, Math.floor(progress));
+      const fraction = progress - leg;
+      const [ax, az] = route[leg];
+      const [bx, bz] = route[leg + 1];
+      const x = THREE.MathUtils.lerp(ax, bx, fraction);
+      const z = THREE.MathUtils.lerp(az, bz, fraction) + index * 0.32;
+      actor.position.set(x, ground(x, z) + Math.abs(Math.sin(time * 12 + index)) * 0.045, z);
+      actor.rotation.y = Math.atan2(bx - ax, bz - az) + (forward ? 0 : Math.PI);
+      const { parts } = actor.userData;
+      const swing = Math.sin(time * 11 + index) * 0.42;
+      parts.legFL.rotation.x = parts.legBR.rotation.x = swing;
+      parts.legFR.rotation.x = parts.legBL.rotation.x = -swing;
+    }
+  }
+
+  const motes = new THREE.Group();
+  motes.visible = false;
+  for (let i = 0; i < 3; i++) mesh(motes, cube, 0xffdf90, 0, 0, 0, 0.045, 0.045, 0.045);
+  group.add(motes);
+
   return {
     group, spots,
     near(player) {
@@ -89,7 +150,18 @@ export function createClanForest() {
       return match;
     },
     update(clan, time) {
-      companion.group.visible = !!clan.forestTrip || !!clan.sunbathing;
+      companion.group.visible = !!clan.sunbathing;
+      updatePatrol(clan, time);
+      motes.visible = !!clan.sunbathing;
+      if (clan.sunbathing) {
+        const { spot } = clan.sunbathing;
+        motes.position.set(spot.x, spot.y + 0.8, spot.z);
+        motes.children.forEach((mote, i) => {
+          const angle = time * 0.8 + i * 2.09;
+          mote.position.set(Math.cos(angle) * 0.4, 0.32 + Math.sin(angle * 2) * 0.16, Math.sin(angle) * 0.4);
+          mote.rotation.y = angle;
+        });
+      }
       companion.group.scale.y = 0.83 + Math.sin(time * 2) * 0.025;
       for (const { id, animal } of spots) {
         if (!animal) continue;
