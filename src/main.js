@@ -1305,7 +1305,7 @@ const touchHintPairs = [
   ['Press J for your journal.', 'Open ! and tap Journal.'],
   ['Press I to see it.', 'Open ! and tap Inventory to see it.'],
   ['Press L to land', 'Tap Land'],
-  ['(R)', '(! ? Buy rod)'],
+  ['(R)', '(open ! and tap Buy rod)'],
   ['Press E!', 'Tap I!'],
   ['with E', 'by tapping I'],
   ['Press H after dark', 'Open ! and tap Lamp after dark'],
@@ -1317,9 +1317,9 @@ const touchHintPairs = [
   ['W nose down, S nose up, A/D roll, Q/E throttle, L to land', touchFlightHelp],
   ['W nose down, S nose up, A/D roll, Q/E throttle', touchFlightHelp],
   ['L to land', 'tap Land'],
-  ['Esc cancel', 'tap Cancel'],
-  ['W nose down, S nose up ? A/D roll ? Q/E throttle ? 1/2/3 change destination ? Esc cancel',
+  ['W nose down, S nose up · A/D roll · Q/E throttle · 1/2/3 change destination · Esc cancel',
     touchFlightHelp + ' Tap a Route button to change destination or Cancel to return.'],
+  ['Esc cancel', 'tap Cancel'],
   ['Vertical mode | E climb | Q descend | Half throttle hover | N wing-borne',
     'Vertical mode | Throttle up to climb | Throttle down to descend | Half throttle to hover | Harrier mode to switch back'],
   ['E climb, Q descend', 'Throttle up to climb, Throttle down to descend'],
@@ -1327,7 +1327,8 @@ const touchHintPairs = [
   ['L - land at destination', 'Tap Land at the destination'],
   ['| G fire | X dodge', '| Tap Fire or Barrel roll'],
   ['E reels in early', 'tap I to reel in early'],
-  ['WASD - row ', 'Use the left stick to row '],
+  ['WASD - row toward', 'Use the left stick to row toward'],
+  ['Row with W and S. Steer with A and D.', 'Use the left stick to row and steer.'],
   ['WASD - row', 'use the left stick to row'],
   ['row with W, A, S and D', 'row with the left stick'],
 ];
@@ -1335,7 +1336,7 @@ const touchHintPairs = [
 function hintForMode(text) {
   if (!touchEnabled) return text;
   for (const [desktop, touch] of touchHintPairs) text = text.replaceAll(desktop, touch);
-  return text.replace(/E - ([^?]+)/g, (_, action) => `Tap I to ${action.trimEnd()}${action.endsWith(' ') ? ' ' : ''}`)
+  return text.replace(/\bE - /g, 'Tap I to ')
     .replace('R - buy rod', 'Open ! and tap Buy rod');
 }
 
@@ -1473,6 +1474,32 @@ function earnCredits(coins) {
   lifetimeEarned = questLog.recordEarnings(coins);
   checkGoal();
 }
+function rodOnOffer() {
+  return nearStall() && goalDone && !hasRod;
+}
+
+function canSummonGateway() {
+  return activeWorld === 'blender' && !islandDefense.active &&
+    (gatewayAccess || questLog.status('gateway') === 'complete');
+}
+
+const hutTouchActions = {
+  safe: ['openSafe', 'Open safe'],
+  table: ['craft', 'Craft'],
+  bed: ['sleep', 'Sleep'],
+  food: ['eat', 'Eat'],
+  water: ['drink', 'Drink'],
+};
+
+function touchActionContext() {
+  const spot = computeSpot();
+  const nearby = [];
+  if (spot && (spot.id !== 'bed' || dayNight.isDarkNow())) nearby.push(hutTouchActions[spot.id]);
+  if (nearStall()) nearby.push(['sell', 'Sell']);
+  if (rodOnOffer()) nearby.push(['rod', 'Buy rod']);
+  return { nearby, gateway: canSummonGateway() };
+}
+
 function tryBuyRod() {
   if (hasRod) { showMessage('Firestar already has a fishing rod'); return; }
   if (!nearStall()) { showMessage('The fishing rod is for sale at the stall'); return; }
@@ -2223,7 +2250,7 @@ for (const menu of [questMenu, itemMenu]) {
 }
 
 const input = createPlayerInput(handleAction, look, zoom);
-const updateTouch = touchOverride === '0' ? null : mountTouchControls(input, renderer.domElement);
+const updateTouch = touchOverride === '0' ? null : mountTouchControls(input, renderer.domElement, touchActionContext);
 
 function switchInputMode(useTouch) {
   if (useTouch === touchEnabled) return;
@@ -2337,10 +2364,10 @@ function handleAction(action, e) {
   }
   if (action === 'gateway' && !e.repeat) {
     const now = performance.now();
-    const devShortcut = import.meta.env.DEV && (e.touchShortcut || now - lastTap < 700);
+    const devShortcut = import.meta.env.DEV && !e.touchShortcut && now - lastTap < 700;
     if (import.meta.env.DEV) lastTap = devShortcut ? -Infinity : now;
     if (activeWorld === 'blender' && !islandDefense.active) {
-      if (devShortcut || gatewayAccess || questLog.status('gateway') === 'complete') {
+      if (devShortcut || canSummonGateway()) {
         raiseGateway({ dev: devShortcut, summon: true });
       } else if (e.touchShortcut || !import.meta.env.DEV) {
         showMessage('Earn Gateway access from the Flower Island shopkeeper first.');
@@ -2356,6 +2383,16 @@ function handleAction(action, e) {
   }
   if (action === 'slot1' && safeOpen) { depositAll(); updateSafePanel(); }
   if (action === 'slot2' && safeOpen) { withdrawAll(); updateSafePanel(); }
+  if (e.touchShortcut) {
+    const spot = computeSpot()?.id;
+    if (action === 'openSafe' && spot === 'safe') setSafeOpen(true);
+    if (action === 'sleep' && spot === 'bed') trySleep();
+    if (action === 'eat' && spot === 'food') tryEat();
+    if (action === 'drink' && spot === 'water') tryDrink();
+    if (action === 'sell' && nearStall()) sellAll();
+    if (action === 'craft' && spot !== 'table') return;
+    if (action === 'rod' && !rodOnOffer()) return;
+  }
   if (action === 'craft') tryCraft();
   if (action === 'rod') tryBuyRod();
   if (action === 'pounce') {
@@ -3617,7 +3654,7 @@ function updateHud(dt) {
       else if (spot) hint = SPOT_HINTS[spot.id];
       else if (nearStall()) {
         hint = 'E - sell at the stall';
-        if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
+        if (rodOnOffer()) hint += ` · R - buy rod (${ROD_PRICE})`;
       }
       else {
         if (flowerTarget()) hint = 'E - pick flower';

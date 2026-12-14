@@ -1,5 +1,16 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 14 WORK-154]
+
+1. In touch input mode, on-screen interaction hints and help name the touch buttons and update live between touch and keyboard/mouse modes (Jon 14 Dec).
+   [DONE - Updated live hints, messages, dialogue instructions, safe labels and splash help in src/main.js, index.html and src/style.css.]
+2. In first person, get closer to scenery and pick flowers just ahead and below the crosshair on desktop and touch (Jon 14 Dec).
+   [DONE - Reduced first-person collision clearance and added close-range desktop and forward touch flower targeting in src/main.js and src/flowers.js.]
+3. Continue skips the intro on existing saves. Restart and new games still play the intro with Skip, and the game remembers the intro has been seen (Jon 14 Dec).
+   [DONE - Continue uses the normal intro handoff and records the intro in local storage in src/main.js and src/saveGame.js.]
+4. The touch ! menu keeps general actions and shows nearby hut and stall actions only where they apply. The ! badge draws attention when a contextual action is available (Jon 14 Dec).
+   [DONE - Filtered the touch panel by existing hut and stall checks, kept slot buttons in their relevant modes and dimmed ! away from contextual actions in src/main.js, src/touchControls.js and src/style.css.]
+
 [List 13 WORK-152]
 
 1. Stop text selection, the iOS callout/magnifier, long-press context menu, double-tap zoom and desktop mouse-drag highlighting on the game canvas, HUD, touch controls, dialogue and toast panels, while real text inputs stay selectable (Jon 14 Dec).

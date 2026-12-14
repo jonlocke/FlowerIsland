@@ -395,3 +395,5 @@ canvas { touch-action: none; }
 }
 
 body:not(.touch-play) .touch-help, .touch-play .keyboard-help { display: none; }
+
+#touch-controls .touch-more:not(.has-context) { opacity: 0.64; }

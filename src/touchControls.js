@@ -1,13 +1,11 @@
-const panels = {
-  menu: [['gateway', 'Gateway'], ...(import.meta.env.DEV ? [['town', 'Town']] : []), ['world', 'World']],
-  more: [
-    ['inventory', 'Inventory'], ['quests', 'Quests'], ['journal', 'Journal'],
-    ['craft', 'Craft'], ['lamp', 'Lamp'], ['rod', 'Buy rod'],
-    ['slot1', 'Slot 1'], ['slot2', 'Slot 2'], ['slot3', 'Slot 3'], ['cancel', 'Cancel'],
-  ],
-};
+const generalActions = [
+  ['inventory', 'Inventory'], ['quests', 'Quests'], ['journal', 'Journal'],
+  ['world', 'World'], ['view', 'View'], ['lamp', 'Lamp'],
+];
+const menuActions = [...(import.meta.env.DEV ? [['town', 'Town']] : []), ['world', 'World']];
+const gatewayAction = ['gateway', 'Gateway'];
 
-export function mountTouchControls(input, canvas) {
+export function mountTouchControls(input, canvas, getContext) {
   const root = document.createElement('div');
   root.id = 'touch-controls';
   root.hidden = true;
@@ -169,6 +167,8 @@ export function mountTouchControls(input, canvas) {
 
   const menuButton = makeButton('Menu');
   const moreButton = makeButton('!', 'More actions');
+  moreButton.classList.add('touch-more');
+  let panelSignature = '';
   for (const [key, button] of [['menu', menuButton], ['more', moreButton]]) {
     button.setAttribute('aria-controls', panel.id);
     onTap(button, () => showPanel(openPanel === key ? undefined : key));
@@ -179,8 +179,21 @@ export function mountTouchControls(input, canvas) {
     panel.hidden = !key;
     menuButton.setAttribute('aria-expanded', String(key === 'menu'));
     moreButton.setAttribute('aria-expanded', String(key === 'more'));
-    panel.replaceChildren(...(panels[key] ?? []).map(([action, label]) => actionButton(action, label, label, true)));
+    updatePanel();
     if (key) panel.scrollTop = 0;
+  }
+
+  function updatePanel() {
+    const { nearby, gateway } = mode === 'ground' ? getContext() : { nearby: [], gateway: false };
+    moreButton.classList.toggle('has-context', nearby.length > 0);
+    const entries = openPanel === 'more' ? [...generalActions, ...nearby]
+      : openPanel === 'menu' ? [...menuActions] : [];
+    if (openPanel && gateway) entries.push(gatewayAction);
+    if (openPanel) entries.push(['cancel', 'Cancel']);
+    const signature = entries.map(([action]) => action).join(',');
+    if (signature === panelSignature) return;
+    panelSignature = signature;
+    panel.replaceChildren(...entries.map(([action, label]) => actionButton(action, label, label, true)));
   }
 
   leftArc.append(actionButton('view', 'V', 'View'), actionButton('world', 'C', 'World map'), menuButton);
@@ -235,6 +248,7 @@ export function mountTouchControls(input, canvas) {
       lookStick.hidden = leftArc.hidden = rightArc.hidden = !ground;
       actions.replaceChildren(...(layouts[mode] ?? []).map(contextualButton));
     }
+    if (mode === 'ground') updatePanel();
     input.release(jumpSource);
     if (jumpPending) {
       // Keep the tap pressed for one simulation frame.
