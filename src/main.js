@@ -43,7 +43,7 @@ import { createHouse, detailBuildingMaterial } from './house.js';
 import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod, dressFishermanForFlight, seatFisherman } from './fisherman.js';
 import { createGatewayStone, GATEWAY_CREDITS } from './gateway.js';
 import { createFlightWorld, FLIGHT_ISLANDS, flightSurfaceAt, updateForestCulling } from './flightWorld.js';
-import { createAircraft, createAirport } from './aircraft.js';
+import { createAircraft, createAirport, COPILOT_SEAT } from './aircraft.js';
 import { createPassengerWalkers } from './passengerWalk.js';
 import { createFoxBoats, createFlightFoxBoats } from './foxBoats.js';
 import { initAudio, audioState, swoosh, meow, chirp, splashYelp, startMusic, muteGameAudio, musicInfo, munch, glug, laserPew, setBattleMusic, vaderCry, setDefenseSceneMusic } from './audio.js';
@@ -536,7 +536,7 @@ function seatCrew() {
   playerGirl.group.rotation.set(0, 0, 0);
   playerGirl.setSeated(true);
   aircraft.group.add(fisherman.group);
-  fisherman.group.position.set(0.16, -0.28, aircraft.modelId === 'pa24' ? 0.75 : 1.68);
+  fisherman.group.position.set(...(aircraft.modelId === 'pa24' ? COPILOT_SEAT : [0.16, -0.28, 1.68]));
   fisherman.group.rotation.set(0, 0, 0);
   seatFisherman(fisherman.group, true);
 }

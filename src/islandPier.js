@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { detailBuildingMaterial } from './house.js';
 import { discardFaces } from './islandBuildings.js';
 
@@ -57,11 +58,7 @@ export function createWeatheredPier({ x, y, z }) {
   const deckEnd = z + 1;
   const pier = new T.Group();
   pier.name = 'weathered-fishing-pier';
-  const plankMaterials = [0x8e775b, 0x968266, 0x76624c, 0xa58d70, 0x7a7568]
-    .map(color => detailBuildingMaterial(new T.MeshStandardMaterial({ color, roughness: 0.92 })));
-  const piling = detailBuildingMaterial(new T.MeshStandardMaterial({ color: 0x605140, roughness: 0.98 }));
-  const rope = new T.MeshStandardMaterial({ color: 0x9f855d, roughness: 1 });
-  const iron = new T.MeshStandardMaterial({ color: 0x403c35, roughness: 0.81 });
+  const { plankMaterials, piling, rope, iron } = pierMaterials();
 
   const box = (material, width, height, depth, px, py, pz) => {
     const mesh = new T.Mesh(new T.BoxGeometry(width, height, depth), material);
@@ -117,4 +114,73 @@ export function createWeatheredPier({ x, y, z }) {
     mesh.receiveShadow = true;
   });
   return pier;
+}
+
+function pierMaterials() {
+  const plankMaterials = [0x8e775b, 0x968266, 0x76624c, 0xa58d70, 0x7a7568]
+    .map(color => detailBuildingMaterial(new T.MeshStandardMaterial({ color, roughness: 0.92 })));
+  const piling = detailBuildingMaterial(new T.MeshStandardMaterial({ color: 0x605140, roughness: 0.98 }));
+  const rope = new T.MeshStandardMaterial({ color: 0x9f855d, roughness: 1 });
+  const iron = new T.MeshStandardMaterial({ color: 0x403c35, roughness: 0.81 });
+
+  return { plankMaterials, piling, rope, iron };
+}
+
+export function createWeatheredBridge(x, y, start, end, width) {
+  const bridge = new T.Group();
+  bridge.name = 'Weathered bridge deck and rope rails';
+  const { plankMaterials, piling, rope, iron } = pierMaterials();
+  const parts = new Map();
+  function add(material, geometry) {
+    if (!parts.has(material)) parts.set(material, []);
+    parts.get(material).push(geometry);
+  }
+  function box(material, w, h, d, px, py, pz, yaw = 0) {
+    add(material, new T.BoxGeometry(w, h, d).rotateY(yaw).translate(px, py, pz));
+  }
+  const length = end - start;
+  const count = Math.round(length / 0.235);
+  const pitch = length / count;
+  for (let i = 0; i < count; i++) {
+    const z = start + (i + 0.5) * pitch;
+    const offset = Math.sin(i * 2.84) * 0.035;
+    const top = y + offset * 0.12;
+    box(plankMaterials[i % plankMaterials.length], width + 0.14 + offset, 0.095,
+      pitch - 0.01, x + offset, top - 0.0475, z, offset * 0.13);
+    for (const side of [-1, 1]) {
+      box(iron, 0.032, 0.009, 0.03, x + side * (width / 2 - 0.24), top, z);
+    }
+  }
+  const spans = Math.ceil(length / 2.4);
+  for (const side of [-1, 1]) {
+    const railX = x + side * (width / 2 + 0.025);
+    box(piling, 0.17, 0.20, length, x + side * (width / 2 - 0.24), y - 0.18, (start + end) / 2);
+    let previous;
+    for (let i = 0; i <= spans; i++) {
+      const z = start + 0.28 + (length - 0.56) * i / spans;
+      const height = 0.88 + Math.sin(i * 1.8) * 0.035;
+      const bottom = i % 2 === 0 ? 0.9 : y - 0.35;
+      const top = y + height;
+      box(piling, 0.16, top - bottom, 0.18, railX, (top + bottom) / 2, z, Math.sin(i) * 0.05);
+      const tie = new T.Vector3(railX, top - 0.14, z);
+      for (let wrap = -1; wrap <= 1; wrap++) {
+        box(rope, 0.181, 0.018, 0.201, railX, tie.y + wrap * 0.023, z);
+      }
+      if (previous) {
+        const sag = previous.clone().lerp(tie, 0.5);
+        sag.y -= 0.37;
+        add(rope, new T.TubeGeometry(new T.QuadraticBezierCurve3(previous, sag, tie), 8, 0.024, 5));
+      }
+      if (i % 2 === 0 && side === 1) box(piling, width + 0.34, 0.2, 0.24, x, y - 0.31, z);
+      previous = tie;
+    }
+  }
+  for (const [material, geometries] of parts) {
+    const mesh = new T.Mesh(mergeGeometries(geometries), material);
+    mesh.receiveShadow = true;
+    mesh.castShadow = true;
+    bridge.add(mesh);
+    for (const geometry of geometries) geometry.dispose();
+  }
+  return bridge;
 }

@@ -5,6 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Flower Island Christmas polish, Round 4
+
+- Restyled Christmas signs with weathered wooden boards, posts and painted lettering.
+- Rebuilt the Flower Town bridge with jetty planks, pilings and sagging rope rails.
+- Gave sunflowers curved stems, drooping seed heads and varied poses.
+- Replaced Clan quest signs with rotating, translucent question marks that disappear when a quest is accepted.
+- Added a Town island wood with firs, berry shrubs and linked trails.
+
 ### Ava's Christmas
 - Rescuing Leafkit opens the bridge to a snowy Alpine village, surrounded by misty meadow hills.
 - The old fisherman sells a rowing boat for 50 coins. Row around Flower Island, land on its beaches, and pick Water Lilies from patches that regrow in a minute.
@@ -89,6 +97,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   scene load failure all share one handoff that disposes the intro renderer
   and restores the splash; the intro never replays within a page session, and
   gameplay, camera and pointer-lock input are gated while it plays.
+- Forests on the flight-world islands (`src/flightWorld.js`): procedural
+  placement (`planForest()`) seeds 20-35% tree coverage per island —
+  measured 23.3% volcanic, 27.1% icy, 22.7% coastal — with snow-dusted firs
+  on the icy island and broadleaf elsewhere. Trees keep airports, runways,
+  approach corridors, piers and lakes clear, merge into per-cell meshes for
+  frustum culling, and are distance-culled each frame
+  (`updateForestCulling()`, 380-unit threshold) so the frame rate holds.
+- The flight-world aircraft is now Leah's PA-24 glTF model
+  (`public/models/pa24-11p.glb`, loaded in `src/aircraft.js`): the box
+  placeholder hides behind a scaled and re-oriented glTF airframe with a
+  spinning propeller; the cockpit seats, landing-light rig and seated
+  passengers are refit to the new fuselage, and the placeholder remains a
+  fallback if the model fails to load.
 
 ### Changed
 - Fox speed-boat models refined (`src/foxBoats.js`): the curled tail is
@@ -105,6 +126,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - A/D are reversed while flying (`src/main.js`): D now rolls right and the
   coordinated yaw turns right (previously D banked left). Ground controls are
   unchanged — the reversal applies to flight roll only.
+- Icy-world conifers replaced (`src/islandTrees.js`): the single triangular
+  snowy fir is now one of four variant silhouettes (broad droop to narrow
+  spire) with jittered tiers, snow-dusted whorls and per-tree size and shape
+  jitter, so the icy island reads as a forest instead of a row of cones.
 
 ### Fixed
 - Cancelling a flight now clears the selected destination (`src/main.js`,
@@ -159,6 +184,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
   touches down. `main.js` finalises the landing with `finishLanding()`, which
   awards the passenger payment, ends flight mode and teleports the player to
   the runway.
+- The night sky no longer tears at +/-180° (`src/islandHorizon.js`): the
+  nebula noise and the star field sampled an azimuth angle that wrapped at
+  the horizon seam, leaving a vertical tear; both now sample the seamless
+  3D view direction instead, so the sky is continuous at every yaw.
+- The fishing line and bobber no longer float in the air after a flight
+  (`src/main.js`): returning to Flower Island re-showed the rod rig
+  unconditionally; visibility now follows the fishing phase, so the line and
+  bobber stay hidden unless a line is actually cast.
 
 ### Added
 - Passengers now exit the aircraft at the destination and walk back into the
