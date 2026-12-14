@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Very thirsty clanmates refill Thirst and briefly show a Drinking mood. Patrol cats drink at the Town Wood pond.
 - Hunting patrols lead Firestar between marked stops at the Town Wood thicket, sunny rocks, pond and border before returning to camp.
 - Camp's signed fresh-kill pile shows voxel prey and grows or shrinks as the Clan adds or eats prey.
 - Joined patrols have a 30% chance of meeting Thimblefern of Pebblebank Clan, with a choice to chase them home in a short scuffle or help their paw and gain favor with the patrol.

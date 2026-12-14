@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 19 WORK-164]
+
+1. When a clanmate's Thirst reaches 20, they drink to refill it to about 90 and briefly show “Drinking.” Cats on patrol drink at the pond stop (Ava 14 Dec).
+   [DONE - Added a timed Drinking mood for camp cats and used the existing Pond stop for both patrol modes in src/clan.js and src/clanForest.js.]
+
 [List 18 WORK-163]
 
 1. On a hunting patrol, visit the thicket, sunny rocks, pond and border around Town Wood before returning to camp (Ava 14 Dec).

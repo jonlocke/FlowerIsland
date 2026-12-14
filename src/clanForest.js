@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { townSign } from './buildingKit.js';
 import { createClanCat } from './cat.js';
-import { befriend, LIKES, roster } from './clan.js';
+import { befriend, drinkIfVeryThirsty, LIKES, roster } from './clan.js';
 import { prey } from './clanHunt.js';
 import { expansionSurfaceHeight as ground } from './islandExpansion.js';
 import { createPatrolGuide, createPatrolStops, walkPatrol } from './clanPatrolRoute.js';
@@ -116,7 +116,8 @@ export function createClanForest() {
     const parent = nearCamp ? camp : group;
     if (patrolPack.parent !== parent) parent.add(patrolPack);
     const path = nearCamp ? campRoute : route;
-    const walking = trip ? walkPatrol(trip, patrolStops[trip.stop], dt) : true;
+    const stop = patrolStops[trip?.stop];
+    const walking = trip ? walkPatrol(trip, stop, dt) : true;
     for (let index = 0; index < members.length; index++) {
       const member = members[index];
       if (!patrolModels.has(member.name)) {
@@ -133,6 +134,9 @@ export function createClanForest() {
       const step = nearCamp ? (forward ? phase : 24 - phase) : (phase - 5) / 3;
       const progress = THREE.MathUtils.clamp(step - index * 0.18, 0, path.length - 1);
       const leg = Math.min(path.length - 2, Math.floor(progress));
+      const atPond = trip ? stop.id === 'fish' && !walking
+        : !nearCamp && patrolStops[leg - 1]?.id === 'fish';
+      if (atPond) drinkIfVeryThirsty(clan.cats[member.name]);
       const fraction = progress - leg;
       const [ax, az] = path[leg];
       const [bx, bz] = path[leg + 1];
