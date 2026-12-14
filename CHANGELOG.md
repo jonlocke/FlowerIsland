@@ -61,6 +61,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Restored desktop pointer lock and mouse look on touchscreen and pen tablet PCs, with automatic switching between touch and desktop controls (WORK-147).
 - Combined the touch, PA-24 and night sky, and village and orchard work into one PR. Lower graphics tiers reduce village and orchard detail.
 
+### Flight world quest markers and signposts (WORK-149)
+
+- Replaced Bruno's "!" town sign with the rotating question-mark quest marker in src/buildersYard.js and src/runwayJobs.js.
+
 ### Aircraft and night sky (WORK-146)
 
 - Aligned the PA-24 wheel line with the runway and concealed occupants of the sealed cabin in src/aircraft.js and src/main.js.

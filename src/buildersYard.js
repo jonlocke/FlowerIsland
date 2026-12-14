@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeBox, townSign } from './flowerTown.js';
+import { questMarkerFactory } from './christmasStory.js';
 import { createTownPerson } from './fisherman.js';
 
 function cone(group, x, y, z) {
@@ -36,9 +37,8 @@ export function createBuildersYard() {
   makeBox(group, 5.7, 3.53, -12.5, 2.2, 0.88, 0.55, 0x92684c);
   const bruno = createTownPerson('builder');
   bruno.group.position.set(5.7, 3.08, -13.0);
-  const marker = townSign('!', 0.64);
-  marker.scale.y = 3;
-  marker.position.set(0, 2.03, 0);
+  const createQuestMarker = questMarkerFactory();
+  const marker = createQuestMarker();
   bruno.group.add(marker);
   const mixer = makeMixer();
   mixer.group.position.set(2.45, 3.09, -13.45);

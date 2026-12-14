@@ -147,6 +147,7 @@ export function createRunwayJobs({ yard, quests, wallet, flightRoot, homeRoot, r
       }
     }
     yard.marker.visible = options().length > 0 && !build;
+    if (yard.marker.visible) yard.marker.rotation.y += dt * 1.75;
     if (!build) return;
     const { job } = build;
     build.time += dt;

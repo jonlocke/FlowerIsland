@@ -1,5 +1,11 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 21 WORK-149]
+1) The Flight world should still show the quest sign above the characters' heads.
+   [DONE — Replaced Bruno's "!" townSign with the rotating question-mark quest marker from src/christmasStory.js in src/buildersYard.js, and spin it with the game loop in src/runwayJobs.js.]
+2) The Flight world should have the same signposts as Flower Island.
+3) When a new quest is added an animation of the quest icon should occur, to show the gamer a new one is in.
+
 [List 20 WORK-158]
 
 1. When Town island is first unlocked, a skippable ~11 second cinematic plays once per save: the island rises out of the sea while the camera swoops in and orbits it, with dust, splashes, foam rings and a low rumble, then a "Town Island" title card fades in and control hands back (Ava via Jon, 14 Dec 2026).
