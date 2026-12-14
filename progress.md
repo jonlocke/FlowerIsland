@@ -60,3 +60,27 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - s: Use three instanced sunflower poses and align picking with each bowed flower head.
 - t: Rotate translucent markers above Clan cats with an unaccepted quest. Active quest dialogue and parcel handoffs stay available through conversation.
 - u: Add firs and berry shrubs east of town, two linked loops and a cross-trail. Batch foliage by terrain chunk and cull distant batches.
+
+## WORK-144 Villages + orchards (tess, 14 Dec)
+
+Branch tess/villages-orchards-20261214 off main (7449f13). Jon: "The Island
+still looks barren, can we have more villages on town island? And more trees
+like orchards lining the road to town?" Items: 1) 3-5 village clusters on
+Town island, 2) orchard/tree rows lining the road to town, 3) extra greenery
+on bare land, 4) docs (done first). Hard stop 08:00 GMT, wrap by 07:40.
+
+- Docs setup committed: List 6 added to Features-and-fixes.md, Ava's
+  Christmas section itemised per merged PR (#6-#12). CHANGELOG [Unreleased]
+  verified in sync (Round 4 + Ava's Christmas + List 5 follow-ups already
+  recorded), so no new line until items 1-3 land.
+- Terrain survey (.qwen/tmp/scan.mjs, scratch): open land found for the
+  north corridor flanking the road (x -20..44, z -8..-30, flat - good for
+  orchards), west of town (x -60..-40, z -84..-96) and southwest
+  (x -70..-40, z -100..-140) for village clusters, plus east coast
+  (x 80..108). Keep-outs: town core (x 2-30, z -82..-110), the five meadows
+  (islandMeadows.js), the woodland (x 37-78, z -86..-140), lily patches
+  (north coast [-101,-120],[134,-119],[16,-231]) and the road corridor.
+- Plan: measure baseline FPS first, then build per-chunk village/orchard
+  content on the createWoodChunk()/townWood.js InstancedMesh pattern so it
+  batches and culls with the terrain chunks. One browser check per item,
+  build after each, FPS after all items, then rebase + PR.
