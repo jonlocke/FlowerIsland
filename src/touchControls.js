@@ -1,5 +1,5 @@
 const panels = {
-  menu: [...(import.meta.env.DEV ? [['gateway', 'Gateway'], ['town', 'Town']] : []), ['world', 'World']],
+  menu: [['gateway', 'Gateway'], ...(import.meta.env.DEV ? [['town', 'Town']] : []), ['world', 'World']],
   more: [
     ['inventory', 'Inventory'], ['quests', 'Quests'], ['journal', 'Journal'],
     ['craft', 'Craft'], ['lamp', 'Lamp'], ['rod', 'Buy rod'],

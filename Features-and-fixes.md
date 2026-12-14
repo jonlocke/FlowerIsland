@@ -9,6 +9,8 @@
 
 3. On touch devices, dragging a finger on the empty background rotates the camera (yaw and pitch, same limits as mouse look), with multi-touch so one thumb can move while another finger looks; a tap without movement doesn't turn the camera; the right stick keeps working (Jon 14 Dec).
    [DONE — Added a threshold and independent canvas pointer capture for shared camera look in src/touchControls.js]
+4. The summoned gateway (T key and its touch/menu equivalent) appears 4-6 units ahead of the player along the facing direction, snapped to the ground and clear of buildings and water, without triggering on arrival (Jon 14 Dec).
+   [DONE — Placed the shopkeeper and repeat summons on clear land ahead of the cat, and exposed the unlocked T and touch Menu paths in src/main.js, src/touchControls.js and index.html]
 
 [List 12 WORK-150]
 

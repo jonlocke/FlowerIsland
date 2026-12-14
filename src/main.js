@@ -1846,7 +1846,8 @@ function dialogueOptions() {
             const alreadyRaised = gatewayRaised;
             if (raiseGateway()) dlgReply = alreadyRaised
               ? 'The Gateway is open, and you have earned your passage. Mind your whiskers!'
-              : 'The ground hums and a black stone rises by the stall. Step into it and mind your whiskers - it leads to a wind-swept island, and a matching monolith waits to send you home.';
+              : 'The ground hums and a black stone rises ahead of you. Step into it and mind your whiskers - it leads to a wind-swept island, and a matching monolith waits to send you home.';
+            else dlgReply = 'The Gateway needs clear, dry ground ahead. Try facing an open spot.';
             renderDialogue();
           },
         });
@@ -2278,16 +2279,19 @@ function handleAction(action, e) {
       showMessage('The headlamp works after dark');
     }
   }
-  // Secret combo (To do 10): two T taps raise the Gateway, or step through
-  // it. Only when a chat/journal is closed (the early returns above) and in
-  // dev mode (import.meta.env.DEV), per Jon's note.
-  if (action === 'gateway' && import.meta.env.DEV) {
+  if (action === 'gateway' && !e.repeat) {
     const now = performance.now();
-    if (e.touchShortcut || now - lastTap < 700) {
-      if (!gatewayRaised) raiseGateway({ dev: true });
-      else travelGateway(activeWorld === 'flight' ? 'blender' : 'flight');
+    const devShortcut = import.meta.env.DEV && (e.touchShortcut || now - lastTap < 700);
+    if (import.meta.env.DEV) lastTap = devShortcut ? -Infinity : now;
+    if (activeWorld === 'blender' && !islandDefense.active) {
+      if (devShortcut || gatewayAccess || questLog.status('gateway') === 'complete') {
+        raiseGateway({ dev: devShortcut, summon: true });
+      } else if (e.touchShortcut || !import.meta.env.DEV) {
+        showMessage('Earn Gateway access from the Flower Island shopkeeper first.');
+      }
+    } else if (activeWorld === 'flight' && devShortcut && gatewayRaised) {
+      travelGateway('blender');
     }
-    lastTap = now;
   }
   if (action === 'world' && !islandDefense.active) toggleWorld();
   if (action === 'interact') {
@@ -2647,48 +2651,84 @@ function solidSpotIn(name, x, z) {
   return null;
 }
 
+// Sample across the slab and just beyond its edges so a clear centre alone
+// cannot place it inside a wall or leave half of it over water.
+function gatewayGroundAt(x, z) {
+  const terrain = townScenery.parent ? islandExpansion.collisionMeshes(x, z) : [];
+  ray.set(new THREE.Vector3(x, 100, z), DOWN);
+  ray.far = 200;
+  const previous = gatewayStones.blender?.group;
+  const hits = ray.intersectObject(worlds.blender, true);
+  if (townScenery.parent) {
+    ray.intersectObjects(islandExpansion.collisionMeshes(x, z, 0, true, true), false, hits);
+  }
+  const hit = hits.find(h => h.object.parent !== previous);
+  if (!hit || hit.point.y <= WATER_TOP + 0.05 || isWaterHit(hit.object)) return null;
+  if (!terrain.includes(hit.object) && !/^world_(grass|sand)$/.test(hit.object.name)) return null;
+  return hit.point.y;
+}
+
+function findGatewaySummonSpot() {
+  for (const angle of [0, 20, -20, 40, -40, 60, -60]) {
+    const heading = catYaw + THREE.MathUtils.degToRad(angle);
+    const fx = Math.sin(heading), fz = Math.cos(heading);
+    for (const distance of [5, 4, 6]) {
+      const x = player.x + fx * distance, z = player.z + fz * distance;
+      const y = gatewayGroundAt(x, z);
+      if (y === null || Math.abs(y - player.y) > 2) continue;
+      const clear = [-1.4, -0.7, 0, 0.7, 1.4].every(side => [-0.55, 0, 0.55].every(depth => {
+        const ground = gatewayGroundAt(x + fz * side + fx * depth, z - fx * side + fz * depth);
+        return ground !== null && Math.abs(ground - y) <= 0.6;
+      }));
+      if (clear) return { x, y, z, yaw: heading + Math.PI };
+    }
+  }
+  return null;
+}
+
 /**
- * Raise the Gateway stone. Returns true if it rose. Code-level gate: outside
- * dev mode the cat must own the rod and have GATEWAY_CREDITS lifetime
- * earnings - the shopkeeper offer only appears then anyway, this is the
- * backstop. The dev "tt" combo and the __game hooks pass { dev: true }.
- *
- * List 3 Phase 1: the stone leads to the flight world (loaded on demand),
- * not the code chunk; the code world stays on the C-key toggle. The flight
- * world's return monolith is registered when the world loads.
+ * The shopkeeper unlocks the Gateway after the rod and earnings requirements.
+ * Players with access can summon it again on Flower Island. Restoring an
+ * existing save still gives it a known starting position near the stall.
  */
-function raiseGateway({ dev = false, restore = false } = {}) {
-  if (!worldLoaded || stallPos === null) return false;
-  if (!dev && !restore && !(hasRod && lifetimeEarned >= GATEWAY_CREDITS)) return false;
-  if (gatewayRaised) {
-    if (dev || restore) return false;
+function raiseGateway({ dev = false, restore = false, summon = false } = {}) {
+  if (!worldLoaded || stallPos === null || (restore && gatewayRaised)) return false;
+  if (!dev && !restore && !summon && !(hasRod && lifetimeEarned >= GATEWAY_CREDITS)) return false;
+  if (gatewayRaised && !summon && !dev) {
     questLog.complete('gateway');
     return true;
   }
-  gatewayRaised = true;
-  const dir = new THREE.Vector2(SPAWN.x - stallPos.x, SPAWN.z - stallPos.z).normalize();
-  const bx = stallPos.x + dir.x * 4.5, bz = stallPos.z + dir.y * 4.5;
-  const spotB = solidSpotIn('blender', bx, bz);
-  const place = (name, spot, facingX, facingZ) => {
-    const stone = createGatewayStone();
-    const pos = spot || { x: SPAWN.x, y: 3, z: SPAWN.z };
-    const yaw = Math.atan2(facingX - pos.x, facingZ - pos.z);
-    stone.position.set(pos.x, pos.y, pos.z);
-    stone.rotation.y = yaw;
-    stone.visible = activeWorld === name;
-    worlds[name].add(stone);
-    gatewayStones[name] = { group: stone, x: pos.x, y: pos.y, z: pos.z, yaw };
-  };
-  // Blender stone beside the stall (facing the stall approach).
-  place('blender', spotB, stallPos.x, stallPos.z);
+
+  let spot;
   if (restore) {
-    const stone = gatewayStones.blender;
-    if (activeWorld === 'blender' && Math.hypot(player.x - stone.x, player.z - stone.z) < GATEWAY_TRIGGER) respawn();
+    const dir = new THREE.Vector2(SPAWN.x - stallPos.x, SPAWN.z - stallPos.z).normalize();
+    spot = solidSpotIn('blender', stallPos.x + dir.x * 4.5, stallPos.z + dir.y * 4.5)
+      ?? { x: SPAWN.x, y: 3, z: SPAWN.z };
+    spot.yaw = Math.atan2(stallPos.x - spot.x, stallPos.z - spot.z);
+  } else {
+    if (activeWorld !== 'blender') return false;
+    spot = findGatewaySummonSpot();
+    if (!spot) {
+      showMessage('The Gateway needs clear, dry ground ahead.', 4);
+      return false;
+    }
+  }
+
+  const group = gatewayStones.blender?.group ?? createGatewayStone();
+  group.position.set(spot.x, spot.y, spot.z);
+  group.rotation.y = spot.yaw;
+  group.visible = activeWorld === 'blender';
+  if (!group.parent) worlds.blender.add(group);
+  group.updateMatrixWorld(true);
+  gatewayStones.blender = { group, ...spot };
+  gatewayRaised = true;
+  if (restore) {
+    if (activeWorld === 'blender' && Math.hypot(player.x - spot.x, player.z - spot.z) < GATEWAY_TRIGGER) respawn();
     return true;
   }
-  if (!dev) questLog.complete('gateway');
+  if (!dev && !summon) questLog.complete('gateway');
   chirp();
-  showMessage('The ground hums - a black Gateway stone rises by the stall: it leads to the flight world!', 5);
+  showMessage('The ground hums - a black Gateway stone rises ahead!', 5);
   return true;
 }
 

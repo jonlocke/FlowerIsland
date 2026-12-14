@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- The shopkeeper and unlocked T or touch Menu summons place the Gateway on clear land ahead of the cat.
+
 - Added touch drag camera look on the game background with simultaneous joystick movement.
 
 - Added first-gesture fullscreen and a HUD toggle with a saved opt-out, plus landscape Home Screen settings and safe-area layouts.

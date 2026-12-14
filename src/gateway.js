@@ -1,8 +1,6 @@
-// Gateway monolith (To do 10): a pair of black stones, one per world, that
-// carry the cat between the Blender-export island and the code-generated
-// chunk. The shopkeeper raises them once the rod is owned and 1000 lifetime
-// credits are earned; walking into a stone steps through to the other world's
-// stone. The "tt" combo raises or travels in dev mode (see main.js).
+// The Gateway monolith on Flower Island. The shopkeeper unlocks it once
+// the cat owns the rod and earns enough credits. Walking into it leads to
+// the flight world and its return monolith.
 
 import * as THREE from 'three';
 
