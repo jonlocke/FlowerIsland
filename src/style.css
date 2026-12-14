@@ -240,3 +240,41 @@ canvas { display: block; }
   accent-color: #97d9ff;
   pointer-events: none;
 }
+
+/* Touch controls leave the centre and the right-hand look area open. */
+.touch-play { --touch-target: clamp(44px, 7vmin, 58px); }
+.touch-play #overlay ul, .touch-play #world-label { display: none; }
+.touch-play #overlay .panel { cursor: pointer; }
+.touch-play #hint { bottom: 8px; max-width: 40vw; font-size: 12px; text-align: center; }
+.touch-play #stats { top: 55px; max-width: calc(100vw - 24px); gap: 4px; flex-wrap: wrap; }
+.touch-play #stats .chip { padding: 3px 5px; gap: 3px; }
+.touch-play #stats .meter { width: clamp(19px, 5vw, 52px); }
+.touch-play #quests-button, .touch-play #inventory-button,
+.touch-play .dlg-opt, .touch-play .game-menu button, .touch-play .jr-close,
+.touch-play #opening-menu button, .touch-play #intro-skip { min-height: var(--touch-target); }
+.touch-play #journal { box-sizing: border-box; }
+.touch-play .jr-close { color: #fff2d2; background: #31443a; border: 1px solid #caa66a; border-radius: 8px; }
+.touch-play canvas, #touch-controls { touch-action: none; }
+#touch-controls[hidden], .touch-stick[hidden] { display: none; }
+#touch-controls { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+.touch-stick {
+  position: absolute; left: 12px; bottom: 14px; display: grid; place-items: center;
+  width: clamp(92px, 22vmin, 145px); aspect-ratio: 1;
+  background: #263e34ba; border: 2px solid #efd298c9; border-radius: 50%;
+  pointer-events: auto;
+}
+.touch-stick span { width: 40%; aspect-ratio: 1; border-radius: 50%; background: #efd298; pointer-events: none; }
+.touch-actions {
+  position: absolute; right: 12px; bottom: 14px; display: flex; flex-wrap: wrap;
+  justify-content: flex-end; gap: 4px; width: min(59vw, 315px);
+}
+.touch-actions button {
+  min-height: var(--touch-target); min-width: var(--touch-target); pointer-events: auto;
+  padding: 3px 8px; border: 1px solid #efd298; border-radius: 14px; background: #263e34ed;
+  color: #fff2d2; font: 600 12px system-ui, sans-serif; touch-action: none;
+}
+.touch-actions button:active { background: #705437; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .touch-play .dlg-opt { min-height: 44px; }
+  .touch-play #message { top: 96px; }
+}

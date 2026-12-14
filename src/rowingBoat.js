@@ -146,12 +146,12 @@ export function createRowingBoat() {
       player.set(position.x, position.y + 0.30 + rig.position.y, position.z);
       return 'Row with W and S. Steer with A and D.';
     },
-    update(dt, time, keys, player, water) {
+    update(dt, time, input, player, water) {
       hintTime = time;
       rig.position.y = Math.sin(time * 1.7) * 0.045;
       if (!aboard) return;
-      const turn = Number(keys.has('KeyA')) - Number(keys.has('KeyD'));
-      const thrust = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+      const turn = input.turn;
+      const thrust = input.forward;
       const heading = yaw + turn * dt * 1.65;
       const x = position.x + Math.sin(heading) * thrust * dt * 4.6;
       const z = position.z + Math.cos(heading) * thrust * dt * 4.6;

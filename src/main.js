@@ -32,6 +32,8 @@ import { createIslandExpansion } from './islandExpansion.js';
 // chest height, with a small automatic step-up for 1-block steps.
 
 import * as THREE from 'three';
+import { bindings, createPlayerInput } from './playerInput.js';
+import { mountTouchControls } from './touchControls.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VoxelChunk } from './voxelChunk.js';
@@ -703,7 +705,7 @@ function queueVaderArrival(airport, gift = false) {
   playerGirl.group.visible = true;
   fisherman.group.position.copy(finale.cast.dad);
   fisherman.group.rotation.y = Math.atan2(finale.cast.vader.x - finale.cast.dad.x, finale.cast.vader.z - finale.cast.dad.z);
-  keys.clear();
+  input.clear();
   overlay.classList.add('hidden');
   showMessage(gift ? 'Vader has something for Ava.' : 'Vader is getting off the plane. He asked for the North Pole.', 5);
 }
@@ -771,7 +773,7 @@ function finalBattleStart() {
   flightMode.active = true;
   finale.phase = 'combat';
   finale.time = 0;
-  keys.clear();
+  input.clear();
   setDeathStarEncounterActive(true);
   showMessage('Fire at the glowing generator on the flying island first!', 4);
   if (!controls.isLocked) overlay.classList.remove('hidden');
@@ -787,7 +789,7 @@ function finalBattleRetry() {
   fisherman.group.position.set(airport.x + 1.6, airport.runwayY, airport.z + 1.6);
   finale.model.clearShots();
   finale.phase = 'retry';
-  keys.clear();
+  input.clear();
   showMessage('Press R to try again', 4);
 }
 
@@ -815,7 +817,7 @@ function fireAtDeathStar(debug = false) {
   finaleComplete = true;
   questLog.complete('death-star');
   try { localStorage.setItem(FINALE_COMPLETE_KEY, '1'); } catch { /* optional storage */ }
-  keys.clear();
+  input.clear();
   showMessage('Death Star destroyed!', 2.5);
 }
 
@@ -840,7 +842,7 @@ function updateFinale(dt, debug = false) {
     finale.phase = 'arrival';
     finale.time = 0;
     finale.subtitle = null;
-    keys.clear();
+    input.clear();
     aircraft.reset(runwaySpawn(airport), RUNWAY_SPAWN_YAW);
     return;
   }
@@ -1015,18 +1017,10 @@ function updateFlight(dt, debug = false) {
 
   if (!flightMode.active) return;
 
-  // Read keyboard input for flight controls
-  flightInput.pitch = 0;
-  flightInput.roll = 0;
-  flightInput.throttleDelta = 0;
-  if (keys.has('KeyW')) flightInput.pitch = -1; // nose down
-  if (keys.has('KeyS')) flightInput.pitch = 1; // nose up
-  // List 5 item 25/26: A/D reversed while flying — D rolls right and the
-  // coordinated yaw turns right (roll=+1 banks left under this rig's signs).
-  if (keys.has('KeyA')) flightInput.roll = 1; // left roll
-  if (keys.has('KeyD')) flightInput.roll = -1; // right roll
-  if (keys.has('KeyQ')) flightInput.throttleDelta = -0.5; // throttle down
-  if (keys.has('KeyE')) flightInput.throttleDelta = 0.5; // throttle up
+  flightInput.pitch = input.has('back') ? 1 : -input.forward;
+  flightInput.roll = input.has('right') ? -1 : input.turn;
+  flightInput.throttleDelta = input.has('interact') || input.has('throttleUp') ? 0.5
+    : input.has('throttleDown') ? -0.5 : 0;
 
   // Update aircraft
   const hadTerrainContact = aircraft.state.terrainHitCooldown > 0;
@@ -1231,7 +1225,22 @@ worlds.code.add(chunk.rebuild());
 worlds.code.visible = false;
 
 // ---------------------------------------------------------------- controls
-const controls = new PointerLockControls(camera, renderer.domElement);
+const touchOverride = new URLSearchParams(location.search).get('touch');
+const touchEnabled = touchOverride === '1' || (touchOverride !== '0' &&
+  (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
+document.body.classList.toggle('touch-play', touchEnabled);
+const controls = touchEnabled ? Object.assign(new THREE.EventDispatcher(), {
+  isLocked: false,
+  lock() {
+    this.isLocked = true;
+    this.dispatchEvent({ type: 'lock' });
+  },
+  unlock() {
+    this.isLocked = false;
+    this.dispatchEvent({ type: 'unlock' });
+  },
+}) : new PointerLockControls(camera, renderer.domElement);
+if (!touchEnabled) controls.pointerSpeed = 0; // Rotation is applied by the shared look intent.
 const overlay = document.getElementById('overlay');
 const worldLabel = document.getElementById('world-label');
 const clockLabel = document.getElementById('clock');
@@ -1243,6 +1252,15 @@ const backpackChip = document.getElementById('chip-backpack');
 const messageLabel = document.getElementById('message');
 const hintLabel = document.getElementById('hint');
 
+if (touchEnabled) {
+  overlay.querySelector('.big').textContent = 'Tap to play';
+  const journalClose = document.createElement('button');
+  journalClose.type = 'button';
+  journalClose.className = 'jr-close';
+  journalClose.textContent = 'Close journal';
+  journalClose.addEventListener('click', closeJournal);
+  document.querySelector('.jr-close').replaceWith(journalClose);
+}
 overlay.addEventListener('click', () => { initAudio(); startMusic(); controls.lock(); });
 controls.addEventListener('lock', () => {
   overlay.classList.add('hidden');
@@ -1260,7 +1278,7 @@ controls.addEventListener('unlock', () => {
 // if a pointer-lock request ever fails (e.g. straight after Esc), a click on
 // the scene recaptures the mouse without dragging the start overlay back up
 renderer.domElement.addEventListener('click', () => {
-  if (!dialogueOpen && !gameMenu && !controls.isLocked) controls.lock();
+  if (!touchEnabled && !dialogueOpen && !gameMenu && !controls.isLocked) controls.lock();
 });
 
 // ---------------------------------------------------------------- flowers UI
@@ -1925,7 +1943,7 @@ function openDialogue(t) {
   talkCat = t;
   dialogueOpen = true;
   dlgReply = null;
-  keys.clear();
+  input.clear();
   if (t.kind === 'shop') {
     unlockLore('stall');
     if (hasRod) questLog.discover('gateway');
@@ -1989,7 +2007,7 @@ function openJournal() {
   journalOpen = true;
   renderJournal();
   journalEl.classList.remove('hidden');
-  keys.clear();
+  input.clear();
   controls.unlock(); // the unlock handler keeps the overlay hidden
 }
 
@@ -2071,15 +2089,15 @@ function renderInventory() {
   }
 }
 
-const questMenu = { panel: questsPanel, button: questsButton, close: questsClose, render: renderQuests, key: 'KeyK' };
-const itemMenu = { panel: inventoryPanel, button: inventoryButton, close: inventoryClose, render: renderInventory, key: 'KeyI' };
+const questMenu = { panel: questsPanel, button: questsButton, close: questsClose, render: renderQuests, key: 'quests' };
+const itemMenu = { panel: inventoryPanel, button: inventoryButton, close: inventoryClose, render: renderInventory, key: 'inventory' };
 
 function openGameMenu(menu) {
   if (gameMenu || introActive || dialogueOpen || journalOpen || safeOpen || islandDefense.cinematic
     || (finale && !['combat', 'retry'].includes(finale.phase))) return;
   gameMenu = menu;
   gameMenuResumeLock = controls.isLocked;
-  keys.clear();
+  input.clear();
   menu.render();
   menu.panel.hidden = false;
   menu.button.setAttribute('aria-expanded', 'true');
@@ -2101,7 +2119,8 @@ for (const menu of [questMenu, itemMenu]) {
   menu.close.addEventListener('click', closeGameMenu);
 }
 
-const keys = new Set();
+const input = createPlayerInput(handleAction, look, zoom);
+const updateTouch = touchEnabled ? mountTouchControls(input, renderer.domElement) : null;
 let lastTap = 0; // timestamp of the previous T tap (dev "tt" combo)
 let lastTownTap = -Infinity;
 // List 5 item 25: true while the opening cutscene owns the screen — all game
@@ -2114,8 +2133,8 @@ export function setDeathStarEncounterActive(active) {
   setBattleMusic(active && controls.isLocked);
 }
 
-window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyT' && e.shiftKey) {
+function handleAction(action, e) {
+  if (action === 'town') {
     const editing = e.target instanceof HTMLElement
       && (e.target.isContentEditable || e.target.matches('input, textarea, select'));
     if (editing || e.repeat || !worldLoaded || activeWorld !== 'blender'
@@ -2133,45 +2152,46 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (gameMenu) {
-    if (!e.repeat && (e.code === gameMenu.key || e.code === 'Escape')) {
-      e.preventDefault();
+    if (!e.repeat && (action === gameMenu.key || action === 'cancel')) {
+      e.preventDefault?.();
       closeGameMenu();
-    } else if (e.code === 'Tab') {
-      e.preventDefault();
+    } else if (action === 'tab') {
+      e.preventDefault?.();
       if (document.activeElement === gameMenu.close) gameMenu.panel.firstElementChild.focus();
       else gameMenu.close.focus();
     }
     return;
   }
   if (introActive || islandDefense.cinematic) {
-    if (islandDefense.cinematic && e.code === 'Space') e.preventDefault();
+    if (islandDefense.cinematic && action === 'jump') e.preventDefault?.();
     return;
   }
-  if (e.code === 'Space') e.preventDefault();
+  if (action === 'jump') e.preventDefault?.();
+  if (action === 'swipe') { primaryAction(); return; }
   if (finale && finale.phase !== 'combat') {
-    if (finale.phase === 'retry' && e.code === 'KeyR' && !e.repeat && controls.isLocked) finalBattleStart();
+    if (finale.phase === 'retry' && action === 'rod' && !e.repeat && controls.isLocked) finalBattleStart();
     return;
   }
   if (finale?.phase === 'combat' && !e.repeat) {
-    if (e.code === 'KeyG') { fireAtDeathStar(); return; }
-    if (e.code === 'Escape') { finalBattleRetry(); return; }
-    if (['KeyC', 'KeyJ', 'KeyF', 'KeyL', 'KeyT', 'Digit1', 'Digit2', 'Digit3'].includes(e.code)) return;
+    if (action === 'fire') { fireAtDeathStar(); return; }
+    if (action === 'cancel') { finalBattleRetry(); return; }
+    if (['world', 'journal', 'pounce', 'land', 'gateway', 'slot1', 'slot2', 'slot3'].includes(action)) return;
   }
   if (dialogueOpen) {
-    if (e.code === 'KeyE' || e.code === 'Escape') closeDialogue();
+    if (action === 'interact' || action === 'cancel') closeDialogue();
     return;
   }
   if (journalOpen) {
-    if (e.code === 'KeyJ' || e.code === 'KeyE' || e.code === 'Escape') closeJournal();
+    if (action === 'journal' || action === 'interact' || action === 'cancel') closeJournal();
     return;
   }
-  if (e.code === 'KeyJ') { openJournal(); return; }
-  if (e.code === 'KeyK' || e.code === 'KeyI') {
-    if (!e.repeat) openGameMenu(e.code === 'KeyK' ? questMenu : itemMenu);
+  if (action === 'journal') { openJournal(); return; }
+  if (action === 'quests' || action === 'inventory') {
+    if (!e.repeat) openGameMenu(action === 'quests' ? questMenu : itemMenu);
     return;
   }
-  if (e.repeat) { keys.add(e.code); return; }
-  if (e.code === 'KeyH' && controls.isLocked && activeWorld === 'blender' && hasHeadlamp) {
+  if (e.repeat) return true;
+  if (action === 'lamp' && controls.isLocked && activeWorld === 'blender' && hasHeadlamp) {
     if (dayNight.isDarkNow()) {
       headlampOn = !headlampOn;
       showMessage(headlampOn ? 'Headlamp on' : 'Headlamp off');
@@ -2182,7 +2202,7 @@ window.addEventListener('keydown', (e) => {
   // Secret combo (To do 10): two T taps raise the Gateway, or step through
   // it. Only when a chat/journal is closed (the early returns above) and in
   // dev mode (import.meta.env.DEV), per Jon's note.
-  if (e.code === 'KeyT' && import.meta.env.DEV) {
+  if (action === 'gateway' && import.meta.env.DEV) {
     const now = performance.now();
     if (now - lastTap < 700) {
       if (!gatewayRaised) raiseGateway({ dev: true });
@@ -2190,39 +2210,44 @@ window.addEventListener('keydown', (e) => {
     }
     lastTap = now;
   }
-  if (e.code === 'KeyC' && !islandDefense.active) toggleWorld();
-  if (e.code === 'KeyE') {
+  if (action === 'world' && !islandDefense.active) toggleWorld();
+  if (action === 'interact') {
     if (safeOpen) setSafeOpen(false);
     else if (!flightMode.active) tryInteract(); // PR #4 P2: E is throttle in flight, not ground interact
   }
-  if (e.code === 'Digit1' && safeOpen) { depositAll(); updateSafePanel(); }
-  if (e.code === 'Digit2' && safeOpen) { withdrawAll(); updateSafePanel(); }
-  if (e.code === 'KeyB') tryCraft();
-  if (e.code === 'KeyR') tryBuyRod();
-  if (e.code === 'KeyF') {
+  if (action === 'slot1' && safeOpen) { depositAll(); updateSafePanel(); }
+  if (action === 'slot2' && safeOpen) { withdrawAll(); updateSafePanel(); }
+  if (action === 'craft') tryCraft();
+  if (action === 'rod') tryBuyRod();
+  if (action === 'pounce') {
     if (flightMode.boarding) takeoff();
     else tryPounce();
   }
-  if (e.code === 'KeyV') setThirdPerson(!thirdPerson);
-  if (e.code === 'KeyN' && (flightMode.active || flightMode.boarding) && !finale && aircraft.toggleVertical()) {
+  if (action === 'view') setThirdPerson(!thirdPerson);
+  if (action === 'vertical' && (flightMode.active || flightMode.boarding) && !finale && aircraft.toggleVertical()) {
     showMessage(aircraft.state.vertical ? 'Harrier vertical mode · E climb, Q descend, half throttle to hover' : 'Harrier wing-borne mode', 5);
   }
   // Flight controls (Phase 3)
-  if (e.code === 'KeyX' && deathStarEncounterActive && flightMode.active && controls.isLocked) {
+  if (action === 'roll' && deathStarEncounterActive && flightMode.active && controls.isLocked) {
     aircraft.barrelRoll();
   }
-  if (e.code === 'KeyL' && flightMode.active && flightMode.inApproach) landAircraft();
-  if (e.code === 'Escape' && flightMode.active) cancelFlight();
-  else if (e.code === 'Escape' && flightMode.boarding) unboardAircraft();
+  if (action === 'land' && flightMode.active && flightMode.inApproach) landAircraft();
+  if (action === 'cancel' && flightMode.active) cancelFlight();
+  else if (action === 'cancel' && flightMode.boarding) unboardAircraft();
   if (flightMode.active && !flightMode.landing) {
-    if (e.code === 'Digit1') selectDestination(0);
-    if (e.code === 'Digit2') selectDestination(1);
-    if (e.code === 'Digit3') selectDestination(2);
+    if (action === 'slot1') selectDestination(0);
+    if (action === 'slot2') selectDestination(1);
+    if (action === 'slot3') selectDestination(2);
   }
-  keys.add(e.code);
+  return true;
+}
+window.addEventListener('keydown', event => {
+  const action = event.code === 'KeyT' && event.shiftKey ? 'town'
+    : event.code === 'Tab' ? 'tab' : bindings[event.code];
+  input.press(action, event.code, event);
 });
-window.addEventListener('keyup', (e) => keys.delete(e.code));
-window.addEventListener('blur', () => keys.clear());
+window.addEventListener('keyup', event => input.release(event.code));
+window.addEventListener('blur', () => input.clear());
 
 // ---------------------------------------------------------------- melee
 // Defensive moves: LMB swipe (a paw swing) and F pounce (a short forward
@@ -2250,13 +2275,13 @@ function tryPounce() {
   swoosh();
 }
 
-window.addEventListener('mousedown', (e) => {
+function primaryAction() {
   if (gameMenu || islandDefense.cinematic) return;
   if (finale) {
-    if (e.button === 0) fireAtDeathStar();
+    fireAtDeathStar();
     return;
   }
-  if (e.button === 0 && controls.isLocked) {
+  if (controls.isLocked) {
     // List 4 item 17: in flight mode, left-click triggers a pilot salute instead of the cat's paw swipe
     if (activeWorld === 'flight' && !playerGirl.seated) {
       playerGirl.salute();
@@ -2264,30 +2289,38 @@ window.addEventListener('mousedown', (e) => {
       trySwipe();
     }
   }
+}
+window.addEventListener('mousedown', event => {
+  if (event.button !== 0 || touchEnabled) return;
+  input.press('swipe', 'mouse');
+  input.release('mouse');
 });
 
-// Idle tracking: seconds since the last movement or mouse input. Drives the
-// player cat's sit-and-lick idle and (in third person) the slow camera orbit.
 let idleTime = 0;
-let camOrbitYaw = 0; // third person: the camera's orbit angle around the cat
-window.addEventListener('mousemove', (e) => {
-  // List 4 item 21: splash / conversation bubble — the camera is on its own
-  // cinematic orbit, so the mouse must not steer it.
-  if (cameraCinematic()) return;
-  if (e.movementX || e.movementY) idleTime = 0;
-  // Third person: moving the mouse left/right rotates the camera around the cat.
-  if (thirdPerson && e.movementX) camOrbitYaw -= e.movementX * ORBIT_MOUSE_SENS;
-  // Mouse down arcs the camera up and over the cat (look-down, like first
-  // person); clamped so it never dips under the ground or flips over the top.
-  if (thirdPerson && e.movementY) camOrbitPitch = clampPitch(camOrbitPitch + e.movementY * ORBIT_PITCH_SENS);
-});
-
-// List 4 item 20: mouse scroll wheel zooms in/out in third-person mode.
-// List 4 item 21: also held off while the splash / a bubble is up.
-window.addEventListener('wheel', (e) => {
+let camOrbitYaw = 0;
+const lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+function look(dx, dy) {
+  if (cameraCinematic() || (!dx && !dy)) return;
+  idleTime = 0;
+  if (controls.isLocked) {
+    lookEuler.setFromQuaternion(camera.quaternion);
+    lookEuler.y -= dx * ORBIT_MOUSE_SENS;
+    lookEuler.x = THREE.MathUtils.clamp(lookEuler.x - dy * ORBIT_MOUSE_SENS, -Math.PI / 2, Math.PI / 2);
+    camera.quaternion.setFromEuler(lookEuler);
+  }
+  if (thirdPerson) {
+    camOrbitYaw -= dx * ORBIT_MOUSE_SENS;
+    camOrbitPitch = clampPitch(camOrbitPitch + dy * ORBIT_PITCH_SENS);
+  }
+}
+function zoom(delta) {
   if (!thirdPerson || cameraCinematic()) return;
-  thirdDist = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, thirdDist + e.deltaY * 0.01 * ZOOM_SPEED));
+  thirdDist = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, thirdDist + delta * 0.01 * ZOOM_SPEED));
+}
+window.addEventListener('mousemove', event => {
+  if (!touchEnabled) input.look(event.movementX, event.movementY);
 });
+window.addEventListener('wheel', event => input.zoom(event.deltaY));
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -2734,8 +2767,8 @@ function updatePlayer(dt) {
   // W/S walk along the facing; A/D TURN the cat (no more strafing). In first
   // person turning rotates the camera (the cat follows the camera yaw); in
   // third person it rotates the cat's own facing.
-  const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
-  const turn = (keys.has('KeyA') ? 1 : 0) - (keys.has('KeyD') ? 1 : 0);
+  const f = input.forward;
+  const turn = input.turn;
   if (turn !== 0) {
     if (thirdPerson) {
       catYaw += turn * TURN_SPEED * dt;
@@ -2751,7 +2784,7 @@ function updatePlayer(dt) {
     moveVec.copy(forward).multiplyScalar(f);
   }
   const move = moveVec;
-  const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? RUN_SPEED : WALK_SPEED;
+  const speed = input.has('run') ? RUN_SPEED : WALK_SPEED;
 
   // horizontal movement one axis at a time (lets you slide along walls)
   for (const axis of ['x', 'z']) {
@@ -2800,7 +2833,7 @@ function updatePlayer(dt) {
   }
 
   // jump + gravity
-  if (keys.has('Space') && onGround) { velocity.y = JUMP_SPEED; onGround = false; swoosh(); }
+  if (input.has('jump') && onGround) { velocity.y = JUMP_SPEED; onGround = false; swoosh(); }
   velocity.y -= GRAVITY * dt;
   player.y += velocity.y * dt;
 
@@ -2832,7 +2865,7 @@ function boatLanding(x, z) {
 
 function updateRowing(dt, time) {
   const heading = rowingBoat.heading;
-  rowingBoat.update(dt, time, keys, player, (x, z) => {
+  rowingBoat.update(dt, time, input, player, (x, z) => {
     const surface = surfaceHit(x, z, 100, 200, false);
     return !surface || isWaterHit(surface.object) || surface.point.y <= WATER_TOP + 0.02;
   });
@@ -3104,9 +3137,9 @@ if (DEBUG) window.__game = {
     setThirdPerson(true);
     catYaw = Math.atan2(x - player.x, z - player.z);
     if (activeWorld === 'blender' && townScenery.parent) islandExpansion.update(player.x, player.z);
-    keys.add('KeyW');
+    input.press('forward', 'debug');
     updatePlayer(0.05);
-    keys.delete('KeyW');
+    input.release('debug');
   },
   dodgeFinale: () => aircraft.barrelRoll(),
   get finaleTargets() {
@@ -3325,7 +3358,7 @@ function frameIslandDefense() {
   if (cue !== defenseCue) {
     defenseCue = cue;
     setFinaleDialogue(cue);
-    keys.clear();
+    input.clear();
     if (phase === 'victory' && cue === DEFENSE_SCENES.victory[1]) {
       islandDefense.rivals[0].cat.group.visible = false;
     }
@@ -3386,6 +3419,18 @@ const openingFog = new THREE.Fog(openingSky, 32, 110);
 renderer.domElement.classList.add('opening-island');
 
 renderer.setAnimationLoop(() => {
+  if (updateTouch) {
+    let layout = null;
+    if (openingCard.hidden && introDone && controls.isLocked &&
+        !gameMenu && !dialogueOpen && !journalOpen && !islandDefense.cinematic) {
+      const harrier = aircraft.modelId === 'harrier';
+      if (finale) layout = finale.phase;
+      else if (flightMode.active) layout = harrier ? 'harrier' : 'flight';
+      else if (flightMode.boarding) layout = harrier ? 'boardingHarrier' : 'boarding';
+      else layout = safeOpen ? 'safe' : 'ground';
+    }
+    updateTouch(layout);
+  }
   if (!openingCard.hidden) {
     if (worldLoaded) {
       openingCamera.aspect = camera.aspect;
@@ -3411,9 +3456,9 @@ renderer.setAnimationLoop(() => {
   // cockpit); flying hands the player position to the aircraft below.
   if (activeWorld === 'blender') updateRowing(dt, canopyTime.value);
   if (!rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);
-  const running = keys.has('ShiftLeft') || keys.has('ShiftRight');
-  const moving = keys.has('KeyW') || keys.has('KeyS');
-  const turning = keys.has('KeyA') || keys.has('KeyD');
+  const running = input.has('run');
+  const moving = input.forward !== 0 || input.has('forward') || input.has('back');
+  const turning = input.turn !== 0 || input.has('left') || input.has('right');
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
   const buildAirport = activeWorld === 'flight' ? runwayJobs.building : null;
@@ -3644,7 +3689,7 @@ setTimeout(() => {
     return;
   }
   const saved = hasSavedGame(questStorage);
-  openingContinue.textContent = saved ? 'Continue' : 'Press any key';
+  openingContinue.textContent = saved ? 'Continue' : touchEnabled ? 'Tap to play' : 'Press any key';
   openingRestart.hidden = !saved;
   openingMenu.hidden = false;
   window.addEventListener('keydown', handleOpeningKey);
