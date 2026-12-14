@@ -1,4 +1,5 @@
 export const SAVE_KEYS = {
+  clan: 'flowerIsland.clan.v1',
   buildersYard: 'voxel-builders-yard',
   wallet: 'voxel-wallet',
   introSeen: 'flowerIsland.introSeen.v1',
@@ -27,4 +28,15 @@ export function hasSavedGame(storage) {
 export function resetSavedGame(storage) {
   if (!storage) return;
   for (const key of Object.values(SAVE_KEYS)) storage.removeItem(key);
+}
+
+export function loadClanSave() {
+  try { return JSON.parse(localStorage.getItem(SAVE_KEYS.clan)); }
+  catch { return null; }
+}
+
+export function saveClan(clan) {
+  try {
+    localStorage.setItem(SAVE_KEYS.clan, JSON.stringify({ cats: clan.cats, food: clan.food }));
+  } catch { /* optional storage */ }
 }

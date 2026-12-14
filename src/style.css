@@ -400,3 +400,81 @@ canvas { touch-action: none; }
 body:not(.touch-play) .touch-help, .touch-play .keyboard-help { display: none; }
 
 #touch-controls .touch-more:not(.has-context) { opacity: 0.64; }
+
+#hud-actions #clan-button {
+  display: flex; flex-direction: column; justify-content: center; gap: 1px;
+  min-width: 44px; min-height: 46px; padding: 2px 5px;
+  line-height: 1; touch-action: manipulation; user-select: none; -webkit-touch-callout: none;
+}
+#hud-actions #clan-button[hidden] { display: none; }
+#clan-button svg { width: 25px; height: 25px; }
+body:has(#clan-button[aria-expanded="true"]) #hud-actions { z-index: 20; }
+body:has(#clan-button[aria-expanded="true"]) #hud-actions button:not(#clan-button) { pointer-events: none; }
+#clan-panel section { width: min(660px, 100%); }
+#clan-panel button { min-height: 44px; touch-action: manipulation; }
+.clan-actions { margin: 8px 0 12px; }
+.clan-actions button + button { margin-inline-start: 6px; }
+.clan-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.clan-cards article { padding: 10px; background: #2d4039; border: 1px solid #62705b; border-radius: 9px; }
+.clan-cards h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; }
+.clan-cards small { display: block; color: #e2c99e; font-weight: 500; }
+.clan-cards label { display: grid; grid-template-columns: 4em 1fr; align-items: center; }
+.clan-cards meter { width: 100%; }
+.clan-cards p { margin: 4px 0; }
+.clan-cards .clan-personality { margin: 8px 0; color: #f3d9a6; }
+.clan-portrait {
+  width: 32px; height: 32px; flex: none;
+  clip-path: polygon(4% 0, 34% 21%, 66% 21%, 96% 0, 96% 72%, 74% 95%, 26% 95%, 4% 72%);
+  background: radial-gradient(circle at 31% 55%, var(--eye) 0 7%, transparent 8%),
+    radial-gradient(circle at 69% 55%, var(--eye) 0 7%, transparent 8%),
+    radial-gradient(circle at 50% 69%, #65433d 0 5%, transparent 6%), var(--fur);
+}
+#dialogue { top: calc(62px + var(--safe-top)); }
+.touch-play #dialogue { top: calc(64px + var(--safe-top)); max-height: min(48dvh, calc(var(--safe-height) - 74px)); }
+
+.clan-game { background: #13282170; }
+.clan-game section { width: min(530px, 100%); }
+.clan-game button { min-height: 44px; touch-action: manipulation; }
+.hunt-score, .hunt-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hunt-controls { justify-content: flex-end; }
+.hunt-board {
+  position: relative; display: flex; justify-content: space-around; align-items: end; gap: 5px;
+  min-height: clamp(82px, 20dvh, 144px); padding: 8px 0;
+  background: linear-gradient(#516d55, #304b34 70%, #6c5537 70%);
+  border-radius: 8px; overflow: hidden;
+}
+.hunt-board[data-game="bird"] { background: linear-gradient(90deg, #4f6d4a 38%, #6c4b33 38% 62%, #4f6d4a 62%); }
+.hunt-board[data-game="fish"] { background: repeating-linear-gradient(0deg, #276161 0 11px, #327e7c 11px 14px); }
+.hunt-board button { box-sizing: border-box; width: 30%; line-height: 1.15; }
+.hunt-board button span { display: block; font-size: 22px; }
+.hunt-board button.rustle { border-color: #ffd37d; background: #566344; }
+.hunt-board button.selected { outline: 2px solid #b7d9f7; outline-offset: -3px; }
+.hunt-prey { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); font-size: 30px; pointer-events: none; }
+.hunt-board[data-game="fish"] .hunt-prey { top: 20%; }
+.hunt-prey { width: 64px; height: 50px; image-rendering: pixelated; }
+.hunt-board[data-game="squirrel"] { background: linear-gradient(135deg, #435e43 20%, #6a4c33 21% 32%, #506c43 33% 60%, #78563a 61% 69%, #3b6049 70%); }
+.hunt-board[data-game="rabbit"] { background: repeating-linear-gradient(0deg, #897444 0 20px, #a08d5c 20px 22px); }
+.hunt-board[data-game="vole"] { background: linear-gradient(#83734c, #55402f); }
+.hunt-board[data-game="frog"] { background: repeating-linear-gradient(0deg, #2c6964 0 17px, #3c807a 17px 20px); }
+.hunt-board[data-game="shrew"] { background: repeating-linear-gradient(100deg, #425f38 0 10px, #68794b 10px 17px); }
+.hunt-board[data-game="shrew"] .hunt-prey { opacity: 0.45; filter: brightness(2); }
+.hunt-meter { position: relative; height: 10px; margin: 12px 8px 0; background: #425d47; border-radius: 6px; }
+.hunt-meter.timed { background: linear-gradient(90deg, #425d47 27%, #dfb35d 27% 75%, #425d47 75%); }
+.hunt-meter i { position: absolute; width: 9px; height: 16px; border-radius: 4px; top: -3px; transform: translateX(-50%); background: #fff1cd; }
+.hunt-reply { min-height: 1.5em; }
+.hunt-crouch[aria-pressed="true"] { background: #61593d; }
+#touch-controls.touch-hunt { z-index: 21; }
+.touch-hunt .touch-stick { width: clamp(62px, 16vmin, 94px); }
+.touch-hunt .touch-actions { width: auto; }
+@media (max-width: 570px) {
+  .touch-play .clan-game { padding-bottom: 90px; }
+  .touch-play .clan-game section { max-height: calc(100dvh - 112px); }
+}
+
+
+.touch-play:has(#clan-button:not([hidden])) #stats { top: calc(65px + var(--safe-top)); }
+.touch-play:has(#clan-button:not([hidden])) #message { top: calc(104px + var(--safe-top)); }
+@media (max-width: 500px) {
+  .touch-play:has(#clan-button:not([hidden])) #message { top: calc(132px + var(--safe-top)); }
+}
+

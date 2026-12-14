@@ -92,7 +92,7 @@ export function mountTouchControls(input, canvas, getContext) {
   }
 
   const resetStick = mountStick(stick, (x, y) => {
-    if (mode === 'ground') {
+    if (mode === 'ground' || mode === 'hunt') {
       side = x;
       forward = y;
       updateGroundAxes();
@@ -243,10 +243,13 @@ export function mountTouchControls(input, canvas, getContext) {
       root.hidden = !mode;
       const ground = mode === 'ground';
       root.classList.toggle('touch-ground', ground);
-      stick.hidden = !['ground', 'flight', 'harrier', 'combat'].includes(mode);
-      stick.setAttribute('aria-label', ground ? 'Move' : 'Pitch and roll');
+      stick.hidden = !['ground', 'hunt', 'flight', 'harrier', 'combat'].includes(mode);
+      stick.setAttribute('aria-label', ground || mode === 'hunt' ? 'Move' : 'Pitch and roll');
       lookStick.hidden = leftArc.hidden = rightArc.hidden = !ground;
-      actions.replaceChildren(...(layouts[mode] ?? []).map(contextualButton));
+      actions.replaceChildren(...(mode === 'hunt'
+        ? [actionButton('pounce', 'P', 'Paw')]
+        : (layouts[mode] ?? []).map(contextualButton)));
+      root.classList.toggle('touch-hunt', mode === 'hunt');
     }
     if (mode === 'ground') updatePanel();
     input.release(jumpSource);
