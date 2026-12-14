@@ -14,7 +14,8 @@ canvas { display: block; }
   background: linear-gradient(180deg, #d6f7ff55, transparent 44%, #11293266);
 }
 .opening-title {
-  position: absolute; top: clamp(18px, 6vh, 72px); inset-inline: 8px;
+  position: absolute; top: calc(var(--safe-top) + clamp(18px, 6vh, 72px));
+  left: calc(8px + var(--safe-left)); right: calc(8px + var(--safe-right));
   font: 1000 clamp(3rem, min(12vw, 18vh), 9rem)/0.75 Georgia, serif;
   letter-spacing: -0.065em;
   color: #e8bf73;
@@ -22,13 +23,14 @@ canvas { display: block; }
   text-shadow: 0 -3px #8ca94b, 0 4px #a57439, 0 8px #503616, 0 12px 20px #132f4266;
 }
 .opening-progress {
-  position: absolute; bottom: max(24px, 6vh); inset-inline: 0; margin-inline: auto;
+  position: absolute; bottom: calc(var(--safe-bottom) + max(24px, 6vh));
+  left: var(--safe-left); right: var(--safe-right); margin-inline: auto;
   width: min(185px, 42vw); padding: 8px 14px; border-radius: 9px;
   background: #142c2bd9; color: #fff6d9; font: 650 14px system-ui, sans-serif;
 }
 .opening-progress[hidden] { display: none; }
 #opening-menu {
-  box-sizing: border-box; width: min(370px, calc(100vw - 32px)); padding: 12px;
+  box-sizing: border-box; width: min(370px, calc(var(--safe-width) - 32px)); padding: 12px;
 }
 #opening-menu button {
   cursor: pointer;
@@ -80,13 +82,13 @@ canvas { display: block; }
 }
 
 #hud {
-  position: fixed; top: 10px; left: 12px; color: #fff; z-index: 5;
+  position: fixed; top: calc(10px + var(--safe-top)); left: calc(12px + var(--safe-left)); color: #fff; z-index: 5;
   font: 14px system-ui, sans-serif; text-shadow: 0 1px 2px #000;
   display: flex; gap: 18px; pointer-events: none;
 }
 
 #stats {
-  position: fixed; top: 34px; left: 12px; z-index: 5; display: flex; gap: 10px;
+  position: fixed; top: calc(34px + var(--safe-top)); left: calc(12px + var(--safe-left)); z-index: 5; display: flex; gap: 10px;
   pointer-events: none; font: 14px system-ui, sans-serif;
 }
 .chip {
@@ -104,11 +106,18 @@ canvas { display: block; }
 .chip .meter-fill { height: 100%; width: 75%; background: #7ec850; transition: width 0.3s; }
 .chip .meter-fill.low { background: #e0a33c; }
 .chip .meter-fill.crit { background: #d84f4f; }
-#quests-button, #inventory-button {
-  position: fixed; top: 9px; right: 12px; z-index: 11;
+#quests-button, #inventory-button, #fullscreen-button {
+  position: fixed; top: calc(9px + var(--safe-top)); right: calc(12px + var(--safe-right)); z-index: 11;
   cursor: pointer; font: 650 14px system-ui, sans-serif;
 }
-#inventory-button { right: 111px; min-height: 30px; }
+#inventory-button { right: calc(111px + var(--safe-right)); min-height: 30px; }
+#fullscreen-button {
+  right: calc(211px + var(--safe-right)); min-height: 30px;
+  min-width: 36px; justify-content: center; padding-inline: 4px;
+}
+#fullscreen-button[hidden] { display: none; }
+#fullscreen-button[aria-pressed="true"] { background: #31443a; }
+.touch-play #fullscreen-button { min-width: var(--touch-target); min-height: var(--touch-target); }
 .game-menu {
   position: fixed; inset: 0; z-index: 19;
   display: grid; place-items: center; padding: 16px;
@@ -133,19 +142,20 @@ canvas { display: block; }
 .quest-status.completed { color: #bfe698; }
 
 #message {
-  position: fixed; top: 72px; left: 12px; color: #ffe9a8; z-index: 5;
+  position: fixed; top: calc(72px + var(--safe-top)); left: calc(12px + var(--safe-left));
+  max-width: calc(var(--safe-width) - 24px); color: #ffe9a8; z-index: 5;
   font: 15px system-ui, sans-serif; text-shadow: 0 1px 2px #000;
   pointer-events: none;
 }
 
 #hint {
-  position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%);
+  position: fixed; bottom: calc(42px + var(--safe-bottom)); left: var(--safe-center-x); transform: translateX(-50%);
   color: #fff; z-index: 5; font: 15px system-ui, sans-serif;
   text-shadow: 0 1px 3px #000; pointer-events: none;
 }
 
 #journal {
-  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  position: fixed; top: var(--safe-center-y); left: var(--safe-center-x); transform: translate(-50%, -50%);
   /* above #overlay (z 10): J works before the first pointer lock too */
   z-index: 11; width: min(560px, 92vw); max-height: 82vh; display: flex;
   flex-direction: column; padding: 14px 20px; border-radius: 12px;
@@ -166,8 +176,8 @@ canvas { display: block; }
 .jr-close { opacity: 0.7; font-size: 12px; margin-top: 6px; text-align: center; }
 
 #safe-panel {
-  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  z-index: 6; min-width: 240px; padding: 14px 20px; border-radius: 10px;
+  position: fixed; top: var(--safe-center-y); left: var(--safe-center-x); transform: translate(-50%, -50%);
+  z-index: 6; width: min(240px, calc(var(--safe-width) - 48px)); padding: 14px 20px; border-radius: 10px;
   background: rgba(20, 30, 40, 0.88); border: 2px solid rgba(201, 178, 106, 0.6);
   color: #fff; font: 15px system-ui, sans-serif; text-shadow: 0 1px 2px #000;
   pointer-events: none;
@@ -186,21 +196,21 @@ canvas { display: block; }
   font: 14px system-ui, sans-serif;
 }
 #dialogue {
-  box-sizing: border-box; top: 54px; right: 12px; transform: none;
-  width: min(310px, calc(100vw - 24px)); min-width: 0;
-  max-height: calc(100dvh - 66px); overflow: auto;
+  box-sizing: border-box; top: calc(54px + var(--safe-top)); right: calc(12px + var(--safe-right)); transform: none;
+  width: min(310px, calc(var(--safe-width) - 24px)); min-width: 0;
+  max-height: calc(var(--safe-height) - 66px); overflow: auto;
 }
 #dialogue.hidden, #finale-dialogue[hidden] { display: none; }
 #finale-dialogue {
   box-sizing: border-box;
   min-width: 0;
-  width: min(300px, calc(100vw - 16px));
+  width: min(300px, calc(var(--safe-width) - 16px));
   pointer-events: none;
 }
 #finale-dialogue strong { display: block; margin-bottom: 3px; color: #7a4a1f; }
 #island-defense-hud {
-  position: fixed; z-index: 6; top: 76px; right: 12px;
-  max-width: min(340px, calc(100vw - 48px));
+  position: fixed; z-index: 6; top: calc(76px + var(--safe-top)); right: calc(12px + var(--safe-right));
+  max-width: min(340px, calc(var(--safe-width) - 48px));
   padding: 8px 12px; border-radius: 8px; border: 1px solid #d9bf81;
   background: #202a25e8; color: #fff2cd; font: 600 14px/1.5 system-ui, sans-serif;
   pointer-events: none;
@@ -224,7 +234,7 @@ canvas { display: block; }
 #intro-host { position: fixed; inset: 0; z-index: 30; background: #10130f; }
 #intro-host[hidden] { display: none; }
 #intro-skip {
-  position: fixed; right: 16px; bottom: 16px; z-index: 31; cursor: pointer;
+  position: fixed; right: calc(16px + var(--safe-right)); bottom: calc(16px + var(--safe-bottom)); z-index: 31; cursor: pointer;
   font: 600 14px system-ui, sans-serif; color: #fff; background: #131910cc;
   border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 8px; padding: 8px 16px;
 }
@@ -232,8 +242,8 @@ canvas { display: block; }
 
 #finale-shield {
   position: fixed;
-  top: 5.25rem;
-  left: 50%;
+  top: calc(5.25rem + var(--safe-top));
+  left: var(--safe-center-x);
   transform: translateX(-50%);
   width: min(13rem, 45vw);
   height: 1.4rem;
@@ -330,38 +340,39 @@ body {
   -webkit-touch-callout: default;
 }
 canvas { touch-action: none; }
-.touch-play {
+:root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+  --safe-width: calc(100vw - var(--safe-left) - var(--safe-right));
+  --safe-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  --safe-center-x: calc((100vw + var(--safe-left) - var(--safe-right)) / 2);
+  --safe-center-y: calc((100dvh + var(--safe-top) - var(--safe-bottom)) / 2);
 }
-.touch-play #opening-loading, .touch-play #overlay, .touch-play .game-menu {
+#overlay, .game-menu {
   box-sizing: border-box;
   padding: max(10px, var(--safe-top)) max(12px, var(--safe-right))
     max(10px, var(--safe-bottom)) max(12px, var(--safe-left));
 }
-.touch-play #hud { top: calc(10px + var(--safe-top)); left: calc(12px + var(--safe-left)); }
 .touch-play #stats { top: calc(55px + var(--safe-top)); left: calc(12px + var(--safe-left));
   max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px); }
-.touch-play #quests-button { top: calc(9px + var(--safe-top)); right: calc(12px + var(--safe-right)); }
-.touch-play #inventory-button { top: calc(9px + var(--safe-top)); right: calc(111px + var(--safe-right)); }
 .touch-play #message { top: calc(96px + var(--safe-top)); left: calc(12px + var(--safe-left)); }
 .touch-play #hint { bottom: calc(8px + var(--safe-bottom)); }
 .touch-play .touch-stick { left: calc(12px + var(--safe-left)); bottom: calc(14px + var(--safe-bottom)); }
 .touch-play .touch-look-stick { left: auto; right: calc(12px + var(--safe-right)); }
 .touch-play .touch-actions { right: calc(12px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
-.touch-play #intro-skip { right: calc(16px + var(--safe-right)); bottom: calc(16px + var(--safe-bottom)); }
-.touch-play :is(#journal, .game-menu section) {
-  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px);
-  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
+:is(#journal, .game-menu section) {
+  box-sizing: border-box;
+  max-width: calc(var(--safe-width) - 24px);
+  max-height: min(85vh, calc(var(--safe-height) - 24px));
   overscroll-behavior: contain;
 }
 .touch-play :is(button, select, #overlay, #jr-entries, #dialogue, .game-menu section) { touch-action: manipulation; }
 .touch-play .touch-actions button { touch-action: none; }
 .touch-play #dialogue {
   top: calc(12px + var(--safe-top)); right: auto;
-  left: calc((100vw + var(--safe-left) - var(--safe-right)) / 2);
+  left: var(--safe-center-x);
   transform: translateX(-50%);
   width: min(380px, calc(100vw - var(--safe-left) - var(--safe-right) - 24px));
   max-height: calc(50dvh - var(--safe-top) - 16px);
@@ -376,8 +387,8 @@ canvas { touch-action: none; }
 #rotate-phone { display: none; }
 @media (orientation: portrait) {
   .phone-play.touch-in-game #rotate-phone {
-    display: block; position: fixed; z-index: 5; left: 50%; transform: translateX(-50%);
-    bottom: calc(150px + var(--safe-bottom)); width: max-content; max-width: 90vw;
+    display: block; position: fixed; z-index: 5; left: var(--safe-center-x); transform: translateX(-50%);
+    bottom: calc(150px + var(--safe-bottom)); width: max-content; max-width: min(90vw, calc(var(--safe-width) - 24px));
     margin: 0; padding: 6px 9px; border-radius: 8px; background: #263e34e6;
     color: #fff2d2; font: 600 12px system-ui, sans-serif; pointer-events: none;
   }

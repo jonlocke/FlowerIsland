@@ -35,6 +35,7 @@ import * as THREE from 'three';
 import { bindQualitySettings, getQuality, tabletDevice } from './quality.js';
 import { bindings, createPlayerInput } from './playerInput.js';
 import { mountTouchControls } from './touchControls.js';
+import { mountFullscreen } from './fullscreen.js';
 import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VoxelChunk } from './voxelChunk.js';
@@ -759,8 +760,8 @@ function placeFinaleDialogue(x, y, z) {
   const px = (finaleAnchor.x * 0.5 + 0.5) * window.innerWidth;
   const py = (-finaleAnchor.y * 0.5 + 0.5) * window.innerHeight;
   const gutter = finaleDialogue.offsetWidth / 2 + 8;
-  finaleDialogue.style.left = `${THREE.MathUtils.clamp(px, gutter, window.innerWidth - gutter)}px`;
-  finaleDialogue.style.top = `${THREE.MathUtils.clamp(py, finaleDialogue.offsetHeight + 22, window.innerHeight - 22)}px`;
+  finaleDialogue.style.left = `clamp(calc(${gutter}px + var(--safe-left)), ${px}px, calc(100vw - ${gutter}px - var(--safe-right)))`;
+  finaleDialogue.style.top = `clamp(calc(${finaleDialogue.offsetHeight + 22}px + var(--safe-top)), ${py}px, calc(100dvh - 22px - var(--safe-bottom)))`;
 }
 
 function finalBattleStart() {
@@ -1271,6 +1272,7 @@ for (const type of ['contextmenu', 'selectstart', 'dragstart']) {
   document.addEventListener(type, suppressGameSelection);
 }
 
+const requestInitialFullscreen = mountFullscreen(document.getElementById('fullscreen-button'));
 const overlay = document.getElementById('overlay');
 const worldLabel = document.getElementById('world-label');
 const clockLabel = document.getElementById('clock');
@@ -1299,7 +1301,13 @@ function updateInputModeUI() {
   else journalClose.replaceWith(journalKeyHint);
   if (!openingMenu.hidden) updateOpeningPrompt();
 }
-overlay.addEventListener('click', () => { initAudio(); startMusic(); controls.lock(); });
+overlay.addEventListener('click', () => {
+  initAudio();
+  startMusic();
+  // Fullscreen consumes activation, so request pointer lock first if both are needed.
+  controls.lock();
+  requestInitialFullscreen();
+});
 function onPlayLock() {
   overlay.classList.add('hidden');
   setBattleMusic(deathStarEncounterActive);
@@ -3827,6 +3835,7 @@ const saveError = document.getElementById('opening-save-error');
 function startIntroFromTitle(event) {
   if (openingCard.hidden) return;
   event?.preventDefault();
+  if (event?.type === 'click') requestInitialFullscreen();
   window.speechSynthesis?.getVoices();
   window.removeEventListener('keydown', handleOpeningKey);
   void playOpening();

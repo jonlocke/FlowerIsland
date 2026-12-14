@@ -5,6 +5,7 @@
 1. Stop text selection, the iOS callout/magnifier, long-press context menu, double-tap zoom and desktop mouse-drag highlighting on the game canvas, HUD, touch controls, dialogue and toast panels, while real text inputs stay selectable (Jon 14 Dec).
    [DONE — Suppressed game selection, callouts, browser drag and double-tap zoom while preserving form editing and touch scrolling in src/style.css and src/main.js]
 2. iPad fullscreen: on-screen fullscreen toggle, home-screen web app (manifest display fullscreen with standalone fallback, landscape orientation, Apple/mobile web app tags, safe-area insets), and fullscreen on by default from the first tap or click alongside pointer lock, with a saved opt-out and skipping when launched from the home screen (Jon 14 Dec).
+   [DONE — Added first-gesture fullscreen, a HUD toggle and saved opt-out in src/fullscreen.js, src/main.js and index.html, with safe-area layouts in src/style.css and Home Screen settings in public/manifest.webmanifest]
 
 [List 12 WORK-150]
 
