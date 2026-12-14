@@ -1,0 +1,69 @@
+/* [WORK-159] Nine lives HUD: top-center lives counter + HP bar, own file. */
+#nine-lives-hud {
+  position: fixed;
+  top: calc(10px + var(--safe-top));
+  left: var(--safe-center-x);
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  font-family: inherit;
+}
+
+#nine-lives-hud .nl-hearts {
+  display: flex;
+  gap: 3px;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+#nine-lives-hud .nl-heart {
+  color: #ff8fa8;
+  transition: color 0.3s, opacity 0.3s;
+}
+
+#nine-lives-hud .nl-heart.spent {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+#nine-lives-hud .nl-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  letter-spacing: 0.04em;
+}
+
+#nine-lives-hud .nl-hpbar {
+  width: 130px;
+  height: 9px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+
+#nine-lives-hud .nl-hpfill {
+  height: 100%;
+  width: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #7ec86f, #a8e06e);
+  transition: width 0.25s ease, background 0.25s;
+}
+
+#nine-lives-hud .nl-hpfill.low {
+  background: linear-gradient(90deg, #e0b04f, #e07f4f);
+}
+
+#nine-lives-hud .nl-hpfill.critical {
+  background: linear-gradient(90deg, #e05f4f, #c0392b);
+}
+
+@media (max-width: 700px) {
+  #nine-lives-hud .nl-hearts { font-size: 12px; }
+  #nine-lives-hud .nl-hpbar { width: 96px; }
+}
