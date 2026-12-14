@@ -10,6 +10,7 @@
 4) Enable LAN and Tailscale serving and document play in PHONE.md.
    [DONE — Added the tailnet hostname allowance and retained loopback defaults in vite.config.js, with connection and Home Screen steps in PHONE.md.]
 5) Document multiplayer readiness and a path from PC to hosted play.
+   [DONE — Recorded state ownership, synchronization, determinism and deployment plans in PHONE.md.]
 
 To do:-
 
