@@ -2,19 +2,20 @@
 
 Branch tess/flight-world-markers in worktree voxel-starter-tess. Dev server: port 5175
 (5173 serves Jon's main checkout). Test with ?debug=1 and window.__game hooks.
-Card WORK-149 (assignee Tess), In Progress. PR not open yet; opens after item 3.
+Card WORK-149 (assignee Tess), In Progress.
 
-- Item 1 DONE (d851ba7): Bruno's "!" townSign in flight world replaced with the
-  rotating questMarkerFactory marker (buildersYard.js, runwayJobs.js; exported from
-  christmasStory.js). Browser-verified, Khan comment posted.
-- Item 2 DONE (75a0c67): airportArchitecture.js terminal signs now use townSign()
-  from flowerTown.js (wall-mounted: postHeight 0, rotation.y -PI/2). Lettering faces
-  named 'airport-placard' so main.js unloadFlightWorld() still disposes canvas maps.
-  Screenshot shows VOLCANIC TERMINAL above the entrance. Khan comment posted.
-- Item 3 IN PROGRESS: animate #quests-button when a quest is newly discovered during
-  play (bounce/glow + toast). Must NOT animate on save-restore: discover() calls at
-  main.js ~3718-3723 re-discover saved quests. Claimed files (touchControls.js,
-  playerInput.js, style.css, index.html) are off-limits; hook from main.js only.
+- Item 1 DONE (d851ba7): Bruno's "!" townSign replaced with questMarkerFactory marker
+  (buildersYard.js, runwayJobs.js). Verified, Khan comment posted.
+- Item 2 DONE (75a0c67): terminal signs use townSign() from flowerTown.js in
+  airportArchitecture.js; faces named 'airport-placard' so unloadFlightWorld() still
+  disposes canvas maps. Verified, Khan comment posted.
+- Item 3 DONE (758acf6): new-quest animation on #quests-button (bounce/glow/badge +
+  #quest-toast) in main.js. seenQuestIds Set snapshotted at module load guards against
+  save-restore animation; openGameMenu(questMenu) clears the badge. Verified live
+  discovery (toast + badge 2) and reload (no animation); 0 console errors. Docs
+  (CHANGELOG, Features-and-fixes) updated. Khan comment posted.
+- NOW: final wrap — rebase onto origin/main, build, one browser check, PR vs main,
+  card to Waiting on Jon.
 
 ## Gotchas
 
