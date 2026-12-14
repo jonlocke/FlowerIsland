@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Combined the touch, PA-24 and night sky, and village and orchard work into one PR. Lower graphics tiers reduce village and orchard detail.
+
 ### Aircraft and night sky (WORK-146)
 
 - Aligned the PA-24 wheel line with the runway and concealed occupants of the sealed cabin in src/aircraft.js and src/main.js.

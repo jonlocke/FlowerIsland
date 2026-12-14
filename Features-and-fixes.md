@@ -1,3 +1,7 @@
+[List 9 WORK-146]
+1) Fold the three Flower Island PRs into one PR against main.
+   [DONE — Combined #15 (List 6), #13 (List 7) and #14 (List 8), preserved their commits and records, and applied the graphics tiers to village and orchard chunks in src/islandExpansion.js and src/islandVillages.js.]
+
 [List 8 WORK-146]
 1) Seat the plane on its gear with characters inside the cabin.
    [DONE — Aligned the PA-24 wheel line with the runway and concealed occupants of the sealed cabin in src/aircraft.js and src/main.js.]

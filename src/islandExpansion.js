@@ -133,7 +133,7 @@ export function createIslandExpansion(distanceScale = 1) {
     mesh.receiveShadow = true;
     const wood = createWoodChunk(cx, cz, CHUNK_SIZE, expansionHeight);
     if (wood) mesh.add(wood);
-    const life = createLifeChunk(cx, cz, CHUNK_SIZE, expansionHeight);
+    const life = createLifeChunk(cx, cz, CHUNK_SIZE, expansionHeight, distanceScale);
     if (life) mesh.add(life);
     group.add(mesh);
     return mesh;

@@ -96,7 +96,7 @@ function flatAt(x, z, heightAt) {
   return max - min;
 }
 
-export function createLifeChunk(cx, cz, size, heightAt) {
+export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
   const minX = cx * size;
   const minZ = cz * size;
   const maxX = minX + size;
@@ -123,8 +123,10 @@ export function createLifeChunk(cx, cz, size, heightAt) {
     add(box, DOOR, dx, y + 0.35, dz, 0.72, 1.2, 0.09, yaw);
     const [wx, wz] = local(w * 0.28, d / 2 + 0.03);
     add(box, PANE, wx, y + 1.0, wz, 0.6, 0.55, 0.07, yaw);
-    const [sx, sz] = local(-w * 0.28, d / 2 + 0.03);
-    add(box, PANE, sx, y + 1.0, sz, 0.6, 0.55, 0.07, yaw);
+    if (detailScale >= 0.8) {
+      const [sx, sz] = local(-w * 0.28, d / 2 + 0.03);
+      add(box, PANE, sx, y + 1.0, sz, 0.6, 0.55, 0.07, yaw);
+    }
     const [cx2, cz2] = local(w * 0.26, -d * 0.18);
     add(box, CHIMNEY, cx2, y + eaves + rise * 0.5, cz2, 0.42, 1.15, 0.42, yaw);
   }
@@ -145,7 +147,7 @@ export function createLifeChunk(cx, cz, size, heightAt) {
       add(blob, leaf, x, y + 1.95, z, 1.45, 1.2, 1.45, turn);
       const [bx, bz] = [x + Math.cos(turn) * 0.55, z - Math.sin(turn) * 0.55];
       add(blob, leaf, bx, y + 1.55, bz, 0.95, 0.8, 0.95, turn);
-      for (let f = 0; f < 4; f++) {
+      for (let f = 0; f < Math.ceil(4 * detailScale); f++) {
         const fa = turn + f * 1.7;
         add(blob, APPLE, x + Math.cos(fa) * 1.05, y + 1.75 + (f % 2) * 0.45,
           z + Math.sin(fa) * 1.05, 0.16, 0.16, 0.16);
@@ -166,7 +168,7 @@ export function createLifeChunk(cx, cz, size, heightAt) {
       if (VILLAGES.some(v => Math.hypot(x - v.x, z - v.z) < 11)) continue;
       if (flatAt(x, z, heightAt) > 2.4) continue;
       const r = scatter(ix, iz, 33);
-      if (r > 0.6) continue;
+      if (r > 0.6 * detailScale) continue;
       const turn = scatter(ix, iz, 34) * Math.PI * 2;
       const shade = Math.floor(scatter(ix, iz, 35) * 4);
       if (r < 0.3) {
