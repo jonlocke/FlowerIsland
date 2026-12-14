@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { detailIslandSurface } from './islandSurfaces.js';
+import { townSign } from './flowerTown.js';
 
 const FINISHES = {
   volcanic: { wall: 0xa39a8e, skirt: 0x5e5650, trim: 0x343a3c, accent: 0xd48d4b, title: 'VOLCANIC' },
@@ -18,30 +19,6 @@ function box(parent, material, w, h, d, x, y, z) {
   part.position.set(x, y, z);
   parent.add(part);
   return part;
-}
-
-function sign(parent, label, width, height, x, y, z, rotation) {
-  if (typeof document === 'undefined') return;
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 92;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#25343a';
-  ctx.fillRect(0, 0, 512, 92);
-  ctx.fillStyle = '#e6f0ed';
-  ctx.font = 'bold 49px system-ui';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label, 256, 48, 478);
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  const material = new T.MeshBasicMaterial({ map });
-  const placard = new T.Mesh(new T.PlaneGeometry(width, height), material);
-  placard.name = 'airport-placard';
-  placard.position.set(x, y, z);
-  placard.rotation.y = rotation;
-  placard.userData.noShadow = true;
-  parent.add(placard);
 }
 
 export function createTerminalShell(name) {
@@ -108,7 +85,14 @@ export function createTerminalShell(name) {
   awning.rotation.z = 0.045;
   box(group, accent, 0.14, 0.125, 2.91, -4.55, 2.79, 0);
   box(group, frame, 0.11, 0.45, 2.99, -3.7, 3.145, 0);
-  sign(group, finish.title + ' TERMINAL', 2.85, 0.39, -3.76, 3.15, 0, -Math.PI / 2);
+  const terminalSign = townSign(finish.title + ' TERMINAL', 2.85);
+  terminalSign.position.set(-3.76, 3.15, 0);
+  terminalSign.rotation.y = -Math.PI / 2;
+  // Keep the unload disposal in main.js finding the canvas-textured faces.
+  for (const face of terminalSign.children) {
+    if (face.isMesh && face.material.map) face.name = 'airport-placard';
+  }
+  group.add(terminalSign);
   const lamp = new T.MeshStandardMaterial({ color: 0xe9e2cc, emissive: 0xffc888, emissiveIntensity: 0.52 });
   box(group, lamp, 0.11, 0.03, 1.85, -3.92, 2.743, 0);
   return group;
