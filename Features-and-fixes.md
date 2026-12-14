@@ -13,6 +13,7 @@
 5. Pitch Firestar on slopes and add a downhill bottom-slide.
    [DONE — Added Firestar slope pitch, downhill momentum, steering, seated pose and a short puff in src/main.js and src/cat.js]
 6. Avoid terrain and building clipping in third person.
+   [DONE — Raised and shortened the ground orbit against terrain and village buildings with eased recovery in src/main.js]
 7. Spawn pickable meadow flowers in clumps of one to four.
 [List 9 WORK-146]
 1) Fold the three Flower Island PRs into one PR against main.

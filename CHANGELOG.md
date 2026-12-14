@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Raised and shortened the ground orbit against terrain and village buildings with eased recovery in src/main.js
+
 - Added Firestar slope pitch, downhill momentum, steering, seated pose and a short puff in src/main.js and src/cat.js
 
 - Matched scenery roots to the rendered expansion triangles, corrected fir offsets and added slope foundations and a debug audit in src/islandExpansion.js, src/townWood.js, src/islandVillages.js, src/buildingKit.js and src/main.js

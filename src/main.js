@@ -8,7 +8,7 @@ import { createFlightBank, createFleet, FLEET } from './flightBank.js';
 import { createHangar } from './hangar.js';
 import { createChristmasStory } from './christmasStory.js';
 import { createFlowerTown, createTownSigns } from './flowerTown.js';
-import { createIslandExpansion } from './islandExpansion.js';
+import { createIslandExpansion, expansionSurfaceHeight } from './islandExpansion.js';
 // Voxel Starter - three.js first-person walk-around.
 //
 // Three worlds:
@@ -2993,6 +2993,47 @@ function clipCamera(desired, pivot) {
   if (hits.length) desired.copy(pivot).addScaledVector(camDir, Math.max(hits[0].distance - 0.3, 0.5));
 }
 
+const CAMERA_CLEARANCE = 0.65;
+let cameraLift = 0;
+let cameraArm = Infinity;
+
+function groundOrbit(desired, pivot, dt) {
+  const expansion = activeWorld === 'blender' && townScenery.parent;
+  const reach = desired.distanceTo(pivot);
+  const scenery = expansion ? islandExpansion.collisionMeshes(pivot.x, pivot.z, reach, true, true) : [];
+  const onExpansion = (x, z) => expansion
+    && islandExpansion.collisionMeshes(x, z, 0, false).length > 0;
+
+  let lift = 0;
+  // Solve for the endpoint height that clears the slope along the viewing ray.
+  for (const t of [0.25, 0.5, 0.75, 1]) {
+    const x = THREE.MathUtils.lerp(pivot.x, desired.x, t);
+    const z = THREE.MathUtils.lerp(pivot.z, desired.z, t);
+    if (!onExpansion(x, z)) continue;
+    const rayY = THREE.MathUtils.lerp(pivot.y, desired.y, t);
+    lift = Math.max(lift, (expansionSurfaceHeight(x, z) + CAMERA_CLEARANCE - rayY) / t);
+  }
+  if (!onExpansion(desired.x, desired.z)) {
+    const ground = surfaceHit(desired.x, desired.z, desired.y + 2, 8);
+    if (ground && !isWaterHit(ground.object)) lift = Math.max(lift, ground.point.y + CAMERA_CLEARANCE - desired.y);
+  }
+  cameraLift = Math.max(lift, THREE.MathUtils.damp(cameraLift, lift, 7, dt));
+  desired.y += cameraLift;
+
+  camDir.subVectors(desired, pivot);
+  const length = camDir.length();
+  ray.set(pivot, camDir.normalize());
+  ray.far = length;
+  const worldHit = ray.intersectObject(activeRoot(), true)[0];
+  const sceneryHit = ray.intersectObjects(scenery, false)[0];
+  const obstruction = Math.min(worldHit?.distance ?? Infinity, sceneryHit?.distance ?? Infinity);
+  const arm = Math.min(length, Math.max(0.05, obstruction - 0.3));
+  cameraArm = Number.isFinite(cameraArm)
+    ? Math.min(arm, THREE.MathUtils.damp(cameraArm, arm, 9, dt))
+    : arm;
+  desired.copy(pivot).addScaledVector(camDir, cameraArm);
+}
+
 // Chase distance for the flight camera: the plane is ~5 units long, so the
 // orbit camera's 4.5 sits inside the wings.
 const FLIGHT_CAM_DIST = 9;
@@ -3005,6 +3046,8 @@ function updateCamera(dt) {
   // when the overlay hides.
   const cinematic = cameraCinematic();
   if (!thirdPerson && !flying && !cinematic) {
+    cameraLift = 0;
+    cameraArm = Infinity;
     camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
     return;
   }
@@ -3035,7 +3078,13 @@ function updateCamera(dt) {
     orbitPivot.y + Math.sin(camOrbitPitch) * dist,
     orbitPivot.z + Math.cos(camOrbitYaw) * horiz,
   );
-  clipCamera(camDesired, orbitPivot);
+  if (thirdPerson && !flying && !cinematic && !rowingBoat.aboard && !finale) {
+    groundOrbit(camDesired, orbitPivot, dt);
+  } else {
+    cameraLift = 0;
+    cameraArm = Infinity;
+    clipCamera(camDesired, orbitPivot);
+  }
   camera.position.copy(camDesired);
   camera.lookAt(orbitPivot);
 }
