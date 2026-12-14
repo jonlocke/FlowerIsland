@@ -4,6 +4,8 @@
 
 1. When a clanmate's Thirst reaches 20, they drink to refill it to about 90 and briefly show “Drinking.” Cats on patrol drink at the pond stop (Ava 14 Dec).
    [DONE - Added a timed Drinking mood for camp cats and used the existing Pond stop for both patrol modes in src/clan.js and src/clanForest.js.]
+2. Send Hunting Patrol lets the player choose 1 to 3 cats, with three preselected and reasons shown for Cinderpelt and Leafkit. It works with touch and keyboard (Ava 14 Dec).
+   [DONE - Added the selection step before the join prompt in src/clanPanel.js and styled the choices in src/style.css.]
 
 [List 18 WORK-163]
 

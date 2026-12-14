@@ -414,6 +414,11 @@ body:has(#clan-button[aria-expanded="true"]) #hud-actions button:not(#clan-butto
 #clan-panel button { min-height: 44px; touch-action: manipulation; }
 .clan-actions { margin: 8px 0 12px; }
 .clan-actions button + button { margin-inline-start: 6px; }
+.clan-patrol-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 6px; }
+.clan-patrol-choices button + button { margin-inline-start: 0; }
+.clan-patrol-choices button[aria-pressed="true"] { background: #506b47; border-width: 2px; font-weight: 700; }
+.clan-patrol-choices small { display: block; }
+.clan-picker button:disabled { opacity: 0.62; cursor: default; }
 .clan-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
 .clan-cards article { padding: 10px; background: #2d4039; border: 1px solid #62705b; border-radius: 9px; }
 .clan-cards h3 { display: flex; align-items: center; gap: 9px; margin: 0 0 6px; }
