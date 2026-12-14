@@ -1293,12 +1293,64 @@ journalClose.className = 'jr-close';
 journalClose.textContent = 'Close journal';
 journalClose.addEventListener('click', closeJournal);
 
+const touchFlightHelp = 'Use the left stick to pitch and roll, the throttle buttons to change speed, and Land on approach.';
+const touchHintPairs = [
+  [DEFENSE_GUIDANCE, 'Tap S to swipe, P to pounce, and I at the banner to rally your ally.'],
+  ['1 deposit - 2 withdraw - E close', 'Tap Deposit, Withdraw or Close safe'],
+  ['F - take off', 'Tap Take off'],
+  ['R - retry the Death Star encounter', 'Tap Retry to try the Death Star encounter again'],
+  ['Press R to try again', 'Tap Retry to try again'],
+  ['Press J for your journal.', 'Open ! and tap Journal.'],
+  ['Press I to see it.', 'Open ! and tap Inventory to see it.'],
+  ['Press L to land', 'Tap Land'],
+  ['(R)', '(! ? Buy rod)'],
+  ['Press E!', 'Tap I!'],
+  ['with E', 'by tapping I'],
+  ['Press H after dark', 'Open ! and tap Lamp after dark'],
+  ['press E', 'tap I'],
+  ['Press 1, 2 or 3', 'Tap Route 1, Route 2 or Route 3'],
+  ['F to take off', 'tap Take off'],
+  ['E to board', 'tap I to board'],
+  ['1/2/3 destination', 'tap a Route button'],
+  ['W nose down, S nose up, A/D roll, Q/E throttle, L to land', touchFlightHelp],
+  ['W nose down, S nose up, A/D roll, Q/E throttle', touchFlightHelp],
+  ['L to land', 'tap Land'],
+  ['Esc cancel', 'tap Cancel'],
+  ['W nose down, S nose up ? A/D roll ? Q/E throttle ? 1/2/3 change destination ? Esc cancel',
+    touchFlightHelp + ' Tap a Route button to change destination or Cancel to return.'],
+  ['Vertical mode | E climb | Q descend | Half throttle hover | N wing-borne',
+    'Vertical mode | Throttle up to climb | Throttle down to descend | Half throttle to hover | Harrier mode to switch back'],
+  ['E climb, Q descend', 'Throttle up to climb, Throttle down to descend'],
+  ['1/2/3 - select destination', 'Tap a Route button to select a destination'],
+  ['L - land at destination', 'Tap Land at the destination'],
+  ['| G fire | X dodge', '| Tap Fire or Barrel roll'],
+  ['E reels in early', 'tap I to reel in early'],
+  ['WASD - row ', 'Use the left stick to row '],
+  ['WASD - row', 'use the left stick to row'],
+  ['row with W, A, S and D', 'row with the left stick'],
+];
+
+function hintForMode(text) {
+  if (!touchEnabled) return text;
+  for (const [desktop, touch] of touchHintPairs) text = text.replaceAll(desktop, touch);
+  return text.replace(/E - ([^?]+)/g, (_, action) => `Tap I to ${action.trimEnd()}${action.endsWith(' ') ? ' ' : ''}`)
+    .replace('R - buy rod', 'Open ! and tap Buy rod');
+}
+
+let currentHint = '';
+let currentMessage = '';
+
 function updateInputModeUI() {
   document.body.classList.toggle('touch-play', touchEnabled);
   document.body.classList.toggle('phone-play', touchEnabled && phoneLayout);
   overlayPrompt.textContent = touchEnabled ? 'Tap to play' : desktopPrompt;
+  document.getElementById('splash-lore').textContent = hintForMode(SPLASH_LORE);
   if (touchEnabled) journalKeyHint.replaceWith(journalClose);
   else journalClose.replaceWith(journalKeyHint);
+  hintLabel.textContent = hintForMode(currentHint);
+  messageLabel.textContent = hintForMode(currentMessage);
+  if (safeOpen) updateSafePanel();
+  if (dialogueOpen && dlgReply) dlgLineEl.textContent = hintForMode(dlgReply);
   if (!openingMenu.hidden) updateOpeningPrompt();
 }
 overlay.addEventListener('click', () => {
@@ -1334,7 +1386,8 @@ const aimOrigin = new THREE.Vector3(); // player's eyes, for flower raycasts
 const viewDir = new THREE.Vector3();
 
 function showMessage(text, seconds = 2.5) {
-  messageLabel.textContent = text;
+  currentMessage = text;
+  messageLabel.textContent = hintForMode(text);
   messageTimer = seconds;
 }
 
@@ -1354,8 +1407,8 @@ const spDeposit = document.getElementById('sp-deposit');
 const spWithdraw = document.getElementById('sp-withdraw');
 
 function updateSafePanel() {
-  spDeposit.textContent = `1 - deposit all ${flowers.inventory.coins} coins`;
-  spWithdraw.textContent = `2 - withdraw all ${flightBank.savings} coins`;
+  spDeposit.textContent = `${touchEnabled ? 'Deposit' : '1 - deposit'} all ${flowers.inventory.coins} coins`;
+  spWithdraw.textContent = `${touchEnabled ? 'Withdraw' : '2 - withdraw'} all ${flightBank.savings} coins`;
 }
 
 function setSafeOpen(v) {
@@ -1963,7 +2016,7 @@ function dialogueOptions() {
 function renderDialogue() {
   chirp(); // the cats answer with little mew-chirps
   dlgNameEl.textContent = talkName(talkCat);
-  dlgLineEl.textContent = dlgReply ?? (talkCat.kind === 'shop'
+  dlgLineEl.textContent = dlgReply ? hintForMode(dlgReply) : (talkCat.kind === 'shop'
     ? 'Fresh flowers, bundles too! What can I do for you?'
     : talkCat.kind === 'fish'
       ? 'Those pesky foxes in their speedboats are scaring the fish again. I had a bite just before they came roaring past!'
@@ -2025,7 +2078,6 @@ const journalEl = document.getElementById('journal');
 const jrEntriesEl = document.getElementById('jr-entries');
 let journalOpen = false;
 
-document.getElementById('splash-lore').textContent = SPLASH_LORE;
 
 function unlockLore(id) {
   if (loreUnlocked.has(id)) return;
@@ -3511,7 +3563,7 @@ function updateHud(dt) {
 
   if (messageTimer > 0) {
     messageTimer -= dt;
-    if (messageTimer <= 0) messageLabel.textContent = '';
+    if (messageTimer <= 0) messageLabel.textContent = currentMessage = '';
   }
 
   let hint = '';
@@ -3570,7 +3622,8 @@ function updateHud(dt) {
       }
     }
   }
-  hintLabel.textContent = hint;
+  currentHint = hint;
+  hintLabel.textContent = hintForMode(hint);
 }
 
 const DEFENSE_SCENES = {

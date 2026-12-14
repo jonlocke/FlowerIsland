@@ -393,3 +393,5 @@ canvas { touch-action: none; }
     color: #fff2d2; font: 600 12px system-ui, sans-serif; pointer-events: none;
   }
 }
+
+body:not(.touch-play) .touch-help, .touch-play .keyboard-help { display: none; }
