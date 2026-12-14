@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Flower Island touch devices (WORK-145)
+
+- Kept interactive dialogue fixed on screen and paused the idle camera while it is open.
+
 ### Flower Island Christmas polish, Round 4
 
 - Restyled Christmas signs with weathered wooden boards, posts and painted lettering.

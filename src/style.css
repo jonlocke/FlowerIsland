@@ -185,6 +185,11 @@ canvas { display: block; }
   background: rgba(255, 251, 240, 0.96); color: #33261a; border: 2px solid #caa66a;
   font: 14px system-ui, sans-serif;
 }
+#dialogue {
+  box-sizing: border-box; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(310px, calc(100vw - 24px)); min-width: 0;
+  max-height: calc(100dvh - 24px); overflow: auto;
+}
 #dialogue.hidden, #finale-dialogue[hidden] { display: none; }
 #finale-dialogue {
   box-sizing: border-box;
@@ -201,8 +206,8 @@ canvas { display: block; }
   pointer-events: none;
 }
 #island-defense-hud[hidden] { display: none; }
-/* tail pointing down at the talking cat */
-#dialogue::after, #finale-dialogue::after {
+/* Tail for the cinematic subtitle anchored to the speaker. */
+#finale-dialogue::after {
   content: ''; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%);
   border: 6px solid transparent; border-top: 8px solid #caa66a; border-bottom: 0;
 }

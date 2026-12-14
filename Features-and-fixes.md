@@ -1,3 +1,12 @@
+[List 7 WORK-145]
+0) Keep the interaction bubble fixed and pause the idle orbit.
+   [DONE — Centered conversation replies and paused the camera in src/main.js and src/style.css.]
+1) Add touch controls with per-player input intents.
+2) Add automatic and selectable quality tiers.
+3) Support iOS/iPadOS Safari and Home Screen play.
+4) Enable LAN and Tailscale serving and document play in PHONE.md.
+5) Document multiplayer readiness and a path from PC to hosted play.
+
 To do:-
 
 [List 5 follow-ups (WORK-130, 13 Dec)]

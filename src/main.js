@@ -1625,18 +1625,11 @@ const dialogueEl = document.getElementById('dialogue');
 const dlgNameEl = document.getElementById('dlg-name');
 const dlgLineEl = document.getElementById('dlg-line');
 const dlgOptionsEl = document.getElementById('dlg-options');
-const dlgAnchor = new THREE.Vector3();
 let talkCat = null; // { cat, kind: 'shop' | 'clan' }
 let dialogueOpen = false;
 let dlgReply = null;
 
-// List 4 item 21: while the start overlay (splash) is up or a conversation
-// bubble is open, the camera circles the player on its own and no mouse input
-// steers it; normal control resumes once the splash is dismissed or "Bye"
-// closes the bubble. The overlay is the source of truth for "splash is up"
-// (it only carries the `hidden` class while the game has pointer lock).
-// List 5 item 25: also true during the opening cutscene (the splash is
-// hidden then, so introActive is the only signal that the camera is not ours).
+// Keep camera input suspended during splash screens and conversations.
 const cameraCinematic = () => introActive || islandDefense.cinematic || !overlay.classList.contains('hidden') || dialogueOpen;
 
 const SHOP_CHATTER = [
@@ -2895,10 +2888,11 @@ function clipCamera(desired, pivot) {
 const FLIGHT_CAM_DIST = 9;
 
 function updateCamera(dt) {
+  if (dialogueOpen) return;
   const flying = flightMode.active;
-  // List 4 item 21: while the splash is up or a bubble is open the camera is
+  // While the splash is up the camera is
   // on a cinematic orbit even in first-person mode; normal controls resume
-  // when the overlay hides / the bubble closes.
+  // when the overlay hides.
   const cinematic = cameraCinematic();
   if (!thirdPerson && !flying && !cinematic) {
     camera.position.set(player.x, player.y + EYE_HEIGHT, player.z);
@@ -2914,7 +2908,7 @@ function updateCamera(dt) {
     camOrbitYaw += d * Math.min(1, dt * 3);
     orbitWeight = 0;
   } else {
-    // List 4 item 21: while the splash is up or a bubble is open the camera
+    // While the splash is up the camera
     // circles the player straight away; otherwise it only drifts in once the
     // cat has been still for a moment (and fades out on any input).
     const target = (cinematic || (idleTime > ORBIT_AFTER && onGround)) ? 1 : 0;
@@ -3483,19 +3477,6 @@ renderer.setAnimationLoop(() => {
     }
   }
   updateHud(dt);
-  if (dialogueOpen && talkCat) {
-    // keep the bubble hovering over the talking NPC's head (world position:
-    // airport NPCs are nested under the airport group)
-    talkCat.cat.group.getWorldPosition(dlgAnchor);
-    dlgAnchor.y += 2.1;
-    dlgAnchor.project(camera);
-    const bx = (dlgAnchor.x * 0.5 + 0.5) * window.innerWidth;
-    const by = (-dlgAnchor.y * 0.5 + 0.5) * window.innerHeight;
-    const bh = dialogueEl.offsetHeight || 200;
-    const bw = dialogueEl.offsetWidth || 230;
-    dialogueEl.style.left = `${Math.min(Math.max(bx, bw / 2 + 8), window.innerWidth - bw / 2 - 8)}px`;
-    dialogueEl.style.top = `${Math.min(Math.max(by, bh + 22), window.innerHeight - 30)}px`;
-  }
   // Update the active avatar (cat on Flower Island, girl pilot in flight world)
   const activeAvatar = activeWorld === 'flight' ? playerGirl : playerCat;
   if (crewSeated) {
