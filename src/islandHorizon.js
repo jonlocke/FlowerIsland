@@ -241,7 +241,7 @@ function animatedWater(material, skyUniforms, reflection, shore) {
 }
 
 /** Painted sky and decorative sea beyond the playable water. */
-export function createIslandHorizon(scene) {
+export function createIslandHorizon(scene, reflections = true) {
   const uniforms = {
     night: { value: 0 },
     time: { value: 0 },
@@ -271,7 +271,7 @@ export function createIslandHorizon(scene) {
     extension.name = 'distant-sea-' + world;
     if (seabed) extension.add(surroundingSea(bounds, seabed.material, 0));
     let mirror;
-    if (world === 'blender') {
+    if (world === 'blender' && reflections) {
       mirror = new Reflector(new T.PlaneGeometry(1, 1), {
         textureWidth: 640, textureHeight: 360, multisample: 0, clipBias: 0.002,
       });

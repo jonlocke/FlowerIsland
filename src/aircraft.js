@@ -11,7 +11,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createTerminalShell } from './airportArchitecture.js';
 import { FLIGHT_BOUNDARY, FLIGHT_ISLANDS, flightSurfaceAt } from './flightWorld.js';
-import { PILOT_SEAT, DECK } from './finaleBoarding.js';
 
 const RED = 0xcc2222;
 const WHITE = 0xf0f0f0;
@@ -173,39 +172,72 @@ function buildAircraft() {
     propBlade2.rotation.z += dt * 15;
   };
 
-  // Everything the PA-24 glTF replaces on load (WORK-130 fix 5); the open
-  // cockpit stays, it rides on the new fuselage roof line.
   const placeholderParts = [fuselage, wings, tail, propeller, gear, regGroup, windows];
 
-  return { group, propeller, passengers, fuselage, landingSpot, lensMat, cockpit, landingLens, placeholderParts };
+  return { group, propeller, passengers, landingSpot, lensMat, landingLens, placeholderParts };
 }
 
-// Placeholder footprint anchors (WORK-130 fix 5). Leah's glTF arrives in
-// metres with its nose at -Z and its gear at y = 0: MODEL_SCALE brings the
-// 10.98 wingspan down to the placeholder's 5.5 and MODEL_Y drops the gear
-// onto the placeholder's wheel line, so runway, ocean-bounce and camera
-// maths stay valid. FUS_TOP is the glTF fuselage roof after that transform.
+// Spawn and autoland add 0.75 above the airport runway reference. The
+// runway slab rises another 0.10 above that reference, and the glTF wheels
+// start at local y = 0.
 const MODEL_SCALE = 0.5;
-const MODEL_Y = -0.875;
-const FUS_TOP = 1.84 * MODEL_SCALE + MODEL_Y;
-const SEAT_Z = 0.5;
+const MODEL_Y = -0.65;
 
-/** Copilot (fisherman) seat anchor; seatCrew() reads it, the glTF swap
- *  rewrites it in place so both airframes seat the crew correctly. */
+/** Copilot seat anchor used by the boarding sequence. */
 export const COPILOT_SEAT = [0.16, -0.28, 0.75];
+
+const GEAR_TRAVEL_SECONDS = 1.05;
+
+function createGearHinges(airframe) {
+  const mounts = [
+    ['MainGear_L', [-1.29, 0.85, 0], 'z', Math.PI / 2],
+    ['MainGear_R', [1.29, 0.85, 0], 'z', -Math.PI / 2],
+    ['NoseGear', [0, 0.66, -1.9], 'x', -Math.PI / 2],
+  ];
+  const hinges = mounts.map(([name, position, axis, angle]) => {
+    const leg = airframe.getObjectByName(name);
+    const hinge = new THREE.Group();
+    hinge.name = `${name} hinge`;
+    hinge.position.set(...position);
+    leg.parent.add(hinge);
+    hinge.attach(leg);
+    return { hinge, axis, angle };
+  });
+  return (retraction) => {
+    const eased = THREE.MathUtils.smoothstep(retraction, 0, 1);
+    for (const { hinge, axis, angle } of hinges) {
+      hinge.rotation[axis] = angle * eased;
+      hinge.visible = retraction < 1;
+    }
+  };
+}
 
 /** Load the PA-24 glTF and swap it in for the box placeholder. On any load
  *  error the placeholder stays visible, so the game never loses its plane. */
-function loadAircraftModel(group, refs) {
+function loadAircraftModel(group, refs, isComanche) {
   new GLTFLoader().load('/models/pa24-11p.glb', (gltf) => {
     const model = new THREE.Group();
     model.rotation.y = Math.PI; // glTF nose is -Z, the airframe faces +Z
     model.scale.setScalar(MODEL_SCALE);
     model.position.y = MODEL_Y;
     model.add(gltf.scene);
+
+    const tipWeights = new THREE.Group();
+    tipWeights.name = 'Stabilator tip weights';
+    const weightGeometry = new THREE.CapsuleGeometry(0.065, 0.3, 2, 6);
+    const weightMaterial = new THREE.MeshStandardMaterial({ color: 0xf4f2e9 });
+    for (const side of [-1, 1]) {
+      const weight = new THREE.Mesh(weightGeometry, weightMaterial);
+      weight.position.set(side * 1.73, 1.03, 3.85);
+      weight.rotation.x = Math.PI / 2;
+      tipWeights.add(weight);
+    }
+    model.add(tipWeights);
+    model.visible = isComanche();
     group.add(model);
     group.userData.gltfModel = model; // fleet setModel() hides it off pa24
     group.updateMatrixWorld(true);
+    group.userData.poseGear = createGearHinges(gltf.scene);
 
     // Propeller: re-centre the pivot on the hub so rotation.z spins the
     // blades in place instead of orbiting them around the node origin.
@@ -221,21 +253,9 @@ function loadAircraftModel(group, refs) {
     }
 
     for (const p of refs.placeholderParts) p.visible = false;
-    // Open-deck cockpit (List 4 item 10) rides on the glTF fuselage roof:
-    // the sealed cabin is too short for a seated character.
-    group.add(refs.cockpit);
-    refs.cockpit.position.set(0, FUS_TOP, SEAT_Z - 0.05);
-    // Landing light moves from the placeholder nose to the glTF nose.
-    refs.landingLens.position.set(0, -0.45, 1.3);
-    refs.landingSpot.position.set(0, -0.4, 1.25);
-    // Cabin passengers sit inside the fuselage band, not above the roof.
-    for (const p of refs.passengers.children) p.position.y = -0.3;
-    // Crew seat anchors follow the new fuselage height (see seatCrew()).
-    PILOT_SEAT[1] = FUS_TOP + 0.09 - 0.4;
-    COPILOT_SEAT[1] = FUS_TOP + 0.09 - 0.72;
-    PILOT_SEAT[2] = COPILOT_SEAT[2] = SEAT_Z;
-    DECK.rise += PILOT_SEAT[1] - 0.04;
-    group.userData.modelLoaded = true;
+    // The cockpit and its seats stay inside the hidden placeholder fuselage.
+    refs.landingLens.position.set(0, MODEL_Y + 0.425, 1.3);
+    refs.landingSpot.position.set(0, MODEL_Y + 0.475, 1.25);
   }, undefined, (err) => {
     console.warn('PA-24 glTF failed to load, keeping the box placeholder', err);
   });
@@ -267,16 +287,17 @@ const LENS_ON = new THREE.Color(0xfff3c0);
  */
 export function createAircraft() {
   const {
-    group, propeller, passengers, fuselage, landingSpot, lensMat,
-    cockpit, landingLens, placeholderParts,
+    group, propeller, passengers, landingSpot, lensMat, landingLens, placeholderParts,
   } = buildAircraft();
   group.name = 'aircraft';
-  loadAircraftModel(group, { placeholderParts, cockpit, passengers, landingLens, landingSpot });
+  let modelId = 'pa24';
+  loadAircraftModel(group, { placeholderParts, landingLens, landingSpot }, () => modelId === 'pa24');
 
   const original = group.children.filter(child => child.isGroup && child !== passengers);
   const models = new Map();
-  let modelId = 'pa24';
   let profile = FLEET.pa24;
+  let gearRetraction = 0;
+  let takeoffHeight = 0;
   const state = {
     airborne: false,
     vertical: false,
@@ -360,7 +381,7 @@ export function createAircraft() {
       for (let i = 0; i < passengers.children.length; i++) {
         passengers.children[i].visible = i === 3 ? hasVader : i < count;
       }
-      passengers.visible = true;
+      passengers.visible = modelId !== 'pa24';
       state.passengersBoarded = true;
     },
 
@@ -413,6 +434,7 @@ export function createAircraft() {
 
     /** Take off: set airborne, climb. */
     takeoff({ fromRunway = false } = {}) {
+      takeoffHeight = group.position.y;
       state.airborne = true;
       if (modelId === 'a320' || (fromRunway && !state.vertical)) {
         state.runwayRoll = modelId === 'a320' ? 2.5 : 0.85;
@@ -444,7 +466,14 @@ export function createAircraft() {
      * Returns true if the aircraft is in approach range of destination.
      */
     update(dt, input) {
-      group.userData.spinProp(dt);
+      if (modelId === 'pa24') {
+        group.userData.spinProp(dt);
+        const retracting = state.airborne && !state.autoland && !state.runwayRoll
+          && (gearRetraction > 0 || group.position.y > takeoffHeight + 0.5);
+        const direction = retracting ? 1 : -1;
+        gearRetraction = THREE.MathUtils.clamp(gearRetraction + direction * dt / GEAR_TRAVEL_SECONDS, 0, 1);
+        group.userData.poseGear?.(gearRetraction);
+      }
 
       const nozzles = models.get('harrier')?.getObjectByName('nozzles');
       if (nozzles) {
@@ -500,13 +529,24 @@ export function createAircraft() {
           group.position.z -= (dz / dxz) * step;
         }
         const rate = Math.max(6, (group.position.y - targetY) * 1.2);
-        group.position.y = Math.max(targetY, group.position.y - rate * dt);
+        // Where an approach starts low, finish extending before descending
+        // the last metre. Keep an already lower aircraft at its current height.
+        const descentFloor = modelId === 'pa24' && gearRetraction > 0
+          ? Math.max(targetY, Math.min(targetY + 1, group.position.y)) : targetY;
+        group.position.y = Math.max(descentFloor, group.position.y - rate * dt);
         const turn = state.autoland.yaw - state.yaw;
         state.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * level;
         group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
-        if (dxz < 0.55 && group.position.y <= targetY + 0.05) {
+        if (dxz < 0.55 && group.position.y <= targetY + 0.05
+          && (modelId !== 'pa24' || gearRetraction === 0)) {
           if (modelId === 'a320') state.landingRoll = 1.75;
           else {
+            if (modelId === 'pa24') {
+              group.position.y = targetY;
+              state.pitch = 0;
+              state.roll = 0;
+              group.rotation.set(0, state.yaw, 0, 'YXZ');
+            }
             state.autoland = null;
             state.airborne = false;
             state.landed = true;
@@ -635,6 +675,8 @@ export function createAircraft() {
       if (position) group.position.copy(position);
       group.rotation.set(0, yaw, 0);
       passengers.visible = false;
+      gearRetraction = 0;
+      group.userData.poseGear?.(0);
       routeLine.visible = false;
     },
   };

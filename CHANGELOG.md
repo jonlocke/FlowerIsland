@@ -5,6 +5,35 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Combined the touch, PA-24 and night sky, and village and orchard work into one PR. Lower graphics tiers reduce village and orchard detail.
+
+### Aircraft and night sky (WORK-146)
+
+- Aligned the PA-24 wheel line with the runway and concealed occupants of the sealed cabin in src/aircraft.js and src/main.js.
+- Refined the canopy, spinner and tail details on the low-poly N5611P airframe in src/aircraft.js and public/models/pa24-11p.glb.
+- Added hinged PA-24 gear that folds after liftoff and extends before touchdown in src/aircraft.js.
+- Centred the existing 700-point starfield on the active camera in src/skyCycle.js and src/main.js.
+- Added four gold stripes to each shoulder board in src/girlPilot.js.
+
+### Flower Island touch devices (WORK-145)
+
+- Documented how a future multiplayer host can reuse player intents and move from the PC to hosted operation.
+- Enabled tailnet hostnames for Vite dev and preview and documented phone play in PHONE.md.
+- Added iOS safe-area and audio handling, a phone rotation hint, and Home Screen metadata and icons.
+- Added automatic phone and tablet graphics tiers and a quality override under Inventory.
+- Added touch walking, camera drag, ground and flight controls, and a shared player input interface.
+- Kept interactive dialogue fixed on screen and paused the idle camera while it is open.
+
+### North shore villages and orchards
+
+- Four new satellite villages on the northern Flower Island shore (Willow
+  Hollow, Millbrook, Stonefield and Longmoor): clusters of Flower Town style
+  cottages with snowy roofs, chimneys and lit windows, joined to each other
+  and to the town road by dirt tracks.
+- Orchard rows of apple trees now line both sides of the road to town.
+- Extra trees and bushes green up the bare northern plains, kept clear of
+  roads, meadows, woodland and village centres.
+
 ### Flower Island Christmas polish, Round 4
 
 - Restyled Christmas signs with weathered wooden boards, posts and painted lettering.

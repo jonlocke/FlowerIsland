@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createWeatheredBridge } from './islandPier.js';
 import { createWoodChunk, woodTrailDistance } from './townWood.js';
+import { createLifeChunk, villageTrailDistance } from './islandVillages.js';
 import { meadowAt } from './islandMeadows.js';
 import { detailIslandSurface } from './islandSurfaces.js';
 
@@ -60,7 +61,7 @@ function makeHillMist(group) {
   group.add(mist);
 }
 
-export function createIslandExpansion() {
+export function createIslandExpansion(distanceScale = 1) {
   const group = new THREE.Group();
   group.name = 'Flower Island north shore';
   const chunks = new Map();
@@ -109,6 +110,8 @@ export function createIslandExpansion() {
       }
       const trail = 1 - THREE.MathUtils.smoothstep(woodTrailDistance(x, z) + drift * 0.15, 0.75, 2.75);
       color.lerp(woodlandTrail, trail * 0.93);
+      const villageTrack = 1 - THREE.MathUtils.smoothstep(villageTrailDistance(x, z) + drift * 0.15, 0.75, 2.75);
+      color.lerp(path, villageTrack * 0.9);
       color.multiplyScalar(0.95 + 0.05 * Math.sin(x * 0.67 + z * 0.43));
       colors.push(color.r, color.g, color.b);
     }
@@ -130,26 +133,28 @@ export function createIslandExpansion() {
     mesh.receiveShadow = true;
     const wood = createWoodChunk(cx, cz, CHUNK_SIZE, expansionHeight);
     if (wood) mesh.add(wood);
+    const life = createLifeChunk(cx, cz, CHUNK_SIZE, expansionHeight, distanceScale);
+    if (life) mesh.add(life);
     group.add(mesh);
     return mesh;
   }
 
   function update(x, z) {
     let next;
-    let nearest = LOAD_DISTANCE;
+    let nearest = LOAD_DISTANCE * distanceScale;
     for (let cz = -8; cz < 0; cz++) {
       for (let cx = -4; cx < 5; cx++) {
         const distance = Math.hypot(x - (cx + 0.5) * CHUNK_SIZE, z - (cz + 0.5) * CHUNK_SIZE);
         const key = `${cx},${cz}`;
         if (chunks.has(key)) {
           const mesh = chunks.get(key);
-          if (distance > EVICT_DISTANCE) {
+          if (distance > EVICT_DISTANCE * distanceScale) {
             mesh?.removeFromParent();
             mesh?.geometry.dispose();
-            mesh?.children[0]?.children.forEach(batch => batch.dispose());
+            mesh?.children.forEach(batch => batch.children.forEach(inst => inst.dispose()));
             chunks.delete(key);
           } else if (mesh?.children.length) {
-            mesh.children[0].visible = distance < 76;
+            mesh.children.forEach(batch => { batch.visible = distance < 76 * distanceScale; });
           }
         } else if (distance < nearest) {
           nearest = distance;

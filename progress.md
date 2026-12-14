@@ -60,3 +60,37 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 - s: Use three instanced sunflower poses and align picking with each bowed flower head.
 - t: Rotate translucent markers above Clan cats with an unaccepted quest. Active quest dialogue and parcel handoffs stay available through conversation.
 - u: Add firs and berry shrubs east of town, two linked loops and a cross-trail. Batch foliage by terrain chunk and cull distant batches.
+
+## WORK-144 Villages + orchards (tess, 14 Dec)
+
+Branch tess/villages-orchards-20261214 off main (7449f13). Jon: "The Island
+still looks barren, can we have more villages on town island? And more trees
+like orchards lining the road to town?" Items: 1) 3-5 village clusters on
+Town island, 2) orchard/tree rows lining the road to town, 3) extra greenery
+on bare land, 4) docs (done first). Hard stop 08:00 GMT, wrap by 07:40.
+
+- Docs setup committed: List 6 added to Features-and-fixes.md, Ava's
+  Christmas section itemised per merged PR (#6-#12). CHANGELOG [Unreleased]
+  verified in sync (Round 4 + Ava's Christmas + List 5 follow-ups already
+  recorded), so no new line until items 1-3 land.
+- Terrain survey (.qwen/tmp/scan.mjs, scratch): village sites on the flat
+  western/southwestern plains (Willow Hollow -66,-96; Millbrook -56,-70;
+  Stonefield -46,-56; Longmoor -62,-132); orchards flank the avenue at
+  +/-5.2-6.1 from the road centreline, z -78..-22. Keep-outs: town core
+  (r 26), meadows, woodland, road corridor, village centres (r 11).
+- Code done: src/islandVillages.js (new) exports createLifeChunk() and
+  villageTrailDistance(); islandExpansion.js imports it, colours village
+  tracks into terrain vertices, adds the life group per chunk, and its
+  eviction/visibility loops now cover ALL child batches (were children[0]
+  only). Houses = box walls + cone roof + snow cap + door/windows/chimney;
+  orchard trees = trunk + 2 leaf blobs + 4 apple dots; greenery = scattered
+  trees/bushes on a 4-unit grid, 60% fill.
+- Gotcha: port 5173 serves Jon's MAIN checkout, not this worktree (fetch of
+  /src/islandVillages.js returned the SPA fallback). Worktree tests need a
+  second Vite on --port 5174 (background task bg_3c17e0a9; stop when done).
+- Verified in browser (5174, ?debug=1, Shift+T town unlock): Willow Hollow
+  cottages with snow caps render, orchard rows with apples line the road,
+  greenery covers the plains; 20 fps = 20 fps baseline; 0 console errors.
+- Docs: [DONE] markers for List 6 items 1-3 and CHANGELOG entry added.
+- Shipped: commit 8727df6, build clean, PR #15 open and MERGEABLE/CLEAN;
+  card moved to Waiting on Jon with wrap-up comment. 5174 dev server stopped.
