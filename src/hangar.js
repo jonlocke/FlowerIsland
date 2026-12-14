@@ -66,9 +66,8 @@ export function createHangar() {
   sign.position.set(0, 3.69, 4.94);
   group.add(sign);
 
-  const apronSign = townSign('Hangar & Mia →', 3.15);
+  const apronSign = townSign('Hangar & Mia →', 3.15, 1.76);
   apronSign.position.set(-13, 1.76, 12.1);
-  box(-13, 0.83, 12, 0.14, 1.66, 0.14, steel);
   group.add(apronSign);
 
   const bays = new Map();

@@ -307,11 +307,11 @@ export function createStallCat() {
 // The player cat's clan friends, each with its own coat (names are
 // placeholders until the novel is at hand).
 export const CLAN_CATS = [
-  { name: 'Bramble', fur: 0x6b4a2f, belly: 0xd9c6a8, eye: 0xc9a227 },
-  { name: 'Snowpaw', fur: 0xf2efe6, belly: 0xffffff, eye: 0x4f8fd0 },
-  { name: 'Storm', fur: 0x8a8f98, belly: 0xd8dce2, eye: 0x2f7d32 },
-  { name: 'Thistle', fur: 0xb0693a, belly: 0xf0e2cc, eye: 0x7a4f9e },
-  { name: 'Ember', fur: 0xc96a2e, belly: 0xf6ead8, eye: 0x3f9e4f },
+  { name: 'Brambleclaw', fur: 0x6b4a2f, belly: 0xd9c6a8, eye: 0xc9a227 },
+  { name: 'Cloudtail', fur: 0xf2efe6, belly: 0xffffff, eye: 0x4f8fd0 },
+  { name: 'Greystripe', fur: 0x8a8f98, belly: 0xd8dce2, eye: 0x2f7d32 },
+  { name: 'Thistlepaw', fur: 0xb0693a, belly: 0xf0e2cc, eye: 0x7a4f9e },
+  { name: 'Squirrelpaw', fur: 0xc96a2e, belly: 0xf6ead8, eye: 0x3f9e4f },
 ];
 
 /**
@@ -320,10 +320,17 @@ export const CLAN_CATS = [
  * ~5 units it turns to face them and wags faster, like a friendly greeting.
  * update(dt, playerPos).
  */
-export function createClanCat({ name = 'clan cat', fur = FUR, belly = BELLY, eye = EYE } = {}) {
-  const group = buildCat({ fur, belly, eye });
+export function createClanCat({ name = 'clan cat', fur = FUR, belly = BELLY, eye = EYE, sitting = false, stripe } = {}) {
+  const group = buildCat({ fur, belly, eye, sitting });
   group.name = `clan-cat-${name}`;
   const { parts } = group.userData;
+  if (stripe) {
+    for (const side of [-1, 1]) {
+      part(parts.head, stripe, 0.032, 0.036, 0.008, side * 0.06, 0.265, 0.174).rotation.z = side * 0.26;
+      part(parts.head, stripe, 0.007, 0.037, 0.11, side * 0.193, 0.15, 0.044);
+    }
+    part(parts.head, stripe, 0.026, 0.048, 0.008, 0, 0.266, 0.174);
+  }
   let glanceYaw = 0;
   let glanceAt = 2;
 

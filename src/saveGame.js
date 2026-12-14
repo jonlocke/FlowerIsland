@@ -12,6 +12,7 @@ export const SAVE_KEYS = {
   finale: 'voxel-finale-complete',
   snowGlobe: 'voxel-north-pole-snow-globe',
   avaFlowers: 'voxel-ava-flowers-v1',
+  rowingBoat: 'voxel-rowing-boat-owned',
 };
 
 export function hasSavedGame(storage) {

@@ -7,23 +7,23 @@ export const QUESTS = [
   { id: 'flights', name: 'Island Courier', objective: 'Complete three passenger flights.' },
   { id: 'north-pole', name: 'A Ticket to the North Pole', objective: 'Board Darth Vader and land at the Icy airport.' },
   { id: 'death-star', name: 'Defend the Skies', objective: 'Defeat the Death Star after Vader is delivered to the wrong airport.' },
-  { id: 'stand-together', name: 'Stand Together', objective: 'Talk to Bramble and defend West Meadow, North Trail and Market Path.' },
+  { id: 'stand-together', name: 'Stand Together', objective: 'Talk to Brambleclaw and defend West Meadow, North Trail and Market Path.' },
 ];
 
 const ORIGINAL_QUESTS = QUESTS.slice();
 QUESTS.push({ id: 'parcel', name: "Grandma's Secret Parcel", giver: 'Grandma',
   objective: "Gather the cats' map pieces and visit Secret Meadow.", target: 5, counter: 'map pieces' });
 
-QUESTS.push({ id: 'midnight-mail', name: 'Midnight Mail Run', giver: 'Snowpaw',
+QUESTS.push({ id: 'midnight-mail', name: 'Midnight Mail Run', giver: 'Cloudtail',
   objective: 'Deliver the cats’ letters to the meadow, wood and town at night.', target: 3, counter: 'letters' });
 
-QUESTS.push({ id: 'flower-thief', name: 'The Flower Thief', giver: 'Storm',
+QUESTS.push({ id: 'flower-thief', name: 'The Flower Thief', giver: 'Greystripe',
   objective: 'Follow a trail of petals and paw prints to find the flower thief.', target: 3, counter: 'clues' });
 
-QUESTS.push({ id: 'lost-kitten', name: 'The Lost Kitten', giver: 'Thistle',
-  objective: 'Follow Button’s clues on Flower Island to open the bridge to town.', target: 3, counter: 'clues' });
+QUESTS.push({ id: 'lost-kitten', name: 'The Lost Kitten', giver: 'Thistlepaw',
+  objective: 'Follow Leafkit’s clues on Flower Island to open the bridge to town.', target: 3, counter: 'clues' });
 
-QUESTS.push({ id: 'flower-show', name: 'The Flower Show', giver: 'Ember',
+QUESTS.push({ id: 'flower-show', name: 'The Flower Show', giver: 'Squirrelpaw',
   objective: 'Pick one bloom from each meadow and show Grandma your collection.', target: 5, counter: 'meadow blooms' });
 
 QUESTS.push({ id: 'long-runway', name: "Bruno's long runway", giver: 'Bruno',
@@ -39,6 +39,10 @@ QUESTS.push(
 const KEY = SAVE_KEYS.quests;
 const LEGACY_KEY = SAVE_KEYS.legacyQuests;
 const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));
+const OLD_PARCEL_CAT_NAMES = new Map([
+  ['Bramble', 'Brambleclaw'], ['Snowpaw', 'Cloudtail'], ['Storm', 'Greystripe'],
+  ['Thistle', 'Thistlepaw'], ['Ember', 'Squirrelpaw'],
+]);
 
 export function createQuestLog(storage, onChange = () => {}) {
   const known = new Map();
@@ -55,7 +59,9 @@ export function createQuestLog(storage, onChange = () => {}) {
       known.set(id, saved ? status : 'active'); // v1 did not distinguish imported flags from actual completion
     }
     for (const [id, values] of Object.entries(saved?.steps ?? {})) {
-      if (QUEST_BY_ID.has(id) && Array.isArray(values)) steps.set(id, new Set(values));
+      if (!QUEST_BY_ID.has(id) || !Array.isArray(values)) continue;
+      const current = id === 'parcel' ? values.map(value => OLD_PARCEL_CAT_NAMES.get(value) ?? value) : values;
+      steps.set(id, new Set(current));
     }
     if (Number.isSafeInteger(saved?.earnings) && saved.earnings >= 0) earnings = saved.earnings;
     if (Number.isSafeInteger(saved?.passengerFlights) && saved.passengerFlights >= 0) passengerFlights = saved.passengerFlights;

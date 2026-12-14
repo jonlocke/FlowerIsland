@@ -7,13 +7,15 @@
 import { SAVE_KEYS } from './saveGame.js';
 
 export const LORE_ENTRIES = [
+  { id: 'clan-names', title: 'Growing into a Clan name',
+    text: 'Each cat has their own first part of a name. A kitten ends in -kit, like Leafkit. An apprentice trains with a mentor and ends in -paw. Warriors and medicine cats earn their own endings, like Cloudtail or Brambleclaw. A leader ends in -star. Firestar leads the Clan and has nine lives. When a leader loses their last life, their deputy takes care of the Clan as its next leader.' },
   { id: 'ice-runway', title: 'A grippy North Pole runway', text: 'Grippy slabs gave the North Pole runway a sandy new extension.' },
   { id: 'seagull-runway', title: 'Chips and sandbags', text: 'The coastal gulls found a chip picnic and the crew held back the tide with sandbags.' },
   { id: 'long-runway', title: 'Bruno builds a long runway', text: 'Ava brought Bruno his storm-lost supplies and the crew made the volcanic runway ready for the A320.' },
   { id: 'flower-show', title: 'The Flower Show', text: 'Grandma awarded a ribbon for the five meadow blooms, including a golden rose.' },
-  { id: 'lost-kitten', title: 'The Lost Kitten', text: 'A short trail through town led to a sleepy kitten curled up in a flower basket.' },
+  { id: 'lost-kitten', title: 'The Lost Kitten', text: 'Firestar followed the clues to Leafkit, curled up in a basket. He brought her home to Sandstorm and Squirrelpaw.' },
   { id: 'flower-thief', title: 'The Flower Thief', text: 'The missing flowers led to little scout droids gathering energy for the station in the sky.' },
-  { id: 'midnight-mail', title: 'The midnight post', text: 'Ava helped Snowpaw, Storm and Thistle get every letter to its stop before dawn.' },
+  { id: 'midnight-mail', title: 'The midnight post', text: 'Ava helped Cloudtail, Greystripe and Thistlepaw get every letter to its stop before dawn.' },
   { id: 'parcel', title: 'Grandma and the secret garden', text: 'Grandma and the clan cats hid a Christmas message in Secret Meadow, planted one bloom at a time.' },
   {
     id: 'story',
@@ -27,7 +29,7 @@ export const LORE_ENTRIES = [
   {
     id: 'goal',
     title: 'The first goal',
-    text: 'FireStar\'s first challenge: earn 500 credits selling flowers at ' +
+    text: 'Firestar\'s first challenge: earn 500 credits selling flowers at ' +
       'the market stall. A loose bloom pays 4 coins; a bundle of one red, ' +
       'one yellow and one blue pays 12. When the purse is full, the ' +
       'stallkeeper has a surprise for you.',
@@ -35,15 +37,13 @@ export const LORE_ENTRIES = [
   {
     id: 'clan',
     title: 'Your clan',
-    text: 'Your clan is five cats strong: Bramble, Snowpaw, Storm, Thistle ' +
-      'and Ember. They roam the meadows digging, licking their paws and ' +
-      'chasing butterflies. A clan cat never walks alone - and now FireStar ' +
-      'walks with them too. Say hello beside any of them.',
+    text: 'Firestar leads the Clan. Brambleclaw, Cloudtail, Greystripe, Thistlepaw and Squirrelpaw roam the island. ' +
+      'Sandstorm looks after the kits in the nursery. She and Firestar are Squirrelpaw and Leafkit’s parents.',
   },
   {
     id: 'stand-together',
     title: 'Stand Together',
-    text: 'Briar Clan came for the island. Bramble held the West Meadow, Storm stood on the North Trail, and Ember guarded the market path. FireStar helped defend all three banners. The clan will remember the day they stood together.',
+    text: 'Briar Clan came for the island. Brambleclaw held the West Meadow, Greystripe stood on the North Trail, and Squirrelpaw guarded the market path. Firestar helped defend all three banners. The clan will remember the day they stood together.',
   },
   {
     id: 'stall',
@@ -86,7 +86,7 @@ export const LORE_ENTRIES = [
 ];
 
 const STORE_KEY = SAVE_KEYS.journal;
-const ALWAYS = ['story', 'goal']; // the "what to do" entries, from day one
+const ALWAYS = ['story', 'goal', 'clan-names']; // the "what to do" entries, from day one
 
 export function loadUnlocked() {
   const set = new Set(ALWAYS);
@@ -102,7 +102,7 @@ export function saveUnlocked(set) {
 
 /** Short intro shown on the splash screen (first launch and after). */
 export const SPLASH_LORE =
-  'You are FireStar. Five clan cats - Bramble, Snowpaw, Storm, Thistle and ' +
-  'Ember - keep this island in bloom. Pick flowers, tie bundles, earn your ' +
+  'You are Firestar, leader of the Clan. Sandstorm looks after your kits, Squirrelpaw and Leafkit. ' +
+  'Pick flowers, tie bundles, earn your ' +
   '500-credit goal, and learn to fish from the old man on the jetty. Press ' +
   'J for your journal.';

@@ -3,6 +3,11 @@ import * as T from 'three';
 export const PILOT_SEAT = [-0.16, 0.04, 0.75];
 export const FINALE_BOARDING_SEATED = 14.8;
 
+// Deck heights for the boarding leap. The PA-24 glTF swap (WORK-130 fix 5)
+// rewrites `rise` in place so the cinematic tracks whichever airframe is
+// showing; aircraft.js owns the replacement value.
+export const DECK = { rise: 0.93, drop: 0.45 };
+
 const LAUNCH_SIDE = -1.15;
 const LAUNCH_FORWARD = 0.91;
 const launch = new T.Vector3();
@@ -38,7 +43,7 @@ export function sampleFinaleBoarding(airport, plane, time, target) {
   const lift = smoothstep(time, launchTime, 13.93);
   const cross = smoothstep(time, 13.72, 14.62);
   const descend = smoothstep(time, 14.13, FINALE_BOARDING_SEATED);
-  const deckHeight = lerp(airport.runwayY - plane.position.y, 0.93, lift) - 0.45 * descend;
+  const deckHeight = lerp(airport.runwayY - plane.position.y, DECK.rise, lift) - DECK.drop * descend;
   plane.localToWorld(leap.set(
     lerp(LAUNCH_SIDE, PILOT_SEAT[0], cross),
     deckHeight,
