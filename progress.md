@@ -56,3 +56,4 @@ Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. 
 
 - The requested branch already existed at the verified parent 82ded81.
 - q: Use the pier's weathered timber palette for mounted signs and readable two-sided plank arms on freestanding posts.
+- r: Share the jetty material palette and keep the bridge collision plane continuous under the uneven boards.

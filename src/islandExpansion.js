@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createWeatheredBridge } from './islandPier.js';
 import { meadowAt } from './islandMeadows.js';
 import { detailIslandSurface } from './islandSurfaces.js';
 
@@ -71,13 +72,12 @@ export function createIslandExpansion() {
   const color = new THREE.Color();
   const connector = new THREE.Mesh(
     new THREE.PlaneGeometry(3.4, 24),
-    new THREE.MeshLambertMaterial({ color: 0xa28358, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }),
   );
   connector.rotation.x = -Math.PI / 2;
   connector.position.set(16, 3.18, -4);
-  connector.receiveShadow = true;
   connector.name = 'Flower Town bridge';
-  group.add(connector);
+  group.add(connector, createWeatheredBridge(16, 3.18, -16, 8, 3.4));
   makeHillMist(group);
 
   function build(cx, cz) {

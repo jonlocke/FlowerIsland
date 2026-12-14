@@ -8,6 +8,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ### Flower Island Christmas polish, Round 4
 
 - Restyled Christmas signs with weathered wooden boards, posts and painted lettering.
+- Rebuilt the Flower Town bridge with jetty planks, pilings and sagging rope rails.
 
 ### Ava's Christmas
 - Rescuing Leafkit opens the bridge to a snowy Alpine village, surrounded by misty meadow hills.
