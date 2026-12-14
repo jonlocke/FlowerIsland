@@ -4,6 +4,7 @@ To do:-
 1) Seat the plane on its gear with characters inside the cabin.
    [DONE — Aligned the PA-24 wheel line with the runway and concealed occupants of the sealed cabin in src/aircraft.js and src/main.js.]
 2) Remodel the PA-24 Comanche to match N5611P.
+   [DONE — Refined the canopy, spinner and tail details on the low-poly N5611P airframe in src/aircraft.js and public/models/pa24-11p.glb.]
 3) Animate the retractable undercarriage.
 4) Show night stars across the whole sky.
 5) Give Ava four gold captain’s bars on each epaulette.

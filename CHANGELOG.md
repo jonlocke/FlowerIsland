@@ -8,6 +8,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 ### Aircraft and night sky (WORK-146)
 
 - Aligned the PA-24 wheel line with the runway and concealed occupants of the sealed cabin in src/aircraft.js and src/main.js.
+- Refined the canopy, spinner and tail details on the low-poly N5611P airframe in src/aircraft.js and public/models/pa24-11p.glb.
+
 ### Flower Island Christmas polish, Round 4
 
 - Restyled Christmas signs with weathered wooden boards, posts and painted lettering.

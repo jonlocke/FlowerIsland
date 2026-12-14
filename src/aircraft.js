@@ -194,6 +194,18 @@ function loadAircraftModel(group, refs, isComanche) {
     model.scale.setScalar(MODEL_SCALE);
     model.position.y = MODEL_Y;
     model.add(gltf.scene);
+
+    const tipWeights = new THREE.Group();
+    tipWeights.name = 'Stabilator tip weights';
+    const weightGeometry = new THREE.CapsuleGeometry(0.065, 0.3, 2, 6);
+    const weightMaterial = new THREE.MeshStandardMaterial({ color: 0xf4f2e9 });
+    for (const side of [-1, 1]) {
+      const weight = new THREE.Mesh(weightGeometry, weightMaterial);
+      weight.position.set(side * 1.73, 1.03, 3.85);
+      weight.rotation.x = Math.PI / 2;
+      tipWeights.add(weight);
+    }
+    model.add(tipWeights);
     model.visible = isComanche();
     group.add(model);
     group.userData.gltfModel = model; // fleet setModel() hides it off pa24
