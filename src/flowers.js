@@ -15,6 +15,13 @@ const COLORS = { red: 0xd94040, yellow: 0xf2c53d, blue: 0x4a7de0, purple: 0xb04d
 const COLOR_ORDER = ['red', 'yellow', 'blue'];
 const MAX_FLOWERS = 42;
 const PICK_RANGE = 3.5;
+const CLOSE_PICK_DISTANCE = 1.15;
+const CLOSE_PICK_LATERAL = 0.48;
+
+function inFront(dx, dz, dir, minCosine) {
+  const length = Math.hypot(dir.x, dir.z);
+  return dx * dir.x + dz * dir.z > minCosine * Math.hypot(dx, dz) * length;
+}
 
 const SPECIES = {
   poppy: { color: 'red', petals: 5, height: 0.52, hex: 0xc93239, center: 0x342329 },
@@ -297,7 +304,7 @@ export function createFlowers() {
       nearestHit = along;
       best = slot;
     }
-    return best;
+    return best ?? nearest(origin, PICK_RANGE, dir, true);
   }
 
   function take(slot) {
@@ -309,13 +316,21 @@ export function createFlowers() {
     return slot.userData.color;
   }
 
-  function nearest(origin, maxDist = PICK_RANGE) {
+  function nearest(origin, maxDist = PICK_RANGE, dir, closeOnly = false) {
     if (!group.visible) return null;
     let best = null;
     let distance = maxDist * maxDist;
     for (const slot of slots) {
       if (slot.picked || !slot.mesh.visible) continue;
       probe.copy(slot.position).add(slot.pickOffset);
+      if (dir) {
+        const dx = probe.x - origin.x, dz = probe.z - origin.z;
+        if (!inFront(dx, dz, dir, closeOnly ? 0.65 : 0.35)) continue;
+        if (closeOnly) {
+          const lateral = Math.abs(dx * dir.z - dz * dir.x) / Math.hypot(dir.x, dir.z);
+          if (Math.hypot(dx, dz) > CLOSE_PICK_DISTANCE || lateral > CLOSE_PICK_LATERAL) continue;
+        }
+      }
       const squared = probe.distanceToSquared(origin);
       if (squared >= distance) continue;
       best = slot;
@@ -383,6 +398,7 @@ export function createFlowers() {
       }
     },
     get lastPicked() { return lastPicked; },
+    take,
     pick: (origin, dir) => take(aimFlower(origin, dir)),
     pickNearest: origin => take(nearest(origin)),
   };

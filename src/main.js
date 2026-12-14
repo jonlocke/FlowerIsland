@@ -72,6 +72,7 @@ import { createNorthPoleGift, NORTH_POLE_GIFT } from './northPoleGift.js';
 // ---------------------------------------------------------------- settings
 const EYE_HEIGHT = 1.7;      // camera height above the feet
 const PLAYER_RADIUS = 0.3;
+const FIRST_PERSON_RADIUS = 0.25;
 const WALK_SPEED = 5;        // units (blocks) per second
 const RUN_SPEED = 9;
 const JUMP_SPEED = 7.5;
@@ -1391,6 +1392,13 @@ function showMessage(text, seconds = 2.5) {
   messageTimer = seconds;
 }
 
+function flowerTarget() {
+  const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
+  if (thirdPerson) return flowers.nearest(eye);
+  camera.getWorldDirection(viewDir);
+  return touchEnabled ? flowers.nearest(eye, undefined, viewDir) : flowers.aimFlower(eye, viewDir);
+}
+
 function nearStall() {
   return activeWorld === 'blender' && stallPos !== null &&
     Math.hypot(player.x - stallPos.x, player.z - stallPos.z) < SELL_RANGE;
@@ -1716,12 +1724,7 @@ function tryInteract() {
     return;
   }
   if (nearStall()) { sellAll(); return; }
-  const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
-  // Third person: the camera looks down at the cat from above, so no
-  // eye-level ray reaches same-level blooms - the cat grabs the nearest one.
-  const color = thirdPerson
-    ? flowers.pickNearest(eye)
-    : flowers.pick(eye, camera.getWorldDirection(viewDir));
+  const color = flowers.take(flowerTarget());
   if (color) {
     christmasStory.picked(flowers.lastPicked);
     showMessage(`Picked a ${color} flower`);
@@ -2379,6 +2382,7 @@ function handleAction(action, e) {
 window.addEventListener('keydown', event => {
   const action = event.code === 'KeyT' && event.shiftKey ? 'town'
     : event.code === 'Tab' ? 'tab' : bindings[event.code];
+  if (autoInputMode && action && !event.repeat) switchInputMode(false);
   input.press(action, event.code, event);
 });
 window.addEventListener('keyup', event => input.release(event.code));
@@ -2916,7 +2920,7 @@ function blocked(pos, dir, dist) {
     for (const h of [0.35, 0.95, 1.6]) {
       sideOrigin.set(pos.x + perpX * off, pos.y + h, pos.z + perpZ * off);
       ray.set(sideOrigin, dir);
-      ray.far = dist + PLAYER_RADIUS;
+      ray.far = dist + (thirdPerson ? PLAYER_RADIUS : FIRST_PERSON_RADIUS);
       if (ray.intersectObject(activeRoot(), true).length) return true;
       if (activeWorld === 'blender' && townScenery.parent && ray.intersectObjects(
         islandExpansion.collisionMeshes(sideOrigin.x, sideOrigin.z, ray.far), false,
@@ -3015,7 +3019,8 @@ function updatePlayer(dt) {
       const stepped = player.clone();
       stepped.y += STEP_HEIGHT;
       // reach far enough forward to land on top of the ledge (past the body radius)
-      const reach = Math.max(Math.abs(delta), PLAYER_RADIUS + 0.1);
+      const radius = thirdPerson ? PLAYER_RADIUS : FIRST_PERSON_RADIUS;
+      const reach = Math.max(Math.abs(delta), radius + 0.1);
       if (!blocked(stepped, dir, reach)) {
         stepped.addScaledVector(dir, reach);
         const g = groundBelow(stepped.x, stepped.z, stepped.y + 0.1, STEP_HEIGHT + 0.2);
@@ -3614,11 +3619,7 @@ function updateHud(dt) {
         if (goalDone && !hasRod) hint += ` · R - buy rod (${ROD_PRICE})`;
       }
       else {
-        const eye = aimOrigin.set(player.x, player.y + EYE_HEIGHT, player.z);
-        const aimed = thirdPerson
-          ? flowers.nearest(eye)
-          : flowers.aimFlower(eye, camera.getWorldDirection(viewDir));
-        if (aimed) hint = 'E - pick flower';
+        if (flowerTarget()) hint = 'E - pick flower';
       }
     }
   }
