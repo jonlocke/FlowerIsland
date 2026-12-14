@@ -186,9 +186,9 @@ canvas { display: block; }
   font: 14px system-ui, sans-serif;
 }
 #dialogue {
-  box-sizing: border-box; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  box-sizing: border-box; top: 54px; right: 12px; transform: none;
   width: min(310px, calc(100vw - 24px)); min-width: 0;
-  max-height: calc(100dvh - 24px); overflow: auto;
+  max-height: calc(100dvh - 66px); overflow: auto;
 }
 #dialogue.hidden, #finale-dialogue[hidden] { display: none; }
 #finale-dialogue {
@@ -242,7 +242,7 @@ canvas { display: block; }
 }
 
 /* Touch controls leave the centre and the right-hand look area open. */
-.touch-play { --touch-target: clamp(44px, 7vmin, 58px); }
+.touch-play { --touch-target: clamp(48px, 7vmin, 58px); }
 .touch-play #overlay ul, .touch-play #world-label { display: none; }
 .touch-play #overlay .panel { cursor: pointer; }
 .touch-play #hint { bottom: 8px; max-width: 40vw; font-size: 12px; text-align: center; }
@@ -254,8 +254,8 @@ canvas { display: block; }
 .touch-play #opening-menu button, .touch-play #intro-skip { min-height: var(--touch-target); }
 .touch-play #journal { box-sizing: border-box; }
 .touch-play .jr-close { color: #fff2d2; background: #31443a; border: 1px solid #caa66a; border-radius: 8px; }
-.touch-play canvas, #touch-controls { touch-action: none; }
-#touch-controls[hidden], .touch-stick[hidden] { display: none; }
+.touch-play canvas, .touch-stick { touch-action: none; }
+#touch-controls[hidden], #touch-controls [hidden] { display: none; }
 #touch-controls { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
 .touch-stick {
   position: absolute; left: 12px; bottom: 14px; display: grid; place-items: center;
@@ -263,20 +263,52 @@ canvas { display: block; }
   background: #263e34ba; border: 2px solid #efd298c9; border-radius: 50%;
   pointer-events: auto;
 }
-.touch-stick span { width: 40%; aspect-ratio: 1; border-radius: 50%; background: #efd298; pointer-events: none; }
+.touch-stick span { width: 40%; aspect-ratio: 1; border-radius: 50%; display: grid;
+  place-items: center; background: #efd298d9; pointer-events: none;
+  color: #263e34; font: 700 16px system-ui, sans-serif; }
 .touch-actions {
   position: absolute; right: 12px; bottom: 14px; display: flex; flex-wrap: wrap;
   justify-content: flex-end; gap: 4px; width: min(59vw, 315px);
 }
-.touch-actions button {
+#touch-controls button {
   min-height: var(--touch-target); min-width: var(--touch-target); pointer-events: auto;
-  padding: 3px 8px; border: 1px solid #efd298; border-radius: 14px; background: #263e34ed;
-  color: #fff2d2; font: 600 12px system-ui, sans-serif; touch-action: none;
+  padding: 3px 8px; border: 1px solid #efd298; border-radius: 14px; background: #263e34cb;
+  color: #fff2d2; font: 600 12px system-ui, sans-serif;
 }
-.touch-actions button:active { background: #705437; }
-@media (orientation: landscape) and (max-height: 500px) {
-  .touch-play .dlg-opt { min-height: 44px; }
-  .touch-play #message { top: 96px; }
+#touch-controls button:active, #touch-controls button[aria-expanded="true"] { background: #705437; }
+
+.touch-ground {
+  --stick-size: clamp(92px, 26vmin, 145px);
+  --stick-bottom: calc(14px + var(--safe-bottom));
+  --arc-bottom: calc(var(--stick-bottom) + var(--stick-size) + 6px);
+  --panel-top: calc(65px + var(--safe-top));
+}
+.touch-ground .touch-stick { box-sizing: border-box; width: var(--stick-size); }
+.touch-look-stick span { width: max(48px, 40%); }
+.touch-arc {
+  position: absolute; bottom: var(--arc-bottom);
+  display: flex; align-items: flex-end; gap: 4px;
+}
+.touch-arc-left { left: calc(12px + var(--safe-left)); }
+.touch-arc-right { right: calc(12px + var(--safe-right)); }
+.touch-arc button { touch-action: none; }
+.touch-arc-left button:nth-child(2), .touch-arc-right button:nth-child(2),
+.touch-arc-right button:nth-child(3) { transform: translateY(-14px); }
+.touch-arc-left button:last-child { transform: translateY(5px); }
+.touch-arc-right button:first-child { transform: translateY(17px); }
+
+.touch-panel {
+  position: absolute; top: var(--panel-top); right: calc(12px + var(--safe-right));
+  bottom: calc(var(--arc-bottom) + var(--touch-target) + 20px);
+  width: min(154px, 28vw); display: flex; flex-direction: column; gap: 4px;
+  padding: 4px; box-sizing: border-box; overflow-y: auto; pointer-events: auto;
+  overscroll-behavior: contain; touch-action: pan-y;
+}
+.touch-panel button { flex: none; touch-action: pan-y; }
+
+@media (orientation: portrait) and (max-width: 385px) {
+  .touch-arc-left { bottom: calc(var(--arc-bottom) + var(--touch-target) + 14px); }
+  .touch-panel { bottom: calc(var(--arc-bottom) + 2 * var(--touch-target) + 34px); }
 }
 
 #quality-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -304,15 +336,29 @@ html, body { overscroll-behavior: none; }
 .touch-play #message { top: calc(96px + var(--safe-top)); left: calc(12px + var(--safe-left)); }
 .touch-play #hint { bottom: calc(8px + var(--safe-bottom)); }
 .touch-play .touch-stick { left: calc(12px + var(--safe-left)); bottom: calc(14px + var(--safe-bottom)); }
+.touch-play .touch-look-stick { left: auto; right: calc(12px + var(--safe-right)); }
 .touch-play .touch-actions { right: calc(12px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
 .touch-play #intro-skip { right: calc(16px + var(--safe-right)); bottom: calc(16px + var(--safe-bottom)); }
-.touch-play :is(#journal, #dialogue, .game-menu section) {
+.touch-play :is(#journal, .game-menu section) {
   max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px);
   max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
   overscroll-behavior: contain;
 }
 .touch-play :is(button, select, #overlay, #jr-entries, #dialogue, .game-menu section) { touch-action: manipulation; }
-.touch-play #touch-controls button { touch-action: none; }
+.touch-play .touch-actions button { touch-action: none; }
+.touch-play #dialogue {
+  top: calc(12px + var(--safe-top)); right: auto;
+  left: calc((100vw + var(--safe-left) - var(--safe-right)) / 2);
+  transform: translateX(-50%);
+  width: min(380px, calc(100vw - var(--safe-left) - var(--safe-right) - 24px));
+  max-height: calc(50dvh - var(--safe-top) - 16px);
+  overscroll-behavior: contain;
+}
+@media (orientation: landscape) {
+  .touch-play #dialogue {
+    width: min(380px, calc(100vw - var(--safe-left) - var(--safe-right) - 2 * min(174px, 30vw)));
+  }
+}
 .touch-play #quality-select { font-size: 16px; }
 #rotate-phone { display: none; }
 @media (orientation: portrait) {

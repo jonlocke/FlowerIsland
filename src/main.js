@@ -2191,6 +2191,7 @@ export function setDeathStarEncounterActive(active) {
 
 function handleAction(action, e) {
   if (action === 'town') {
+    if (e.touchShortcut && !import.meta.env.DEV) return;
     const editing = e.target instanceof HTMLElement
       && (e.target.isContentEditable || e.target.matches('input, textarea, select'));
     if (editing || e.repeat || !worldLoaded || activeWorld !== 'blender'
@@ -2199,7 +2200,7 @@ function handleAction(action, e) {
       return;
     }
     const now = performance.now();
-    if (now - lastTownTap <= 1000) {
+    if (e.touchShortcut || now - lastTownTap <= 1000) {
       questLog.complete('lost-kitten');
       syncTownUnlock();
       showMessage('Test shortcut: Flower Town is open.', 3);
@@ -2264,7 +2265,7 @@ function handleAction(action, e) {
   // dev mode (import.meta.env.DEV), per Jon's note.
   if (action === 'gateway' && import.meta.env.DEV) {
     const now = performance.now();
-    if (now - lastTap < 700) {
+    if (e.touchShortcut || now - lastTap < 700) {
       if (!gatewayRaised) raiseGateway({ dev: true });
       else travelGateway(activeWorld === 'flight' ? 'blender' : 'flight');
     }
@@ -2832,18 +2833,19 @@ function updatePlayer(dt) {
   if (turn !== 0) {
     if (thirdPerson) {
       catYaw += turn * TURN_SPEED * dt;
+      if (touchEnabled) camOrbitYaw += turn * TURN_SPEED * dt;
     } else {
       turnQuat.setFromAxisAngle(UP, turn * TURN_SPEED * dt);
       camera.quaternion.premultiply(turnQuat);
     }
   }
   if (thirdPerson) {
-    moveVec.set(Math.sin(catYaw) * f, 0, Math.cos(catYaw) * f);
+    forward.set(Math.sin(catYaw), 0, Math.cos(catYaw));
   } else {
     camera.getWorldDirection(forward); forward.y = 0; forward.normalize();
-    moveVec.copy(forward).multiplyScalar(f);
   }
-  const move = moveVec;
+  const side = input.strafe;
+  const move = moveVec.set(forward.x * f - forward.z * side, 0, forward.z * f + forward.x * side);
   const speed = input.has('run') ? RUN_SPEED : WALK_SPEED;
 
   // horizontal movement one axis at a time (lets you slide along walls)
@@ -2931,6 +2933,7 @@ function updateRowing(dt, time) {
   });
   if (rowingBoat.aboard) {
     if (!thirdPerson) camera.rotateOnWorldAxis(UP, rowingBoat.heading - heading);
+    else if (touchEnabled) camOrbitYaw += rowingBoat.heading - heading;
     catYaw = rowingBoat.heading;
   }
 }
@@ -3518,7 +3521,7 @@ renderer.setAnimationLoop(() => {
   if (activeWorld === 'blender') updateRowing(dt, canopyTime.value);
   if (!rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic) updatePlayer(dt);
   const running = input.has('run');
-  const moving = input.forward !== 0 || input.has('forward') || input.has('back');
+  const moving = input.forward !== 0 || input.strafe !== 0 || input.has('forward') || input.has('back');
   const turning = input.turn !== 0 || input.has('left') || input.has('right');
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
