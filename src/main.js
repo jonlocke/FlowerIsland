@@ -350,6 +350,7 @@ function progressClanPatrol(now) {
   if (!reply) return;
   saveClan(clan);
   showMessage(reply, 5);
+  if (gameMenu === clanMenu) clanPanel.render();
 }
 function syncTownUnlock() {
   if (!christmasStory.townUnlocked() || townScenery.parent) return;
@@ -4069,7 +4070,7 @@ renderer.setAnimationLoop(() => {
   for (const cat of clanCats) cat.update(dt, player);
   if (activeWorld === 'blender') medicine.update(dt, elapsed, player, clanGround);
   updateClanNeeds(dt);
-  if (activeWorld === 'blender' && townScenery.parent) clanForest.update(clan, elapsed);
+  if (activeWorld === 'blender') clanForest.update(clan, elapsed, christmasStory.home, islandGroundHeight);
   if (foxBoats.group.visible) foxBoats.update(dt, elapsed);
   if (flightFoxBoats.group.visible) flightFoxBoats.update(dt, elapsed);
   if (flightWorldData) updateForestCulling(flightWorldData.group, camera, quality.forestDistance);

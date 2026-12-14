@@ -94,13 +94,18 @@ export function createClanForest() {
   const patrolPack = new THREE.Group();
   group.add(patrolPack);
   const route = [[43, -100], [48, -100], [52, -100], [56, -98.5], [60, -100]];
+  const campRoute = [[14.3, 12.5], [15.4, 10], [16, 6.7], [16, 4], [16, 1.3]];
 
-  function updatePatrol(clan, time) {
+  function updatePatrol(clan, time, camp, campGround) {
     const members = clan.patrol?.cats ?? clan.forestTrip?.cats;
     patrolPack.visible = !!members;
     if (!members) return;
     for (const model of patrolModels.values()) model.group.visible = false;
     const phase = clan.patrol ? (performance.now() - clan.patrol.started) / 1000 : time;
+    const nearCamp = !!clan.patrol && (phase < 5 || phase > 20);
+    const parent = nearCamp ? camp : group;
+    if (patrolPack.parent !== parent) parent.add(patrolPack);
+    const path = nearCamp ? campRoute : route;
     for (let index = 0; index < members.length; index++) {
       const member = members[index];
       if (!patrolModels.has(member.name)) {
@@ -114,15 +119,17 @@ export function createClanForest() {
       const { group: actor } = patrolModels.get(member.name);
       actor.visible = true;
       const step = ((phase * 0.42 + route.length * 2 - index * 0.31) % 8);
-      const forward = step < 4;
-      const progress = forward ? step : 8 - step;
+      const forward = nearCamp ? phase < 5 : step < 4;
+      const progress = nearCamp ? THREE.MathUtils.clamp((forward ? phase : 24 - phase) - index * 0.3, 0, 4)
+        : forward ? step : 8 - step;
       const leg = Math.min(3, Math.floor(progress));
       const fraction = progress - leg;
-      const [ax, az] = route[leg];
-      const [bx, bz] = route[leg + 1];
+      const [ax, az] = path[leg];
+      const [bx, bz] = path[leg + 1];
       const x = THREE.MathUtils.lerp(ax, bx, fraction);
       const z = THREE.MathUtils.lerp(az, bz, fraction) + index * 0.32;
-      actor.position.set(x, ground(x, z) + Math.abs(Math.sin(time * 12 + index)) * 0.045, z);
+      const height = nearCamp ? (campGround(x, z) ?? 3.2) : ground(x, z);
+      actor.position.set(x, height + Math.abs(Math.sin(time * 12 + index)) * 0.045, z);
       actor.rotation.y = Math.atan2(bx - ax, bz - az) + (forward ? 0 : Math.PI);
       const { parts } = actor.userData;
       const swing = Math.sin(time * 11 + index) * 0.42;
@@ -149,9 +156,9 @@ export function createClanForest() {
       }
       return match;
     },
-    update(clan, time) {
+    update(clan, time, camp, campGround) {
       companion.group.visible = !!clan.sunbathing;
-      updatePatrol(clan, time);
+      updatePatrol(clan, time, camp, campGround);
       motes.visible = !!clan.sunbathing;
       if (clan.sunbathing) {
         const { spot } = clan.sunbathing;
