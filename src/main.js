@@ -328,17 +328,21 @@ let clearingClanSave = false;
 const clanWaterPosition = new THREE.Vector3();
 window.addEventListener('pagehide', () => { if (!clearingClanSave && clanSaveTime > 0) saveClan(clan); });
 
+function clanNearWater(name) {
+  if (activeWorld !== 'blender') return false;
+  const group = clanActors.find(cat => cat.name === name)?.group;
+  if (!group?.visible) return false;
+  group.getWorldPosition(clanWaterPosition);
+  return (house.placed && clanWaterPosition.distanceToSquared(house.waterPos) < 16)
+    || (clanWaterPosition.y > WATER_TOP && clanWaterPosition.y < WATER_TOP + 1.2);
+}
+
 function updateClanNeeds(dt) {
-  if (!tickClan(clan, dt, name => {
-    if (activeWorld !== 'blender') return false;
-    const group = clanActors.find(cat => cat.name === name)?.group;
-    if (!group?.visible) return false;
-    group.getWorldPosition(clanWaterPosition);
-    return (house.placed && clanWaterPosition.distanceToSquared(house.waterPos) < 16)
-      || (clanWaterPosition.y > WATER_TOP && clanWaterPosition.y < WATER_TOP + 1.2);
-  }, prey)) return;
+  const elapsed = tickClan(clan, dt, clanNearWater, prey);
+  if (!elapsed) return;
   clanProps.update(clan, clanGround);
-  clanSaveTime += dt;
+  if (gameMenu === clanMenu) clanPanel.refresh();
+  clanSaveTime += elapsed;
   if (clanSaveTime >= 8) {
     clanSaveTime = 0;
     saveClan(clan);
@@ -3958,6 +3962,7 @@ renderer.setAnimationLoop(() => {
     return;
   }
   if (!introActive) progressClanPatrol();
+  if (!introActive && gameMenu === clanMenu) updateClanNeeds(Math.min(clock.getDelta(), 0.05));
   if (introActive || gameMenu || tryQuestEnding()) return;
   const dt = Math.min(clock.getDelta(), 0.05); // avoid big jumps after tab switches
   if (activeWorld === 'blender' && townScenery.parent) islandExpansion.update(player.x, player.z);

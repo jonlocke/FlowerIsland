@@ -3,6 +3,20 @@ import { patrolCats } from './clanHunt.js';
 import { askCinderpelt } from './clanMedicine.js';
 
 export function createClanPanel(clan, root, send, join, care) {
+  const rows = [];
+  let status;
+
+  function refresh() {
+    const count = Object.values(clan.food).reduce((sum, n) => sum + n, 0);
+    const pile = `Fresh-kill pile: ${count}${clan.patrol ? ' · A patrol is hunting' : ''}`;
+    if (status.textContent !== pile) status.textContent = pile;
+    for (const { cat, hunger, thirst, patrol } of rows) {
+      hunger.value = cat.hunger;
+      thirst.value = cat.thirst;
+      if (patrol) patrol.hidden = cat.hunger > NEEDS.low || !!clan.patrol || !!clan.forestTrip;
+    }
+  }
+
   const button = (label, click) => {
     const element = document.createElement('button');
     element.type = 'button';
@@ -13,9 +27,8 @@ export function createClanPanel(clan, root, send, join, care) {
   function render() {
     const actions = document.createElement('div');
     actions.className = 'clan-actions';
-    const count = Object.values(clan.food).reduce((sum, n) => sum + n, 0);
-    const status = document.createElement('p');
-    status.textContent = `Fresh-kill pile: ${count}${clan.patrol ? ' · A patrol is hunting' : ''}`;
+    rows.length = 0;
+    status = document.createElement('p');
     actions.append(status);
     function select(preferred) {
       const cats = patrolCats(clan, preferred);
@@ -38,12 +51,15 @@ export function createClanPanel(clan, root, send, join, care) {
       const colour = value => '#' + value.toString(16).padStart(6, '0');
       card.innerHTML = `<h3><span class="clan-portrait" aria-hidden="true" style="--fur:${colour(fur)};--eye:${colour(eye)}"></span>
         <span>${name}<small>${rank}</small></span></h3>
-        <label>Hunger <meter min="0" max="100" low="40" optimum="100" value="${cat.hunger}"></meter></label>
-        <label>Thirst <meter min="0" max="100" low="40" optimum="100" value="${cat.thirst}"></meter></label>
+        <label>Hunger <meter min="0" max="100" low="${NEEDS.low}" optimum="100"></meter></label>
+        <label>Thirst <meter min="0" max="100" low="${NEEDS.low}" optimum="100"></meter></label>
         <p class="clan-personality">${personality}</p>
         <p>Feels about you: <strong>${relationship(cat)}</strong></p>
         <p>Feels right now: <strong>${mood(cat)}</strong></p>`;
-      if (cat.hunger <= NEEDS.low && !clan.patrol && !clan.forestTrip && canHunt({ rank })) card.append(button('Send Hunting Patrol', () => select(name)));
+      const [hunger, thirst] = card.querySelectorAll('meter');
+      const patrol = canHunt({ rank }) ? button('Send Hunting Patrol', () => select(name)) : null;
+      if (patrol) card.append(patrol);
+      rows.push({ cat, hunger, thirst, patrol });
       if (rank === 'Medicine Cat') card.append(button('Ask Cinderpelt to help', () => {
         const reply = askCinderpelt(clan);
         render();
@@ -57,6 +73,7 @@ export function createClanPanel(clan, root, send, join, care) {
       cards.append(card);
     }
     root.replaceChildren(actions, cards);
+    refresh();
   }
-  return { render };
+  return { render, refresh };
 }

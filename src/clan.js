@@ -18,7 +18,7 @@ const campRoster = [...CLAN_CATS,
 export const roster = [campRoster[2], CINDERS, ...campRoster.filter(cat => cat.rank !== 'Deputy')];
 export const canHunt = ({ rank }) => rank !== 'Kit' && rank !== 'Medicine Cat';
 
-export const NEEDS = { hunger: 0.045, thirst: 0.055, low: 40, initial: 88 };
+export const NEEDS = { hunger: 0.16, thirst: 0.2, low: 40, initial: 88 };
 const bounded = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : fallback;
 
 export function createClan(saved) {
@@ -57,9 +57,11 @@ export function relationship(cat) {
 }
 
 export function feedClan(clan, prey) {
+  const available = Object.keys(clan.food).filter(key => clan.food[key] > 0 && Object.hasOwn(prey, key));
+  if (!available.length) return;
   for (const cat of Object.values(clan.cats).sort((a, b) => a.hunger - b.hunger)) {
     if (cat.hunger > NEEDS.low) break;
-    const id = Object.keys(clan.food).find(key => clan.food[key] > 0 && Object.hasOwn(prey, key));
+    const id = available.find(key => clan.food[key] > 0);
     if (!id) break;
     clan.food[id]--;
     cat.hunger = Math.min(100, cat.hunger + prey[id].food);
@@ -69,14 +71,16 @@ export function feedClan(clan, prey) {
 
 export function tickClan(clan, dt, nearWater, prey) {
   clan.seconds += dt;
-  if (clan.seconds < 1) return false;
-  for (const [name, cat] of Object.entries(clan.cats)) {
-    cat.hunger = Math.max(0, cat.hunger - NEEDS.hunger * clan.seconds);
-    cat.thirst = Math.max(0, cat.thirst - NEEDS.thirst * clan.seconds);
+  if (clan.seconds < 0.25) return 0;
+  const elapsed = clan.seconds;
+  for (const { name } of roster) {
+    const cat = clan.cats[name];
+    cat.hunger = Math.max(0, cat.hunger - NEEDS.hunger * elapsed);
+    cat.thirst = Math.max(0, cat.thirst - NEEDS.thirst * elapsed);
     if (cat.thirst <= NEEDS.low && nearWater(name)) cat.thirst = 100;
-    cat.happy = Math.max(0, cat.happy - clan.seconds);
+    cat.happy = Math.max(0, cat.happy - elapsed);
   }
   clan.seconds = 0;
   feedClan(clan, prey);
-  return true;
+  return elapsed;
 }
