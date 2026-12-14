@@ -91,6 +91,6 @@ on bare land, 4) docs (done first). Hard stop 08:00 GMT, wrap by 07:40.
 - Verified in browser (5174, ?debug=1, Shift+T town unlock): Willow Hollow
   cottages with snow caps render, orchard rows with apples line the road,
   greenery covers the plains; 20 fps = 20 fps baseline; 0 console errors.
-- Docs: [DONE] markers for List 6 items 1-3 in Features-and-fixes.md and a
-  "North shore villages and orchards" CHANGELOG entry added. Next: build,
-  commit, rebase on main, push, PR, Khan WORK-144 to Waiting on Jon.
+- Docs: [DONE] markers for List 6 items 1-3 and CHANGELOG entry added.
+- Shipped: commit 8727df6, build clean, PR #15 open and MERGEABLE/CLEAN;
+  card moved to Waiting on Jon with wrap-up comment. 5174 dev server stopped.
