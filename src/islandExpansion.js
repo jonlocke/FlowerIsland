@@ -34,6 +34,19 @@ export function expansionHeight(x, z) {
   return THREE.MathUtils.lerp(land, 5, townBlend);
 }
 
+// PlaneGeometry splits each cell along the upper-right to lower-left diagonal.
+export function expansionSurfaceHeight(x, z) {
+  const left = Math.floor(x / GRID_STEP) * GRID_STEP;
+  const top = Math.floor(z / GRID_STEP) * GRID_STEP;
+  const u = (x - left) / GRID_STEP;
+  const v = (z - top) / GRID_STEP;
+  const right = expansionHeight(left + GRID_STEP, top);
+  const bottom = expansionHeight(left, top + GRID_STEP);
+  if (u + v <= 1) return expansionHeight(left, top) * (1 - u - v) + right * u + bottom * v;
+  return expansionHeight(left + GRID_STEP, top + GRID_STEP) * (u + v - 1)
+    + right * (1 - v) + bottom * (1 - u);
+}
+
 function makeHillMist(group) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
@@ -61,7 +74,7 @@ function makeHillMist(group) {
   group.add(mist);
 }
 
-export function createIslandExpansion(distanceScale = 1) {
+export function createIslandExpansion(distanceScale = 1, debug = false) {
   const group = new THREE.Group();
   group.name = 'Flower Island north shore';
   const chunks = new Map();
@@ -131,10 +144,16 @@ export function createIslandExpansion(distanceScale = 1) {
     }
     const mesh = new THREE.Mesh(geometry, terrain);
     mesh.receiveShadow = true;
-    const wood = createWoodChunk(cx, cz, CHUNK_SIZE, expansionHeight);
+    const bases = debug ? [] : undefined;
+    const recordBase = bases && ((type, x, y, z) => bases.push({ type, x, y, z }));
+    if (bases) mesh.userData.sceneryBases = bases;
+    const wood = createWoodChunk(cx, cz, CHUNK_SIZE, expansionSurfaceHeight, recordBase);
     if (wood) mesh.add(wood);
-    const life = createLifeChunk(cx, cz, CHUNK_SIZE, expansionHeight, distanceScale);
-    if (life) mesh.add(life);
+    const life = createLifeChunk(cx, cz, CHUNK_SIZE, expansionSurfaceHeight, distanceScale, recordBase);
+    if (life) {
+      mesh.add(life);
+      mesh.userData.villageCollision = life.userData.villageCollision;
+    }
     group.add(mesh);
     return mesh;
   }
@@ -151,7 +170,16 @@ export function createIslandExpansion(distanceScale = 1) {
           if (distance > EVICT_DISTANCE * distanceScale) {
             mesh?.removeFromParent();
             mesh?.geometry.dispose();
-            mesh?.children.forEach(batch => batch.children.forEach(inst => inst.dispose()));
+            mesh?.children.forEach(batch => batch.traverse(part => {
+              if (part.isInstancedMesh) part.dispose();
+              else if (part.isMesh) {
+                part.geometry.dispose();
+                if (part.material.userData.signMaterial) {
+                  part.material.map?.dispose();
+                  part.material.dispose();
+                }
+              }
+            }));
             chunks.delete(key);
           } else if (mesh?.children.length) {
             mesh.children.forEach(batch => { batch.visible = distance < 76 * distanceScale; });
@@ -165,16 +193,37 @@ export function createIslandExpansion(distanceScale = 1) {
     if (next) chunks.set(next.key, build(next.cx, next.cz));
   }
 
-  function collisionMeshes(x, z, reach = 0, includeBridge = true) {
+  function collisionMeshes(x, z, reach = 0, includeBridge = true, includeBuildings = false) {
     const nearby = includeBridge ? [connector] : [];
     for (let cz = Math.floor((z - reach) / CHUNK_SIZE); cz <= Math.floor((z + reach) / CHUNK_SIZE); cz++) {
       for (let cx = Math.floor((x - reach) / CHUNK_SIZE); cx <= Math.floor((x + reach) / CHUNK_SIZE); cx++) {
         const mesh = chunks.get(`${cx},${cz}`);
-        if (mesh) nearby.push(mesh);
+        if (mesh) {
+          nearby.push(mesh);
+          if (includeBuildings && mesh.userData.villageCollision) nearby.push(mesh.userData.villageCollision);
+        }
       }
     }
     return nearby;
   }
 
-  return { group, update, collisionMeshes, get loadedChunks() { return [...chunks.values()].filter(Boolean).length; } };
+  function sceneryAudit() {
+    const counts = {};
+    const examples = [];
+    let checked = 0;
+    let buried = 0;
+    for (const mesh of chunks.values()) {
+      for (const base of mesh?.userData.sceneryBases ?? []) {
+        checked++;
+        const depth = expansionSurfaceHeight(base.x, base.z) - base.y;
+        if (depth <= 0.3) continue;
+        buried++;
+        counts[base.type] = (counts[base.type] ?? 0) + 1;
+        if (examples.length < 5) examples.push({ ...base, depth });
+      }
+    }
+    return { checked, buried, counts, examples };
+  }
+
+  return { group, update, collisionMeshes, ...(debug ? { sceneryAudit } : {}), get loadedChunks() { return [...chunks.values()].filter(Boolean).length; } };
 }

@@ -148,7 +148,7 @@ worlds.code.name = 'code-chunk-world';
 worlds.flight.name = 'flight-world';
 worlds.code.visible = worlds.flight.visible = false;
 scene.add(worlds.blender, worlds.code, worlds.flight);
-const islandExpansion = createIslandExpansion(quality.chunkScale);
+const islandExpansion = createIslandExpansion(quality.chunkScale, DEBUG);
 const flowerTown = createFlowerTown();
 const townScenery = new THREE.Group();
 townScenery.add(flowerTown.group, createTownSigns());
@@ -2980,6 +2980,7 @@ function updateCamera(dt) {
 // Debug handle for headless testing (Playwright browser_evaluate).
 if (DEBUG) window.__game = {
   christmasStory, questLog, fleet,
+  sceneryAudit: islandExpansion.sceneryAudit,
   get avaCollection() { return avaFlowers.collection; },
   get rowing() { return { owned: boatOwned, aboard: rowingBoat.aboard, heading: rowingBoat.heading,
     position: rowingBoat.group.position.toArray() }; },

@@ -9,6 +9,7 @@
 3. Document the visual standard and link it from the repository.
    [DONE — Documented the Flower Town visual standard, with reference links in docs/STYLE.md, README.md and Features-and-fixes.md]
 4. Ground hilltop trees and scenery, support sloped foundations and audit buried bases.
+   [DONE — Matched scenery roots to the rendered expansion triangles, corrected fir offsets and added slope foundations and a debug audit in src/islandExpansion.js, src/townWood.js, src/islandVillages.js, src/buildingKit.js and src/main.js]
 5. Pitch Firestar on slopes and add a downhill bottom-slide.
 6. Avoid terrain and building clipping in third person.
 7. Spawn pickable meadow flowers in clumps of one to four.

@@ -38,7 +38,7 @@ function scatter(x, z, salt) {
   return ((Math.imul(seed ^ (seed >>> 13), 1274126177) >>> 0) / 4294967296);
 }
 
-export function createWoodChunk(cx, cz, size, heightAt) {
+export function createWoodChunk(cx, cz, size, heightAt, recordBase) {
   const minX = cx * size;
   const minZ = cz * size;
   if (minX >= 78 || minX + size < 37 || minZ >= -86 || minZ + size < -140) return null;
@@ -63,9 +63,11 @@ export function createWoodChunk(cx, cz, size, heightAt) {
       if (r > 0.39 && distance > 3.25) {
         const h = 2.6 + scatter(ix, iz, 7) * 3.6;
         const width = h * (0.22 + scatter(ix, iz, 8) * 0.09);
-        add(bark, 0x684d38, x, y + h * 0.26 - 0.17, z, h * 0.38, h * 0.57, h * 0.38, turn);
+        const root = y - 0.06;
+        recordBase?.('fir', x, root, z);
+        add(bark, 0x684d38, x, root + h * 0.34, z, h * 0.38, h * 0.68, h * 0.38, turn);
         for (let tier = 0; tier < 3; tier++) {
-          const mid = y + h * (0.38 + tier * 0.22);
+          const mid = y + h * (0.48 + tier * 0.22);
           const radius = width * (1 - tier * 0.23);
           const tint = new THREE.Color(greens[shade]).multiplyScalar(0.9 + tier * 0.09);
           add(branches, tint, x, mid, z, radius, h * 0.36, radius * 0.93, turn + tier * 0.39);
@@ -76,8 +78,13 @@ export function createWoodChunk(cx, cz, size, heightAt) {
         }
       } else {
         const w = 0.43 + scatter(ix, iz, 8) * 0.73;
-        add(leaves, shrubs[shade], x, y + w * 0.34, z, w, w * 0.58, w * 0.82, turn);
-        add(leaves, shrubs[(shade + 1) % shrubs.length], x + w * 0.57, y + w * 0.40, z - w * 0.34,
+        const sx = x + w * 0.57;
+        const sz = z - w * 0.34;
+        const sy = heightAt(sx, sz);
+        recordBase?.('woodland shrub', x, y, z);
+        recordBase?.('woodland shrub', sx, sy, sz);
+        add(leaves, shrubs[shade], x, y + w * 0.47, z, w, w * 0.58, w * 0.82, turn);
+        add(leaves, shrubs[(shade + 1) % shrubs.length], sx, sy + w * 0.37, sz,
           w * 0.62, w * 0.44, w * 0.65, turn + 1);
         if (shade === 2) {
           for (let i = 0; i < 3; i++) {

@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Matched scenery roots to the rendered expansion triangles, corrected fir offsets and added slope foundations and a debug audit in src/islandExpansion.js, src/townWood.js, src/islandVillages.js, src/buildingKit.js and src/main.js
+
 - Documented the Flower Town visual standard, with reference links in docs/STYLE.md, README.md and Features-and-fixes.md
 
 - Added instanced branch structure, layered crowns, orchard fruit and weeping willows in src/islandVillages.js

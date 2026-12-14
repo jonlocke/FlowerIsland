@@ -58,6 +58,9 @@ export function townSign(text, width = 3.6, postHeight = 0) {
     post.castShadow = true;
     makeBox(sign, -0.038, post.position.y, -depth + 0.081, 0.022, postHeight, 0.006, 0x9b7956);
   }
+  sign.traverse(part => {
+    if (part.isMesh) part.material.userData.signMaterial = true;
+  });
   return sign;
 }
 
@@ -98,6 +101,7 @@ export function batch(group, material, castShadow = true) {
     mesh.castShadow = castShadow;
     mesh.receiveShadow = true;
     group.add(mesh);
+    return mesh;
   } };
 }
 

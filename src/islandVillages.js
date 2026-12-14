@@ -95,7 +95,7 @@ function flatAt(x, z, heightAt) {
   return max - min;
 }
 
-export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
+export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1, recordBase) {
   const minX = cx * size;
   const minZ = cz * size;
   const maxX = minX + size;
@@ -120,10 +120,25 @@ export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
 
   for (const { x, z, yaw, w, d, eaves, rise, wall, roof, name, mill } of HOUSES) {
     if (!inChunk(x, z)) continue;
-    placement.makeRotationY(yaw).setPosition(x, heightAt(x, z), z);
+    const halfW = w / 2 + 0.05;
+    const halfD = d / 2 + 0.06;
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
+    const samples = [];
+    for (const lx of [-halfW, -halfW / 2, 0, halfW / 2, halfW]) {
+      for (const lz of [-halfD, -halfD / 2, 0, halfD / 2, halfD]) {
+        const sx = x + lx * cos + lz * sin;
+        const sz = z - lx * sin + lz * cos;
+        samples.push(heightAt(sx, sz));
+      }
+    }
+    const floor = Math.max(...samples) + 0.05;
+    const foundation = floor - Math.min(...samples) + 0.15;
+    placement.makeRotationY(yaw).setPosition(x, floor, z);
+    recordBase?.('building', x, floor, z);
     const signs = new THREE.Group();
     addTownBuilding(signs, placed(walls), placed(panes), placed(bulbs), { x: 0, z: 0, color: wall, name },
-      w, d, eaves, rise, roof, roof, 0, { detailScale, doorSign: !!name, mill });
+      w, d, eaves, rise, roof, roof, 0, { detailScale, doorSign: !!name, mill, foundation });
     if (signs.children.length) {
       signs.applyMatrix4(placement);
       group.add(signs);
@@ -132,14 +147,17 @@ export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
   for (const { name, x, z } of VILLAGES) {
     if (!inChunk(x, z)) continue;
     const sign = townSign(name, 2.8, 1.9);
-    sign.position.set(x, heightAt(x, z) + 1.9, z);
+    const base = heightAt(x, z - 0.12) - 0.04;
+    sign.position.set(x, base + 1.9, z);
+    recordBase?.('signpost', x, base, z - 0.12);
     group.add(sign);
   }
-  walls.finish();
+  group.userData.villageCollision = walls.finish();
   panes.finish();
   bulbs.finish();
 
   function broadleaf(x, y, z, turn, leaf, size, willow = false) {
+    recordBase?.(willow ? 'willow' : 'broadleaf', x, y - 0.05, z);
     add(trunk, BARK, x, y + size * 0.78 - 0.05, z, size, size * 1.56, size, turn);
     add(blob, leaf, x, y + size * 1.98, z, size * 0.93, size * 0.85, size * 0.93, turn);
     const limbs = detailScale >= 0.8 ? 4 : 3;
@@ -200,8 +218,11 @@ export function createLifeChunk(cx, cz, size, heightAt, detailScale = 1) {
       if (r < 0.3) {
         broadleaf(x, y, z, turn, GREENS[shade], 0.67 + r);
       } else {
-        add(blob, SHRUBS[shade], x, y + 0.32, z, 0.62 + r * 0.5, 0.4 + r * 0.3, 0.7 + r * 0.5, turn);
-        add(blob, SHRUBS[(shade + 2) % 4], x + 0.5, y + 0.26, z - 0.35, 0.42, 0.3, 0.45, turn + 1);
+        const secondaryY = heightAt(x + 0.5, z - 0.35);
+        recordBase?.('shrub', x, y, z);
+        recordBase?.('shrub', x + 0.5, secondaryY, z - 0.35);
+        add(blob, SHRUBS[shade], x, y + 0.4 + r * 0.3, z, 0.62 + r * 0.5, 0.4 + r * 0.3, 0.7 + r * 0.5, turn);
+        add(blob, SHRUBS[(shade + 2) % 4], x + 0.5, secondaryY + 0.26, z - 0.35, 0.42, 0.3, 0.45, turn + 1);
       }
     }
   }
