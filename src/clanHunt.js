@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { befriend, canHunt, feedClan, LIKES, NEEDS, roster } from './clan.js';
+import { createFreshKillPile } from './clanFreshKillPile.js';
 
 export const prey = {
   mouse: { name: 'Mouse', plural: 'mice', food: 64, game: 'mouse', colour: 0xa28a78, model: [
@@ -69,22 +70,7 @@ export function updatePatrol(clan, now = performance.now()) {
 }
 
 export function createClanProps(cats, nursery) {
-  const geometry = new THREE.BoxGeometry();
-  const pile = new THREE.Group();
-  const material = new THREE.MeshLambertMaterial({ color: prey.mouse.colour });
-  const leaf = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: 0x73643b }));
-  leaf.scale.set(0.88, 0.06, 0.64);
-  leaf.raycast = () => {};
-  pile.add(leaf);
-  const pieces = Array.from({ length: 8 }, (_, i) => {
-    const piece = new THREE.Mesh(geometry, material);
-    piece.scale.set(0.22, 0.13, 0.13);
-    piece.position.set((i % 3 - 1) * 0.23, 0.09 + Math.floor(i / 6) * 0.13, Math.floor(i / 3) % 2 * 0.22 - 0.1);
-    piece.rotation.y = i * 0.4;
-    piece.raycast = leaf.raycast;
-    pile.add(piece);
-    return piece;
-  });
+  const pile = createFreshKillPile(prey);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const paint = canvas.getContext('2d');
@@ -108,13 +94,12 @@ export function createClanProps(cats, nursery) {
   });
   return {
     update(clan, ground) {
-      if (nursery && !pile.parent) {
-        nursery.parent.add(pile);
+      if (nursery?.parent && !pile.group.parent) {
+        nursery.parent.add(pile.group);
         const { x, y, z } = nursery.position;
-        pile.position.set(x + 2, ground(x + 2, z + 1.4) ?? y, z + 1.4);
+        pile.group.position.set(x + 2, ground(x + 2, z + 1.4) ?? y, z + 1.4);
       }
-      const count = Object.values(clan.food).reduce((sum, value) => sum + value, 0);
-      pieces.forEach((piece, i) => { piece.visible = i < count; });
+      pile.update(clan.food);
       for (const { cat, marker } of markers) {
         const { hunger, thirst } = clan.cats[cat.name];
         marker.visible = hunger <= NEEDS.low || thirst <= NEEDS.low;
