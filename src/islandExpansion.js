@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createWeatheredBridge } from './islandPier.js';
+import { createWoodChunk, woodTrailDistance } from './townWood.js';
 import { meadowAt } from './islandMeadows.js';
 import { detailIslandSurface } from './islandSurfaces.js';
 
@@ -68,6 +69,7 @@ export function createIslandExpansion() {
   const coast = new THREE.Color(0xc7b883);
   const grass = new THREE.Color(0x778c47);
   const path = new THREE.Color(0xb99c70);
+  const woodlandTrail = new THREE.Color(0x9f805c);
   const snow = new THREE.Color(0xddebf0);
   const color = new THREE.Color();
   const connector = new THREE.Mesh(
@@ -105,6 +107,8 @@ export function createIslandExpansion() {
         const road = 1 - THREE.MathUtils.smoothstep(Math.abs(x - 16 - Math.sin(z * 0.16) * 0.39), 1.45, 3.1);
         color.lerp(path, road * (1 - villageSnow * 0.44));
       }
+      const trail = 1 - THREE.MathUtils.smoothstep(woodTrailDistance(x, z) + drift * 0.15, 0.75, 2.75);
+      color.lerp(woodlandTrail, trail * 0.93);
       color.multiplyScalar(0.95 + 0.05 * Math.sin(x * 0.67 + z * 0.43));
       colors.push(color.r, color.g, color.b);
     }
@@ -124,6 +128,8 @@ export function createIslandExpansion() {
     }
     const mesh = new THREE.Mesh(geometry, terrain);
     mesh.receiveShadow = true;
+    const wood = createWoodChunk(cx, cz, CHUNK_SIZE, expansionHeight);
+    if (wood) mesh.add(wood);
     group.add(mesh);
     return mesh;
   }
@@ -136,11 +142,14 @@ export function createIslandExpansion() {
         const distance = Math.hypot(x - (cx + 0.5) * CHUNK_SIZE, z - (cz + 0.5) * CHUNK_SIZE);
         const key = `${cx},${cz}`;
         if (chunks.has(key)) {
+          const mesh = chunks.get(key);
           if (distance > EVICT_DISTANCE) {
-            const mesh = chunks.get(key);
             mesh?.removeFromParent();
             mesh?.geometry.dispose();
+            mesh?.children[0]?.children.forEach(batch => batch.dispose());
             chunks.delete(key);
+          } else if (mesh?.children.length) {
+            mesh.children[0].visible = distance < 76;
           }
         } else if (distance < nearest) {
           nearest = distance;
