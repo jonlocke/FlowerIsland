@@ -9,7 +9,7 @@ export const bindings = {
 
 export function createPlayerInput(onAction, look, zoom) {
   const held = new Map();
-  let x = 0, y = 0;
+  let x = 0, y = 0, strafe = 0;
   const has = action => [...held.values()].includes(action);
   const axis = (value, plus, minus) =>
     Math.max(-1, Math.min(1, value + Number(has(plus)) - Number(has(minus))));
@@ -19,8 +19,9 @@ export function createPlayerInput(onAction, look, zoom) {
       if (action && onAction(action, event)) held.set(source, action);
     },
     release: source => held.delete(source),
-    clear() { held.clear(); x = y = 0; },
-    move(turn, forward) { x = turn; y = forward; },
+    clear() { held.clear(); x = y = strafe = 0; },
+    move(turn, forward, side = 0) { x = turn; y = forward; strafe = side; },
+    get strafe() { return strafe; },
     get forward() { return axis(y, 'forward', 'back'); },
     get turn() { return axis(x, 'left', 'right'); },
   };

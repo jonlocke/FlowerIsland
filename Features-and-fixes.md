@@ -16,6 +16,29 @@
    [DONE — Raised and shortened the ground orbit against terrain and village buildings with eased recovery in src/main.js]
 7. Spawn pickable meadow flowers in clumps of one to four.
    [DONE — Clustered meadow flowers into one to four individually pickable stems while preserving species stock and dawn regrowth in src/flowers.js]
+
+[List 11 WORK-148]
+1) Add twin sticks for movement and turning, with a centre tap to jump.
+   [DONE — Added left-stick forward, back and strafe, right-stick turning, and a short centre tap that jumps in src/touchControls.js, src/playerInput.js and src/main.js.]
+2) Arrange V, C and Menu in the left arc and I, P, S and ! in the right arc.
+   [DONE — Added the arcs with 48 px minimum targets in src/touchControls.js and src/style.css. Paw uses pounce and Swipe uses the claw swipe.]
+3) Run while both sticks are pushed up.
+   [DONE — Added the two-stick run chord in src/touchControls.js. Releasing either stick ends the run.]
+4) Add Menu for Gateway, Town and World and More for the remaining ground actions.
+   [DONE — Added the two dismissible action panels in src/touchControls.js and src/style.css. In dev, Gateway and Town invoke the existing shortcuts in src/main.js.]
+5) Give shop and stall choices a large touch panel above the play area.
+   [DONE — Sized and positioned the shared shop and stall dialogue in src/style.css with safe-area offsets and larger choice buttons.]
+6) Move NPC, shop and stall dialogue below Inventory and Quests on desktop and above the centre of view on touch, clear of Menu and More.
+   [DONE — Repositioned the shared dialogue in src/style.css. Desktop uses the upper right and touch uses a scrollable upper-centre panel.]
+
+[List 10 WORK-147]
+1) Restore desktop mouse look so the mouse turns the camera and steers the character in first person, with the desktop controls visible.
+   [DONE — Restored pointer lock, the desktop controls list and the shared mouse look path in src/main.js.]
+2) Keep mouse look available on hybrid laptops and pen tablet desktops regardless of their reported touch point count.
+   [DONE — Use pointer and hover capabilities for the initial mode in src/main.js, while keeping both URL overrides.]
+3) Switch between touch and desktop controls as the player changes input devices.
+   [DONE — Switch on actual pointer events, reset held inputs and update the prompts and controls in src/main.js, and accept only touch drags in src/touchControls.js.]
+
 [List 9 WORK-146]
 1) Fold the three Flower Island PRs into one PR against main.
    [DONE — Combined #15 (List 6), #13 (List 7) and #14 (List 8), preserved their commits and records, and applied the graphics tiers to village and orchard chunks in src/islandExpansion.js and src/islandVillages.js.]

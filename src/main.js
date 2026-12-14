@@ -1232,24 +1232,35 @@ worlds.code.visible = false;
 
 // ---------------------------------------------------------------- controls
 const touchOverride = new URLSearchParams(location.search).get('touch');
-const touchEnabled = touchOverride === '1' || (touchOverride !== '0' &&
-  (navigator.maxTouchPoints > 1 || matchMedia('(pointer: coarse)').matches));
-document.body.classList.toggle('touch-play', touchEnabled);
-document.body.classList.toggle('phone-play', touchEnabled && !tabletDevice() &&
-  Math.min(screen.width, screen.height) < 600);
+const autoInputMode = touchOverride !== '1' && touchOverride !== '0';
+let touchEnabled = touchOverride === '1' || (autoInputMode &&
+  matchMedia('(pointer: coarse) and (hover: none)').matches &&
+  !matchMedia('(any-pointer: fine)').matches);
+const phoneLayout = !tabletDevice() && Math.min(screen.width, screen.height) < 600;
 window.addEventListener('touchend', () => { initAudio(); }, { once: true, passive: true, capture: true });
-const controls = touchEnabled ? Object.assign(new THREE.EventDispatcher(), {
-  isLocked: false,
+const pointerControls = new PointerLockControls(camera, renderer.domElement);
+pointerControls.pointerSpeed = 0; // Rotation is applied by the shared look intent.
+let touchLocked = false;
+const controls = {
+  get isLocked() { return touchEnabled ? touchLocked : pointerControls.isLocked; },
   lock() {
-    this.isLocked = true;
-    this.dispatchEvent({ type: 'lock' });
+    if (!touchEnabled) return pointerControls.lock();
+    touchLocked = true;
+    onPlayLock();
   },
   unlock() {
-    this.isLocked = false;
-    this.dispatchEvent({ type: 'unlock' });
+    if (!touchEnabled) return pointerControls.unlock();
+    touchLocked = false;
+    onPlayUnlock();
   },
-}) : new PointerLockControls(camera, renderer.domElement);
-if (!touchEnabled) controls.pointerSpeed = 0; // Rotation is applied by the shared look intent.
+};
+pointerControls.addEventListener('lock', () => {
+  if (touchEnabled) pointerControls.unlock(); // A pending desktop request can finish after a switch.
+  else onPlayLock();
+});
+pointerControls.addEventListener('unlock', () => {
+  if (!touchEnabled) onPlayUnlock();
+});
 const overlay = document.getElementById('overlay');
 const worldLabel = document.getElementById('world-label');
 const clockLabel = document.getElementById('clock');
@@ -1261,29 +1272,37 @@ const backpackChip = document.getElementById('chip-backpack');
 const messageLabel = document.getElementById('message');
 const hintLabel = document.getElementById('hint');
 
-if (touchEnabled) {
-  overlay.querySelector('.big').textContent = 'Tap to play';
-  const journalClose = document.createElement('button');
-  journalClose.type = 'button';
-  journalClose.className = 'jr-close';
-  journalClose.textContent = 'Close journal';
-  journalClose.addEventListener('click', closeJournal);
-  document.querySelector('.jr-close').replaceWith(journalClose);
+const overlayPrompt = overlay.querySelector('.big');
+const desktopPrompt = overlayPrompt.textContent;
+const journalKeyHint = document.querySelector('.jr-close');
+const journalClose = document.createElement('button');
+journalClose.type = 'button';
+journalClose.className = 'jr-close';
+journalClose.textContent = 'Close journal';
+journalClose.addEventListener('click', closeJournal);
+
+function updateInputModeUI() {
+  document.body.classList.toggle('touch-play', touchEnabled);
+  document.body.classList.toggle('phone-play', touchEnabled && phoneLayout);
+  overlayPrompt.textContent = touchEnabled ? 'Tap to play' : desktopPrompt;
+  if (touchEnabled) journalKeyHint.replaceWith(journalClose);
+  else journalClose.replaceWith(journalKeyHint);
+  if (!openingMenu.hidden) updateOpeningPrompt();
 }
 overlay.addEventListener('click', () => { initAudio(); startMusic(); controls.lock(); });
-controls.addEventListener('lock', () => {
+function onPlayLock() {
   overlay.classList.add('hidden');
   setBattleMusic(deathStarEncounterActive);
   showChallenge();
-});
+}
 // while a speech bubble is open the mouse is free for clicking replies, so
 // the overlay must stay hidden on unlock
-controls.addEventListener('unlock', () => {
+function onPlayUnlock() {
   setBattleMusic(false);
   if (!dialogueOpen && !journalOpen && !gameMenu && !islandDefense.cinematic && (!finale || ['combat', 'retry'].includes(finale.phase))) {
     overlay.classList.remove('hidden');
   }
-});
+}
 // if a pointer-lock request ever fails (e.g. straight after Esc), a click on
 // the scene recaptures the mouse without dragging the start overlay back up
 renderer.domElement.addEventListener('click', () => {
@@ -2129,7 +2148,35 @@ for (const menu of [questMenu, itemMenu]) {
 }
 
 const input = createPlayerInput(handleAction, look, zoom);
-const updateTouch = touchEnabled ? mountTouchControls(input, renderer.domElement) : null;
+const updateTouch = touchOverride === '0' ? null : mountTouchControls(input, renderer.domElement);
+
+function switchInputMode(useTouch) {
+  if (useTouch === touchEnabled) return;
+  const wasLocked = controls.isLocked;
+  input.clear();
+  touchEnabled = useTouch;
+  if (useTouch) {
+    touchLocked = wasLocked;
+    if (wasLocked) pointerControls.unlock();
+  } else {
+    touchLocked = false;
+    updateTouch(null);
+    document.body.classList.remove('touch-in-game');
+    if (wasLocked) onPlayUnlock();
+  }
+  updateInputModeUI();
+}
+
+if (autoInputMode) {
+  window.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch') switchInputMode(true);
+    else if (event.pointerType === 'mouse' || event.pointerType === 'pen') switchInputMode(false);
+  }, { capture: true });
+  window.addEventListener('pointermove', event => {
+    if ((event.pointerType === 'mouse' || event.pointerType === 'pen') &&
+        (event.movementX || event.movementY)) switchInputMode(false);
+  }, { capture: true });
+}
 let lastTap = 0; // timestamp of the previous T tap (dev "tt" combo)
 let lastTownTap = -Infinity;
 // List 5 item 25: true while the opening cutscene owns the screen — all game
@@ -2144,6 +2191,7 @@ export function setDeathStarEncounterActive(active) {
 
 function handleAction(action, e) {
   if (action === 'town') {
+    if (e.touchShortcut && !import.meta.env.DEV) return;
     const editing = e.target instanceof HTMLElement
       && (e.target.isContentEditable || e.target.matches('input, textarea, select'));
     if (editing || e.repeat || !worldLoaded || activeWorld !== 'blender'
@@ -2152,7 +2200,7 @@ function handleAction(action, e) {
       return;
     }
     const now = performance.now();
-    if (now - lastTownTap <= 1000) {
+    if (e.touchShortcut || now - lastTownTap <= 1000) {
       questLog.complete('lost-kitten');
       syncTownUnlock();
       showMessage('Test shortcut: Flower Town is open.', 3);
@@ -2217,7 +2265,7 @@ function handleAction(action, e) {
   // dev mode (import.meta.env.DEV), per Jon's note.
   if (action === 'gateway' && import.meta.env.DEV) {
     const now = performance.now();
-    if (now - lastTap < 700) {
+    if (e.touchShortcut || now - lastTap < 700) {
       if (!gatewayRaised) raiseGateway({ dev: true });
       else travelGateway(activeWorld === 'flight' ? 'blender' : 'flight');
     }
@@ -2818,18 +2866,19 @@ function updatePlayer(dt) {
   if (turn !== 0) {
     if (thirdPerson) {
       catYaw += turn * TURN_SPEED * dt;
+      if (touchEnabled) camOrbitYaw += turn * TURN_SPEED * dt;
     } else {
       turnQuat.setFromAxisAngle(UP, turn * TURN_SPEED * dt);
       camera.quaternion.premultiply(turnQuat);
     }
   }
   if (thirdPerson) {
-    moveVec.set(Math.sin(catYaw) * f, 0, Math.cos(catYaw) * f);
+    forward.set(Math.sin(catYaw), 0, Math.cos(catYaw));
   } else {
     camera.getWorldDirection(forward); forward.y = 0; forward.normalize();
-    moveVec.copy(forward).multiplyScalar(f);
   }
-  const move = moveVec;
+  const side = input.strafe;
+  const move = moveVec.set(forward.x * f - forward.z * side, 0, forward.z * f + forward.x * side);
   const speed = input.has('run') ? RUN_SPEED : WALK_SPEED;
   const wasGrounded = onGround;
   const startY = player.y;
@@ -2948,6 +2997,7 @@ function updateRowing(dt, time) {
   });
   if (rowingBoat.aboard) {
     if (!thirdPerson) camera.rotateOnWorldAxis(UP, rowingBoat.heading - heading);
+    else if (touchEnabled) camOrbitYaw += rowingBoat.heading - heading;
     catYaw = rowingBoat.heading;
   }
 }
@@ -3547,7 +3597,7 @@ const openingFog = new THREE.Fog(openingSky, 32 * quality.viewScale, 110 * quali
 renderer.domElement.classList.add('opening-island');
 
 renderer.setAnimationLoop(() => {
-  if (updateTouch) {
+  if (touchEnabled) {
     let layout = null;
     if (openingCard.hidden && introDone && controls.isLocked &&
         !gameMenu && !dialogueOpen && !journalOpen && !islandDefense.cinematic) {
@@ -3592,7 +3642,7 @@ renderer.setAnimationLoop(() => {
   }
   updateSlidePuff(dt);
   const running = input.has('run');
-  const moving = input.forward !== 0 || input.has('forward') || input.has('back');
+  const moving = input.forward !== 0 || input.strafe !== 0 || input.has('forward') || input.has('back');
   const turning = input.turn !== 0 || input.has('left') || input.has('right');
   idleTime = moving || turning || !onGround ? 0 : idleTime + dt;
   updateCamera(dt);
@@ -3820,6 +3870,13 @@ openingReset.addEventListener('click', () => {
   }
 });
 
+function updateOpeningPrompt() {
+  const saved = hasSavedGame(questStorage);
+  openingContinue.textContent = saved ? 'Continue' : touchEnabled ? 'Tap to play' : 'Press any key';
+  openingRestart.hidden = !saved;
+}
+
+updateInputModeUI();
 setTimeout(() => {
   openingProgress.hidden = true;
   if (history.state?.flowerIslandRestart) {
@@ -3828,9 +3885,7 @@ setTimeout(() => {
     startIntroFromTitle();
     return;
   }
-  const saved = hasSavedGame(questStorage);
-  openingContinue.textContent = saved ? 'Continue' : touchEnabled ? 'Tap to play' : 'Press any key';
-  openingRestart.hidden = !saved;
+  updateOpeningPrompt();
   openingMenu.hidden = false;
   window.addEventListener('keydown', handleOpeningKey);
   openingContinue.focus();

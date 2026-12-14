@@ -19,6 +19,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 - Rebuilt four villages with shared Flower Town timberwork, roofs, shopfronts, festive details and landmark signs in src/buildingKit.js, src/flowerTown.js and src/islandVillages.js
 
+- Added twin-stick touch movement, turn, tap-to-jump, two-stick running, action arcs, and Menu and More panels. Moved NPC, shop and stall dialogues below the desktop HUD buttons and to the upper centre on touch (WORK-148).
+- Restored desktop pointer lock and mouse look on touchscreen and pen tablet PCs, with automatic switching between touch and desktop controls (WORK-147).
 - Combined the touch, PA-24 and night sky, and village and orchard work into one PR. Lower graphics tiers reduce village and orchard detail.
 
 ### Aircraft and night sky (WORK-146)
