@@ -259,6 +259,7 @@ const inventoryClose = document.getElementById('inventory-close');
 const inventoryList = document.getElementById('inventory-list');
 let questStorage;
 try { questStorage = localStorage; } catch { /* optional storage */ }
+const resumeSavedGame = hasSavedGame(questStorage);
 const questLog = createQuestLog(questStorage, () => {
   if (gameMenu?.panel === questsPanel) renderQuests();
 });
@@ -3876,6 +3877,7 @@ let introPlayer = null; // test hook: window.__game.introSeek() nears the end
 function introHandoff() {
   introActive = false;
   introDone = true;
+  try { questStorage?.setItem(SAVE_KEYS.introSeen, '1'); } catch { /* optional storage */ }
   introSkip.hidden = true;
   introHost.hidden = true;
   questLog.discover('market');
@@ -3926,13 +3928,14 @@ const openingCancel = document.getElementById('opening-cancel');
 const openingReset = document.getElementById('opening-reset');
 const saveError = document.getElementById('opening-save-error');
 
-function startIntroFromTitle(event) {
+function startIntroFromTitle(event, restarting = false) {
   if (openingCard.hidden) return;
   event?.preventDefault();
   if (event?.type === 'click') requestInitialFullscreen();
   window.speechSynthesis?.getVoices();
   window.removeEventListener('keydown', handleOpeningKey);
-  void playOpening();
+  if (resumeSavedGame && !restarting) introHandoff();
+  else void playOpening();
   openingCard.hidden = true;
   document.body.classList.remove('opening-loading');
   renderer.domElement.classList.remove('opening-island');
@@ -3984,9 +3987,8 @@ openingReset.addEventListener('click', () => {
 });
 
 function updateOpeningPrompt() {
-  const saved = hasSavedGame(questStorage);
-  openingContinue.textContent = saved ? 'Continue' : touchEnabled ? 'Tap to play' : 'Press any key';
-  openingRestart.hidden = !saved;
+  openingContinue.textContent = resumeSavedGame ? 'Continue' : touchEnabled ? 'Tap to play' : 'Press any key';
+  openingRestart.hidden = !resumeSavedGame;
 }
 
 updateInputModeUI();
@@ -3995,7 +3997,7 @@ setTimeout(() => {
   if (history.state?.flowerIslandRestart) {
     const { flowerIslandRestart, ...previous } = history.state;
     history.replaceState(previous, '');
-    startIntroFromTitle();
+    startIntroFromTitle(undefined, true);
     return;
   }
   updateOpeningPrompt();
