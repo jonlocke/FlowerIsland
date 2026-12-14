@@ -2,7 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#263e34" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Flower Island</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -195,11 +200,22 @@
           <button id="inventory-close" type="button">Close</button>
         </header>
         <ul id="inventory-list"></ul>
+        <form id="quality-settings">
+          <label for="quality-select">Graphics quality</label>
+          <select id="quality-select">
+            <option value="auto">Automatic</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+          <button type="submit">Apply and reload</button>
+        </form>
       </section>
     </div>
     <div id="message"></div>
     <div id="island-defense-hud" hidden></div>
     <div id="hint"></div>
+    <p id="rotate-phone">Turn your phone sideways for more room to play.</p>
     <div id="intro-host" hidden></div>
     <button id="intro-skip" type="button" hidden>Skip Intro</button>
     <script type="module" src="/src/main.js"></script>

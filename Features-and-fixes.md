@@ -1,3 +1,17 @@
+[List 7 WORK-145]
+0) Keep the interaction bubble fixed and pause the idle orbit.
+   [DONE — Centered conversation replies and paused the camera in src/main.js and src/style.css.]
+1) Add touch controls with per-player input intents.
+   [DONE — Added walking, looking, ground and flight actions, and tappable menus in src/playerInput.js, src/touchControls.js, src/main.js, src/rowingBoat.js and src/style.css.]
+2) Add automatic and selectable quality tiers.
+   [DONE — Added device-based graphics defaults and an inventory setting, with rendering, weather and chunk budgets in src/quality.js and the associated systems.]
+3) Support iOS/iPadOS Safari and Home Screen play.
+   [DONE — Added the iOS viewport, safe-area layout, audio unlock, portrait hint, manifest and icons in index.html, src/main.js, src/style.css and public/.]
+4) Enable LAN and Tailscale serving and document play in PHONE.md.
+   [DONE — Added the tailnet hostname allowance and retained loopback defaults in vite.config.js, with connection and Home Screen steps in PHONE.md.]
+5) Document multiplayer readiness and a path from PC to hosted play.
+   [DONE — Recorded state ownership, synchronization, determinism and deployment plans in PHONE.md.]
+
 To do:-
 
 [List 6 WORK-144]

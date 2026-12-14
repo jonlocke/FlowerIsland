@@ -31,16 +31,18 @@ function strawGeometry() {
   return geometry;
 }
 
-export function createIslandWeather(groundHeight) {
+export function createIslandWeather(groundHeight, { foliage = 1, particles: particleDensity = 1 } = {}) {
+  const tuftLimit = Math.round(MAX_TUFTS * foliage);
+  const leafLimit = Math.round(MAX_LEAVES * particleDensity);
   const group = new T.Group();
   group.name = 'island-weather';
   const straw = new T.InstancedMesh(strawGeometry(), new T.MeshLambertMaterial({
     side: T.DoubleSide, vertexColors: true,
-  }), MAX_TUFTS);
+  }), tuftLimit);
   straw.name = 'brushable-straw-tufts';
   const leaves = new T.InstancedMesh(new T.PlaneGeometry(0.17, 0.085), new T.MeshLambertMaterial({
     side: T.DoubleSide,
-  }), MAX_LEAVES);
+  }), leafLimit);
   leaves.name = 'windblown-leaves';
   for (const batch of [straw, leaves]) {
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -70,7 +72,7 @@ export function createIslandWeather(groundHeight) {
     const treeLeaves = model.getObjectByName('world_leaves');
     if (!grass || !treeLeaves) return;
     model.updateMatrixWorld(true);
-    for (let i = 0; i < 540 && tufts.length < MAX_TUFTS; i++) {
+    for (let i = 0; i < 540 && tufts.length < tuftLimit; i++) {
       const x = 5.1 + random() * 22.8;
       const z = 5.1 + random() * 21.3;
       if (x > 17 && x < 24 && z > 11 && z < 19) continue; // hut footprint
@@ -129,8 +131,8 @@ export function createIslandWeather(groundHeight) {
     previous.copy(player);
     tracking = true;
 
-    spawnBudget = strength > 0 ? spawnBudget + dt * strength * 8 : 0;
-    while (spawnBudget >= 1 && particles.length < MAX_LEAVES && branches.length) {
+    spawnBudget = strength > 0 ? spawnBudget + dt * strength * 8 * particleDensity : 0;
+    while (spawnBudget >= 1 && particles.length < leafLimit && branches.length) {
       spawnBudget -= 1;
       const branch = branches[Math.floor(random() * branches.length)];
       particles.push({ ...branch, age: 0, spin: random() * 7, drift: 0.68 + random() * 0.76,

@@ -185,6 +185,11 @@ canvas { display: block; }
   background: rgba(255, 251, 240, 0.96); color: #33261a; border: 2px solid #caa66a;
   font: 14px system-ui, sans-serif;
 }
+#dialogue {
+  box-sizing: border-box; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(310px, calc(100vw - 24px)); min-width: 0;
+  max-height: calc(100dvh - 24px); overflow: auto;
+}
 #dialogue.hidden, #finale-dialogue[hidden] { display: none; }
 #finale-dialogue {
   box-sizing: border-box;
@@ -201,8 +206,8 @@ canvas { display: block; }
   pointer-events: none;
 }
 #island-defense-hud[hidden] { display: none; }
-/* tail pointing down at the talking cat */
-#dialogue::after, #finale-dialogue::after {
+/* Tail for the cinematic subtitle anchored to the speaker. */
+#finale-dialogue::after {
   content: ''; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%);
   border: 6px solid transparent; border-top: 8px solid #caa66a; border-bottom: 0;
 }
@@ -234,4 +239,87 @@ canvas { display: block; }
   height: 1.4rem;
   accent-color: #97d9ff;
   pointer-events: none;
+}
+
+/* Touch controls leave the centre and the right-hand look area open. */
+.touch-play { --touch-target: clamp(44px, 7vmin, 58px); }
+.touch-play #overlay ul, .touch-play #world-label { display: none; }
+.touch-play #overlay .panel { cursor: pointer; }
+.touch-play #hint { bottom: 8px; max-width: 40vw; font-size: 12px; text-align: center; }
+.touch-play #stats { top: 55px; max-width: calc(100vw - 24px); gap: 4px; flex-wrap: wrap; }
+.touch-play #stats .chip { padding: 3px 5px; gap: 3px; }
+.touch-play #stats .meter { width: clamp(19px, 5vw, 52px); }
+.touch-play #quests-button, .touch-play #inventory-button,
+.touch-play .dlg-opt, .touch-play .game-menu button, .touch-play .jr-close,
+.touch-play #opening-menu button, .touch-play #intro-skip { min-height: var(--touch-target); }
+.touch-play #journal { box-sizing: border-box; }
+.touch-play .jr-close { color: #fff2d2; background: #31443a; border: 1px solid #caa66a; border-radius: 8px; }
+.touch-play canvas, #touch-controls { touch-action: none; }
+#touch-controls[hidden], .touch-stick[hidden] { display: none; }
+#touch-controls { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+.touch-stick {
+  position: absolute; left: 12px; bottom: 14px; display: grid; place-items: center;
+  width: clamp(92px, 22vmin, 145px); aspect-ratio: 1;
+  background: #263e34ba; border: 2px solid #efd298c9; border-radius: 50%;
+  pointer-events: auto;
+}
+.touch-stick span { width: 40%; aspect-ratio: 1; border-radius: 50%; background: #efd298; pointer-events: none; }
+.touch-actions {
+  position: absolute; right: 12px; bottom: 14px; display: flex; flex-wrap: wrap;
+  justify-content: flex-end; gap: 4px; width: min(59vw, 315px);
+}
+.touch-actions button {
+  min-height: var(--touch-target); min-width: var(--touch-target); pointer-events: auto;
+  padding: 3px 8px; border: 1px solid #efd298; border-radius: 14px; background: #263e34ed;
+  color: #fff2d2; font: 600 12px system-ui, sans-serif; touch-action: none;
+}
+.touch-actions button:active { background: #705437; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .touch-play .dlg-opt { min-height: 44px; }
+  .touch-play #message { top: 96px; }
+}
+
+#quality-settings { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#quality-select { font: inherit; }
+.touch-play #quality-select { min-height: var(--touch-target); }
+
+/* Keep iOS browser chrome and Home Screen cutouts clear of game controls. */
+html, body { overscroll-behavior: none; }
+.touch-play {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+.touch-play #opening-loading, .touch-play #overlay, .touch-play .game-menu {
+  box-sizing: border-box;
+  padding: max(10px, var(--safe-top)) max(12px, var(--safe-right))
+    max(10px, var(--safe-bottom)) max(12px, var(--safe-left));
+}
+.touch-play #hud { top: calc(10px + var(--safe-top)); left: calc(12px + var(--safe-left)); }
+.touch-play #stats { top: calc(55px + var(--safe-top)); left: calc(12px + var(--safe-left));
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px); }
+.touch-play #quests-button { top: calc(9px + var(--safe-top)); right: calc(12px + var(--safe-right)); }
+.touch-play #inventory-button { top: calc(9px + var(--safe-top)); right: calc(111px + var(--safe-right)); }
+.touch-play #message { top: calc(96px + var(--safe-top)); left: calc(12px + var(--safe-left)); }
+.touch-play #hint { bottom: calc(8px + var(--safe-bottom)); }
+.touch-play .touch-stick { left: calc(12px + var(--safe-left)); bottom: calc(14px + var(--safe-bottom)); }
+.touch-play .touch-actions { right: calc(12px + var(--safe-right)); bottom: calc(14px + var(--safe-bottom)); }
+.touch-play #intro-skip { right: calc(16px + var(--safe-right)); bottom: calc(16px + var(--safe-bottom)); }
+.touch-play :is(#journal, #dialogue, .game-menu section) {
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 24px);
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
+  overscroll-behavior: contain;
+}
+.touch-play :is(button, select, #overlay, #jr-entries, #dialogue, .game-menu section) { touch-action: manipulation; }
+.touch-play #touch-controls button { touch-action: none; }
+.touch-play #quality-select { font-size: 16px; }
+#rotate-phone { display: none; }
+@media (orientation: portrait) {
+  .phone-play.touch-in-game #rotate-phone {
+    display: block; position: fixed; z-index: 5; left: 50%; transform: translateX(-50%);
+    bottom: calc(150px + var(--safe-bottom)); width: max-content; max-width: 90vw;
+    margin: 0; padding: 6px 9px; border-radius: 8px; background: #263e34e6;
+    color: #fff2d2; font: 600 12px system-ui, sans-serif; pointer-events: none;
+  }
 }

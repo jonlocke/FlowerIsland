@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Flower Island touch devices (WORK-145)
+
+- Documented how a future multiplayer host can reuse player intents and move from the PC to hosted operation.
+- Enabled tailnet hostnames for Vite dev and preview and documented phone play in PHONE.md.
+- Added iOS safe-area and audio handling, a phone rotation hint, and Home Screen metadata and icons.
+- Added automatic phone and tablet graphics tiers and a quality override under Inventory.
+- Added touch walking, camera drag, ground and flight controls, and a shared player input interface.
+- Kept interactive dialogue fixed on screen and paused the idle camera while it is open.
+
 ### North shore villages and orchards
 
 - Four new satellite villages on the northern Flower Island shore (Willow

@@ -61,7 +61,7 @@ function makeHillMist(group) {
   group.add(mist);
 }
 
-export function createIslandExpansion() {
+export function createIslandExpansion(distanceScale = 1) {
   const group = new THREE.Group();
   group.name = 'Flower Island north shore';
   const chunks = new Map();
@@ -141,20 +141,20 @@ export function createIslandExpansion() {
 
   function update(x, z) {
     let next;
-    let nearest = LOAD_DISTANCE;
+    let nearest = LOAD_DISTANCE * distanceScale;
     for (let cz = -8; cz < 0; cz++) {
       for (let cx = -4; cx < 5; cx++) {
         const distance = Math.hypot(x - (cx + 0.5) * CHUNK_SIZE, z - (cz + 0.5) * CHUNK_SIZE);
         const key = `${cx},${cz}`;
         if (chunks.has(key)) {
           const mesh = chunks.get(key);
-          if (distance > EVICT_DISTANCE) {
+          if (distance > EVICT_DISTANCE * distanceScale) {
             mesh?.removeFromParent();
             mesh?.geometry.dispose();
             mesh?.children.forEach(batch => batch.children.forEach(inst => inst.dispose()));
             chunks.delete(key);
           } else if (mesh?.children.length) {
-            mesh.children.forEach(batch => { batch.visible = distance < 76; });
+            mesh.children.forEach(batch => { batch.visible = distance < 76 * distanceScale; });
           }
         } else if (distance < nearest) {
           nearest = distance;
