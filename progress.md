@@ -16,8 +16,10 @@ Done: build clean; headless check on port 5174 (?debug=1) — Enter→skip intro
 overlay, 💬 button visible bottom-right, click opens the dialog (gold border,
 name/category/message/contact, Send/Close), overlay stays up so the game did
 not start; POST /api/feedback appended a JSONL line and `npm run feedback`
-printed it (test data removed after). Next: commit, rebase onto origin/main,
-PR, Khan WORK-180 → Waiting on Jon.
+printed it (test data removed after). Shipped: commit 7ed4b1a, rebased onto
+origin/main (no-op), PR #30 MERGEABLE/CLEAN, screenshot + two-sentence comment
+on Khan WORK-180, card moved to Waiting on Jon. Nothing left unless Jon asks
+for changes; if main moves, rebase before continuing.
 
 ## Shipped and waiting on Jon
 - WORK-143 Christmas quality pass: PR #7. Visual standard, town, volcanic
