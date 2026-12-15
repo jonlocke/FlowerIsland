@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Joining a clan patrol while sunbathing now ends the sunbathe session and restores the third-person camera (WORK-169).
+- Switching worlds with the rowing boat aboard berths the boat at the jetty instead of leaving it adrift (WORK-169).
+- Collision in the expanded town area now includes village buildings, so Firestar can no longer walk through house walls (WORK-169).
+- Expansion terrain at or below water level now splashes like water instead of being walked on dry (WORK-169).
+- Switching worlds while crew are aboard unseats them before the new world's visibility is applied, so the girl pilot and fisherman reappear correctly (WORK-169).
+- Hovering aircraft clamp to the terrain or water surface at centre and wingtips, so hover can no longer sink into terrain or sea (WORK-169).
+- Skipping the intro while the world is still loading hands off to the splash at once, and a cinematic that mounts late is disposed instead of playing over the splash (WORK-169).
 - ShadowClan now invades the North Trail: Greystripe's new quest leads Firestar into a patrol fight with clanmate allies, swipe/pounce/dodge combat, a nine-lives HUD, and a Bluestar StarClan cutscene when a life is lost (WORK-159).
 
 - The first time Town island unlocks, a skippable once-per-save cinematic plays: the island rises out of the sea with dust, splashes, foam rings and a low rumble while the camera swoops in and orbits it, then a "Town Island" title card fades in and control hands back. Replayable with the Shift+T debug shortcut or window.__game.playTownIslandRise() (WORK-158).
