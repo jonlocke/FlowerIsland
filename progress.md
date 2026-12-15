@@ -10,12 +10,11 @@
 - WORK-158 Town island rise cinematic: src/cutscenes/townIslandRise.js,
   11.5 s skippable first-unlock cinematic, save-gated, __game replay hook.
 - WORK-159 ShadowClan invasion: combat (swipe/pounce/dodge), nine-lives HUD,
-  HP regen, StarClan rest cutscene. Branch tess/shadowclan-invasion-20261214.
-- WORK-149 quest fixes: PR #20 rebased, seenQuestIds migration fix (bc270ba),
-  MERGEABLE/CLEAN, card Waiting on Jon.
+  HP regen, StarClan rest cutscene. Merged via PR #28.
+- WORK-149 quest fixes: merged (PR #20, seenQuestIds migration fix bc270ba).
 - WORK-164 fishing paw-swipe minigame: verified, no code changes, card Done.
 
-## In progress: WORK-169 Codex review fixes (branch tess/codex-review-fixes)
+## WORK-169 Codex review fixes (tess, 15 Dec) — branch tess/codex-review-fixes, PR #29
 7 bugs from Codex review, all fixed, built and browser-verified:
 1. joinClanPatrol clears clan.sunbathing + restores third cam (main.js).
 2. rowingBoat.reset() calls park() so world switch berths the boat.
@@ -37,14 +36,12 @@ dispose branch is code-review only because the intro glb loader stalls in
 headless (manual fetch of world.glb is 0.5 s, loader promise never resolved
 in the observation window); intro-host stayed empty and splash stayed clean
 minutes after the skip, so the original symptom does not occur.
-Docs done: Features-and-fixes.md [List 21 WORK-169], CHANGELOG WORK-169 lines.
+Docs done: Features-and-fixes.md [List 23 WORK-169], CHANGELOG WORK-169 lines.
+Rebased onto cb31f5f (PRs #28 and #20 merged), build clean, pushed, PR #29
+MERGEABLE/CLEAN; card Waiting on Jon.
 
 Gotchas: port 5173 = Jon's main checkout; this worktree needs its own Vite
 (previously 5174/5175). npm as npm.cmd. gh at C:\Users\jonlo\code\.tools\bin.
 
-## Next steps (WORK-169)
-1. Commit src/main.js, src/aircraft.js, src/rowingBoat.js, progress.md,
-   Features-and-fixes.md, CHANGELOG.md on tess/codex-review-fixes.
-2. Fetch, rebase on origin/main, re-run npm.cmd run build, push
-   --force-with-lease, ONE PR vs main, confirm MERGEABLE/CLEAN.
-3. Khan WORK-169: comment, PR link, move to Waiting on Jon.
+Nothing left on tess/codex-review-fixes unless Jon asks for changes; if main
+moves, rebase again before continuing.
