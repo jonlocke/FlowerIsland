@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- ShadowClan now invades the North Trail: Greystripe's new quest leads Firestar into a patrol fight with clanmate allies, swipe/pounce/dodge combat, a nine-lives HUD, and a Bluestar StarClan cutscene when a life is lost (WORK-159).
+
 - The first time Town island unlocks, a skippable once-per-save cinematic plays: the island rises out of the sea with dust, splashes, foam rings and a low rumble while the camera swoops in and orbits it, then a "Town Island" title card fades in and control hands back. Replayable with the Shift+T debug shortcut or window.__game.playTownIslandRise() (WORK-158).
 
 - Fishing now has a ginger paw swipe, darting fish under rippling water, splashes, near-miss wobbles, catches that fly onto the bank, and a gentle difficulty ramp.
