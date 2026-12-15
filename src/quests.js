@@ -36,6 +36,9 @@ QUESTS.push(
     objective: 'Move the gulls and fetch sandbags, then bring 400 credits for the crew.', target: 2, counter: 'sandbags' },
 );
 
+QUESTS.push({ id: 'shadowclan-invasion', name: 'ShadowClan at the North Trail', giver: 'Greystripe', // [WORK-159]
+  objective: 'Meet Greystripe on the North Trail and drive off the ShadowClan patrol.' });
+
 const KEY = SAVE_KEYS.quests;
 const LEGACY_KEY = SAVE_KEYS.legacyQuests;
 const QUEST_BY_ID = new Map(QUESTS.map(quest => [quest.id, quest]));

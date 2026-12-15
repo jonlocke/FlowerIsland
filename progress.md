@@ -1,3 +1,10 @@
+## WORK-159 ShadowClan invasion, combat and nine lives (tess, 15 Dec)
+
+- Branch tess/shadowclan-invasion-20261214 (repo jonlocke/FlowerIsland), PR #28 MERGEABLE/CLEAN, card in Waiting on Jon.
+- New modules: src/shadowclanInvasion.js, src/combat.js, src/nineLives.js, src/cutscenes/starclanLife.js; main.js only marked hooks; SAVE_KEYS nineLives/invasionVictory; quest shadowclan-invasion in quests.js; List 20 in Features-and-fixes.md.
+- Verified headless: hearts/HP HUD, 4 enemies + 3 allies, life-loss StarClan cutscene, victory pays 180 credits and persists, HP regen, 0 console errors; build clean.
+- Gotchas: debug teleport is (x,y,z); window.__game needed a setHp hook; worktree dev server on port 5175.
+
 # WORK-149 flight markers + signposts + new-quest animation (tess, 14 Dec)
 
 Branch tess/flight-world-markers in worktree voxel-starter-tess. Dev server: port 5175

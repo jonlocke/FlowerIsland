@@ -1,0 +1,117 @@
+/* [WORK-159] StarClan life cutscene overlay: own file, own ids. */
+#starclan-cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  color: #fff;
+  font-family: inherit;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(140, 170, 255, 0.32), rgba(10, 14, 40, 0.88) 70%),
+    rgba(8, 10, 30, 0.92);
+  backdrop-filter: blur(3px);
+}
+
+#starclan-cutscene.visible {
+  display: flex;
+  animation: starclan-fade-in 0.6s ease;
+}
+
+@keyframes starclan-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+#starclan-cutscene .sc-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 12% 18%, rgba(255, 255, 255, 0.9), transparent 60%),
+    radial-gradient(2px 2px at 28% 62%, rgba(200, 220, 255, 0.8), transparent 60%),
+    radial-gradient(3px 3px at 44% 24%, rgba(255, 255, 255, 0.85), transparent 60%),
+    radial-gradient(2px 2px at 61% 70%, rgba(210, 225, 255, 0.8), transparent 60%),
+    radial-gradient(2px 2px at 74% 30%, rgba(255, 255, 255, 0.9), transparent 60%),
+    radial-gradient(3px 3px at 88% 56%, rgba(200, 220, 255, 0.85), transparent 60%),
+    radial-gradient(2px 2px at 52% 86%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(2px 2px at 8% 78%, rgba(210, 225, 255, 0.75), transparent 60%);
+  animation: starclan-twinkle 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes starclan-twinkle {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+#starclan-cutscene .sc-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #cfe0ff;
+  text-shadow: 0 0 18px rgba(150, 180, 255, 0.8);
+  z-index: 1;
+}
+
+#starclan-cutscene .sc-bluestar {
+  font-size: 44px;
+  z-index: 1;
+  filter: drop-shadow(0 0 12px rgba(160, 190, 255, 0.9));
+  animation: starclan-bob 2.6s ease-in-out infinite;
+}
+
+@keyframes starclan-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+#starclan-cutscene .sc-line {
+  max-width: 560px;
+  padding: 0 18px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #eef2ff;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+#starclan-cutscene .sc-line.show {
+  opacity: 1;
+}
+
+#starclan-cutscene .sc-heal {
+  font-size: 14px;
+  color: #a8e0a0;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+#starclan-cutscene .sc-heal.show {
+  opacity: 1;
+}
+
+#starclan-skip {
+  position: fixed;
+  right: calc(14px + var(--safe-right));
+  bottom: calc(14px + var(--safe-bottom));
+  z-index: 41;
+  display: none;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 10px;
+  background: rgba(20, 26, 60, 0.75);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#starclan-skip.visible {
+  display: block;
+}

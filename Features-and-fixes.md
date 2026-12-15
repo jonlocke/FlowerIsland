@@ -1,5 +1,16 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 22 WORK-159]
+
+1. Greystripe overhears the ShadowClan plan to invade Flower Island, and a new quest sends Firestar to the North Trail to defend with her clanmates (Ava 14 Dec).
+   [DONE — Added the shadowclan-invasion quest in src/quests.js and a Greystripe dialogue topic in src/main.js once the town is unlocked; src/shadowclanInvasion.js runs the North Trail fight with four patrol cats and three clanmate allies.]
+2. ShadowClan combat: swipe and pounce strikes, a dodge, enemy HP with star bursts, and clanmates fighting alongside you (Ava 14 Dec).
+   [DONE — Built the combat module in src/combat.js (swipe, pounce, dodge, enemy HP, star bursts, ally AI) and routed the existing swipe/pounce inputs through it in src/main.js.]
+3. Nine-lives HUD with hearts and an HP bar, and a StarClan cutscene with Bluestar when a life is lost (Ava 14 Dec).
+   [DONE — Added the hearts/HP HUD and life loss in src/nineLives.js and the Bluestar cutscene in src/cutscenes/starclanLife.js; losing a life replays it and restores all nine.]
+4. Driving off the patrol completes the quest, awards credits, and the victory and lives are saved (Ava 14 Dec).
+   [DONE — src/shadowclanInvasion.js pays out credits on victory and src/saveGame.js persists nineLives and invasionVictory across sessions.]
+
 [List 21 WORK-149]
 1) The Flight world should still show the quest sign above the characters' heads.
    [DONE — Replaced Bruno's "!" townSign with the rotating question-mark quest marker from src/christmasStory.js in src/buildersYard.js, and spin it with the game loop in src/runwayJobs.js.]

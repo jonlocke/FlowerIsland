@@ -1,0 +1,54 @@
+/* [WORK-159] src/combat.css — combat VFX: hit flash, clanmate cheer bubble,
+   touch dodge button. Own selectors, no overlap with existing HUD. */
+
+#sc-hitflash {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(178, 34, 34, 0.45) 100%);
+  transition: opacity 0.18s ease-out;
+}
+#sc-hitflash.show { opacity: 1; }
+
+#clan-cheer {
+  position: fixed;
+  left: 50%;
+  bottom: calc(128px + var(--safe-bottom, 0px));
+  transform: translateX(-50%) translateY(8px);
+  z-index: 24;
+  pointer-events: none;
+  max-width: min(78vw, 420px);
+  padding: 8px 16px;
+  border: 2px solid #efd298;
+  border-radius: 16px;
+  background: #263e34e6;
+  color: #fff2d2;
+  font: 600 14px system-ui, sans-serif;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.25s ease-out, transform 0.25s ease-out;
+}
+#clan-cheer.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#sc-dodge-btn {
+  position: fixed;
+  right: calc(14px + var(--safe-right, 0px));
+  bottom: calc(138px + var(--safe-bottom, 0px));
+  z-index: 7;
+  min-width: 74px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #efd298;
+  border-radius: 14px;
+  background: #263e34cb;
+  color: #fff2d2;
+  font: 600 13px system-ui, sans-serif;
+  touch-action: none;
+}
+#sc-dodge-btn:active { background: #705437; }
+#sc-dodge-btn[hidden] { display: none; }

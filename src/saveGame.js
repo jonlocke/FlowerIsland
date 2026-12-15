@@ -16,6 +16,8 @@ export const SAVE_KEYS = {
   avaFlowers: 'voxel-ava-flowers-v1',
   rowingBoat: 'voxel-rowing-boat-owned',
   townIslandRise: 'flowerIsland.town-island-rise.v1', // [WORK-158] once-per-save cinematic flag
+  nineLives: 'flowerIsland.nine-lives.v1', // [WORK-159]
+  invasionVictory: 'flowerIsland.invasion-victory.v1', // [WORK-159]
 };
 
 export function hasSavedGame(storage) {
