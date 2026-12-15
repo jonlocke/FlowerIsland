@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "world": "node scripts/make_world.mjs"
+    "world": "node scripts/make_world.mjs",
+    "feedback": "node scripts/readFeedback.mjs"
   },
   "dependencies": {
     "three": "^0.187.0",

@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- The ESC ("Click to play") screen now has a 💬 message-the-devs button on the dev server: it opens a Feedback dialog (name, Bug/Idea/Praise, message, contact) and saves notes to the gitignored feedback/feedback.jsonl via the Vite dev server, readable with `npm run feedback` (WORK-180).
 - Joining a clan patrol while sunbathing now ends the sunbathe session and restores the third-person camera (WORK-169).
 - Switching worlds with the rowing boat aboard berths the boat at the jetty instead of leaving it adrift (WORK-169).
 - Collision in the expanded town area now includes village buildings, so Firestar can no longer walk through house walls (WORK-169).

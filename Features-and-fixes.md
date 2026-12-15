@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 24 WORK-180]
+
+1. Add a message-the-devs style icon on the ESC screen so feedback can be added, similar to Demolish (Jon, 15 Dec 2026 20:49).
+   [DONE — A 💬 speech-bubble button now sits at the bottom right of the "Click to play" overlay (index.html), shown only on the dev server, opening a Feedback dialog with optional name, Bug/Idea/Praise category, required message and optional contact (src/main.js, src/style.css). A dev-only Vite plugin validates each POST /api/feedback and appends it to the gitignored feedback/feedback.jsonl (vite.config.js), readable with `npm run feedback` (scripts/readFeedback.mjs); clicking the bubble never starts the game and keys typed in the form no longer drive game actions.]
+
 [List 23 WORK-169]
 
 1. Joining a clan patrol while sunbathing no longer leaves the sunbathing state stuck on (Codex review).

@@ -1,5 +1,26 @@
 # Progress (condensed)
 
+## WORK-180 message-the-devs icon on the ESC screen (tess, 15 Dec) — branch tess/message-devs-feedback-20261215
+Jon 20:49: speech-bubble icon on Flower Island's ESC screen (the #overlay
+"Click to play" splash) opening a Demolish-style Feedback dialog (name opt,
+Bug/Idea/Praise, required message, contact opt, Send/Close). No game server,
+so a Vite dev-only middleware plugin in vite.config.js appends validated JSON
+lines to gitignored feedback/feedback.jsonl (POST /api/feedback). Button
+hidden unless import.meta.env.DEV, lives inside #overlay so it shows exactly
+when the ESC screen shows; click stops propagation so it never starts the
+game. handleAction() early-returns while the dialog is open so typing in the
+form can't drive game keys. Files: index.html, src/main.js, src/style.css,
+vite.config.js, .gitignore, scripts/readFeedback.mjs, package.json,
+Features-and-fixes.md [List 24], CHANGELOG.md.
+Done: build clean; headless check on port 5174 (?debug=1) — Enter→skip intro→
+overlay, 💬 button visible bottom-right, click opens the dialog (gold border,
+name/category/message/contact, Send/Close), overlay stays up so the game did
+not start; POST /api/feedback appended a JSONL line and `npm run feedback`
+printed it (test data removed after). Shipped: commit 7ed4b1a, rebased onto
+origin/main (no-op), PR #30 MERGEABLE/CLEAN, screenshot + two-sentence comment
+on Khan WORK-180, card moved to Waiting on Jon. Nothing left unless Jon asks
+for changes; if main moves, rebase before continuing.
+
 ## Shipped and waiting on Jon
 - WORK-143 Christmas quality pass: PR #7. Visual standard, town, volcanic
   apron, props, fleet, finale. Playthrough passed.

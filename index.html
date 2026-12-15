@@ -99,7 +99,24 @@
           <li><b>Menu</b> summon the Gateway after earning access</li>
         </ul>
       </div>
+      <button id="feedback-button" type="button" aria-label="Feedback" title="Message the developers" hidden>💬</button>
     </div>
+    <dialog id="feedback-dialog" aria-label="Feedback">
+      <form id="feedback-form">
+        <strong>Feedback</strong>
+        <input name="name" placeholder="Name (optional)" maxlength="32" autocomplete="off">
+        <select name="category">
+          <option value="bug">Bug</option>
+          <option value="idea">Idea</option>
+          <option value="praise">Praise</option>
+        </select>
+        <textarea required maxlength="1200" name="message" placeholder="Tell the developers…" rows="5"></textarea>
+        <input name="contact" maxlength="100" placeholder="Contact (optional)" autocomplete="off">
+        <button type="submit">Send feedback</button>
+        <button type="button" id="feedback-close">Close</button>
+        <output id="feedback-status" role="status"></output>
+      </form>
+    </dialog>
     <div id="hud">
       <span id="world-label">World: Blender export (world.glb)</span>
       <span id="clock"></span>
