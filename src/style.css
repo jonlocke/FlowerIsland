@@ -80,6 +80,35 @@ canvas { display: block; }
   max-width: 46ch; margin: 0 auto 12px; font-size: 12.5px; line-height: 1.55;
   color: #ffe9a8; text-align: left;
 }
+/* [WORK-180] Message the developers: speech bubble on the ESC screen, dialog
+   styled like the game menus */
+#feedback-button {
+  position: fixed; right: 20px; bottom: 14px; width: 52px; min-height: 52px;
+  font-size: 24px; line-height: 1; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 12px;
+  background: rgba(20, 30, 40, 0.85); color: #fff;
+}
+#feedback-button:hover { background: #31443a; }
+#feedback-button[hidden] { display: none; }
+#feedback-dialog {
+  width: min(380px, 95vw); padding: 14px 18px; border: 2px solid #caa66a;
+  border-radius: 12px; background: #202d2a; color: #fff4d8;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+#feedback-dialog::backdrop { background: #14212899; }
+#feedback-dialog strong { display: block; font-size: 18px; margin-bottom: 8px; }
+#feedback-dialog form { display: grid; gap: 8px; }
+#feedback-dialog input, #feedback-dialog select, #feedback-dialog textarea {
+  box-sizing: border-box; width: 100%; padding: 6px 8px; font: inherit;
+  border: 1px solid #caa66a; border-radius: 6px; background: #142128; color: inherit;
+}
+#feedback-dialog textarea { resize: vertical; }
+#feedback-dialog button {
+  padding: 5px 10px; cursor: pointer; font: 650 14px system-ui, sans-serif;
+  border: 1px solid #caa66a; border-radius: 6px; background: #31443a; color: inherit;
+}
+#feedback-dialog button:hover { background: #ffe094; color: #202d2a; }
+#feedback-status { min-height: 1.4em; color: #ffe9a8; }
 
 #hud {
   position: fixed; top: calc(10px + var(--safe-top)); left: calc(12px + var(--safe-left)); color: #fff; z-index: 5;

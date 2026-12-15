@@ -1421,6 +1421,37 @@ const backpackChip = document.getElementById('chip-backpack');
 const messageLabel = document.getElementById('message');
 const hintLabel = document.getElementById('hint');
 
+// [WORK-180] Message the developers: a speech bubble on the ESC screen (the
+// overlay) opens a Demolish-style feedback dialog. The button lives inside
+// #overlay so it shows exactly when that screen shows, and is dev-only like
+// Demolish. Notes are appended to feedback/feedback.jsonl by the dev-server
+// plugin in vite.config.js.
+const feedbackButton = document.getElementById('feedback-button');
+const feedbackDialog = document.getElementById('feedback-dialog');
+const feedbackForm = document.getElementById('feedback-form');
+const feedbackStatus = document.getElementById('feedback-status');
+feedbackButton.hidden = !import.meta.env.DEV;
+feedbackButton.addEventListener('click', event => {
+  event.stopPropagation(); // a click on the overlay would lock the pointer and start the game
+  feedbackDialog.showModal();
+});
+document.getElementById('feedback-close').addEventListener('click', () => feedbackDialog.close());
+feedbackForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    const response = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(new FormData(feedbackForm))),
+    });
+    if (!response.ok) throw new Error('Feedback save failed');
+    feedbackForm.reset();
+    feedbackStatus.textContent = 'Thank you! Saved.';
+  } catch {
+    feedbackStatus.textContent = 'Could not save. Try again later.';
+  }
+});
+
 const overlayPrompt = overlay.querySelector('.big');
 const desktopPrompt = overlayPrompt.textContent;
 const journalKeyHint = document.querySelector('.jr-close');
@@ -2594,6 +2625,7 @@ export function setDeathStarEncounterActive(active) {
 }
 
 function handleAction(action, e) {
+  if (feedbackDialog.open) return; // [WORK-180] keys typed in the feedback form must not drive the game
   if (clan.preyGame) {
     if (action === 'pounce') clan.preyGame.paw();
     return;
