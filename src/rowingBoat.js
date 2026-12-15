@@ -122,7 +122,7 @@ export function createRowingBoat() {
     get aboard() { return aboard; },
     get heading() { return yaw; },
     place(jetty) { dock.copy(jetty); park(); },
-    reset() { aboard = false; },
+    reset() { aboard = false; park(); },
     hint(player, ground) {
       if (!aboard) return nearBoat(player) ? 'E - board the rowing boat' : null;
       if (hintTime >= nextHint) {

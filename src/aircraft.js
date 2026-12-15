@@ -489,6 +489,18 @@ export function createAircraft() {
         state.roll *= 1 - Math.min(1, dt * 5);
         state.speed = 0;
         group.position.y = Math.max(0.8, group.position.y + lift * dt);
+        // Hovering must not sink into terrain or sea either: same surface
+        // clamp (centre + wing tips) as the forward-flight bounce below.
+        const wingX = Math.cos(state.yaw) * 2.35;
+        const wingZ = -Math.sin(state.yaw) * 2.35;
+        let surface = flightSurfaceAt(group.position.x, group.position.z);
+        for (const side of [-1, 1]) {
+          const wing = flightSurfaceAt(group.position.x + side * wingX, group.position.z + side * wingZ);
+          if (wing.height > surface.height) surface = wing;
+        }
+        if (group.position.y < surface.height + OCEAN_BOUNCE_Y) {
+          group.position.y = surface.height + OCEAN_BOUNCE_Y;
+        }
         group.rotation.set(-state.pitch, state.yaw, -state.roll, 'YXZ');
         return false;
       }

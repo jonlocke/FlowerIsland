@@ -1,5 +1,21 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 23 WORK-169]
+
+1. Joining a clan patrol while sunbathing no longer leaves the sunbathing state stuck on (Codex review).
+   [DONE — joinClanPatrol in src/main.js now ends the sunbathe session and restores the third-person camera before handing control to the patrol; verified headless by sunbathing then joining a patrol.]
+2. Switching worlds with the rowing boat aboard now berths the boat instead of leaving it adrift (Codex review).
+   [DONE — reset() in src/rowingBoat.js calls park() after clearing the aboard flag; verified by boarding the boat, switching worlds and finding it berthed.]
+3. Collision in the expanded town area now considers village buildings, so Firestar can no longer walk through house walls (Codex review).
+   [DONE — blocked() in src/main.js passes includeBuildings=true to islandExpansion.collisionMeshes(); verified by walking into a town-area building.]
+4. Expansion terrain at or below water level now splashes like water instead of being walked on dry (Codex review).
+   [DONE — new isExpansionHit() helper in src/main.js walks up to the expansion group and treats terrain at or below water level as water; verified by walking into the submerged shore at (4, -224), which showed "Yelp! Cold water!" and bounced Firestar back to land.]
+5. Switching worlds while crew are aboard now unseats them before the new world's visibility is applied, so the girl pilot and fisherman reappear correctly (Codex review).
+   [DONE — setWorld() in src/main.js calls unseatCrew() before the world visibility assignments (it restores saved crew visibility) and the duplicate calls in the flight/blender branches were removed; verified by boarding crew, travelling through the Gateway and back, and checking crewSeated() is false with the girl parented to the scene and visible.]
+6. Hovering aircraft now clamp to the terrain or water surface at the centre and both wingtips, so hover can no longer sink into terrain or sea (Codex review).
+   [DONE — vertical mode in src/aircraft.js samples flightSurfaceAt at centre plus wingtips and clamps height to surface + OCEAN_BOUNCE_Y; verified hovering over open sea (y = 0.9) and over terrain (surface + 0.9).]
+7. Skipping the intro while world.glb is still loading hands off to the splash immediately, and a cinematic that mounts late is disposed instead of playing over the splash (Codex review).
+   [DONE — playOpening() in src/main.js tracks skipRequested: a mid-load skip runs the handoff at once and a cinematic mounted after it is disposed on arrival; introPlayer is only set when the cinematic actually plays. Verified headless: mid-load skip hands off with 0 console errors and the splash stays clean afterwards.]
 [List 22 WORK-159]
 
 1. Greystripe overhears the ShadowClan plan to invade Flower Island, and a new quest sends Firestar to the North Trail to defend with her clanmates (Ava 14 Dec).

@@ -2475,6 +2475,11 @@ function interactWithClanForest() {
 }
 
 function joinClanPatrol(cats) {
+  if (clan.sunbathing) {
+    const { third } = clan.sunbathing;
+    endSunbathe(clan, player);
+    setThirdPerson(third);
+  }
   if (clan.forestTrip) {
     closeGameMenu();
     showMessage(currentPatrolStop().goal, 5);
@@ -2855,6 +2860,9 @@ function setWorld(name) {
   rowingBoat.reset();
   rowingBoat.group.visible = name === 'blender';
   dressFishermanForFlight(fisherman.group, name === 'flight');
+  // Unseat before the world assigns visibility: unseatCrew restores the crew's
+  // saved visibility, so it has to run first or it would undo the world's choice.
+  unseatCrew();
   worlds.blender.visible = name === 'blender';
   islandExpansion.group.visible = worlds.blender.visible;
   worlds.code.visible = name === 'code';
@@ -2889,7 +2897,6 @@ function setWorld(name) {
     fisherman.group.visible = true; // co-pilot in the flight world
     for (const c of clanCats) c.group.visible = false;
     aircraft.group.visible = true; // aircraft at the airport
-    unseatCrew(); // safety: crew always stand on the runway between flights
     // Reset flight mode when entering the flight world
     flightMode.active = false;
     flightMode.boarding = false;
@@ -2907,7 +2914,6 @@ function setWorld(name) {
     // not leave them floating on the sea when fishing.phase is 'idle'.
     rodRig.world.visible = fishing.phase !== 'idle';
     stallCat.group.visible = true;
-    unseatCrew(); // safety: crew always stand on the ground between flights
     placeFisherman(); // re-place: keeps a no-ground clan cat / fisherman hidden
     placeClanCats();
     aircraft.group.visible = false;
@@ -2968,6 +2974,12 @@ const WATER_TOP = 2;
 let splashCd = 0;
 function isWaterHit(obj) {
   for (let o = obj; o; o = o.parent) if (/water/i.test(o.name)) return true;
+  return false;
+}
+
+/** True for hits on the north-shore expansion: terrain, bridge or cottages. */
+function isExpansionHit(obj) {
+  for (let o = obj; o; o = o.parent) if (o === islandExpansion.group) return true;
   return false;
 }
 
@@ -3278,7 +3290,7 @@ function blocked(pos, dir, dist) {
       ray.far = dist + (thirdPerson ? PLAYER_RADIUS : FIRST_PERSON_RADIUS);
       if (ray.intersectObject(activeRoot(), true).length) return true;
       if (activeWorld === 'blender' && townScenery.parent && ray.intersectObjects(
-        islandExpansion.collisionMeshes(sideOrigin.x, sideOrigin.z, ray.far), false,
+        islandExpansion.collisionMeshes(sideOrigin.x, sideOrigin.z, ray.far, true, true), false,
       ).length) return true;
     }
   }
@@ -3418,7 +3430,9 @@ function updatePlayer(dt) {
     && hit.point.y >= startY - Math.min(0.28, move.length() * speed * dt + 0.04);
   let pitchTarget = 0;
   if (hit !== null && (player.y <= hit.point.y + 0.001 || canFollowSlope) && velocity.y <= 0) {
-    if (isWaterHit(hit.object)) {
+    // The north shore has no water mesh, so its terrain sinking below the sea
+    // surface is the water: treat it as a splash instead of a standable floor.
+    if (isWaterHit(hit.object) || (hit.point.y <= WATER_TOP + 0.05 && isExpansionHit(hit.object))) {
       splashOut(); // the cat never stands on the water surface
     } else {
       player.y = hit.point.y;
@@ -4294,7 +4308,15 @@ async function playOpening() {
   introSkip.focus();
   let player = null;
   let skipRequested = false;
-  const skip = () => { if (player) player.skip(); else skipRequested = true; };
+  const skip = () => {
+    if (player) player.skip();
+    else {
+      // Skip pressed while world.glb was still loading: hand off now and
+      // tear the cinematic down as soon as it mounts.
+      skipRequested = true;
+      finish();
+    }
+  };
   introSkip.addEventListener('click', skip);
   const finish = () => {
     introSkip.removeEventListener('click', skip);
@@ -4310,13 +4332,18 @@ async function playOpening() {
       reduceFlash: matchMedia('(prefers-reduced-motion: reduce)').matches,
       onFinish: finish,
     });
-    introPlayer = player;
   } catch (error) {
     console.error('Intro unavailable', error);
     finish();
     return;
   }
-  if (skipRequested) { skip(); return; }
+  if (skipRequested) {
+    // The handoff already ran when skip was pressed mid-load; this
+    // cinematic mounted too late to play, so dispose it right away.
+    player.dispose();
+    return;
+  }
+  introPlayer = player;
   player.play();
 }
 const openingContinue = document.getElementById('opening-continue');
