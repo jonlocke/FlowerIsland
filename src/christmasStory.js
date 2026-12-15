@@ -40,7 +40,7 @@ function plantMessage() {
   return mesh;
 }
 
-function questMarkerFactory() {
+export function questMarkerFactory() {
   const curve = new THREE.CatmullRomCurve3([
     [-0.16, 0.18], [-0.11, 0.29], [0.04, 0.31], [0.16, 0.22],
     [0.15, 0.11], [0.03, 0.015], [0, -0.085],

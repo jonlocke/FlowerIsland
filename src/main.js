@@ -271,7 +271,72 @@ try { questStorage = localStorage; } catch { /* optional storage */ }
 const resumeSavedGame = hasSavedGame(questStorage);
 const questLog = createQuestLog(questStorage, () => {
   if (gameMenu?.panel === questsPanel) renderQuests();
+  checkNewQuests();
 });
+// Quest ids already known at load come from a save, so only discoveries made
+// during play animate; the badge stays until the quest log is opened. Announcements
+// stay off until the load-time save migration has run (see below), so an older save
+// that reveals quests on load marks them seen silently instead of toasting.
+const seenQuestIds = new Set(questLog.entries.map((entry) => entry.id));
+let questAnnounceEnabled = false;
+let questBadge = null;
+let pendingNewQuests = 0;
+function clearQuestBadge() {
+  pendingNewQuests = 0;
+  questBadge?.remove();
+  questBadge = null;
+}
+function announceNewQuest(entry) {
+  pendingNewQuests++;
+  if (!questBadge) {
+    questBadge = document.createElement('span');
+    questBadge.className = 'quest-badge';
+    questsButton.appendChild(questBadge);
+  }
+  questBadge.textContent = pendingNewQuests;
+  questsButton.classList.add('quest-new');
+  setTimeout(() => questsButton.classList.remove('quest-new'), 2800);
+  document.getElementById('quest-toast')?.remove();
+  const toast = document.createElement('div');
+  toast.id = 'quest-toast';
+  const title = document.createElement('strong');
+  title.textContent = 'New quest!';
+  toast.append(title, entry.name);
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 4500);
+}
+function checkNewQuests() {
+  if (!questAnnounceEnabled) return;
+  for (const entry of questLog.entries) {
+    if (seenQuestIds.has(entry.id)) continue;
+    seenQuestIds.add(entry.id);
+    announceNewQuest(entry);
+  }
+}
+const questAnimStyle = document.createElement('style');
+questAnimStyle.textContent = `
+@keyframes quest-pop {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-4px) scale(1.15); }
+  50% { transform: translateY(0) scale(0.95); }
+  75% { transform: translateY(-2px) scale(1.08); }
+}
+#quests-button.quest-new {
+  animation: quest-pop 0.9s ease-in-out 3;
+  box-shadow: 0 0 0 3px #f0d491, 0 0 16px 4px rgba(240, 212, 145, 0.55);
+}
+#quests-button .quest-badge {
+  position: absolute; top: -7px; right: -7px; width: 18px; height: 18px;
+  border-radius: 50%; background: #e0a33c; color: #202d2a; text-align: center;
+  font: 700 12px/18px system-ui, sans-serif; box-shadow: 0 0 8px rgba(224, 163, 60, 0.8);
+}
+#quest-toast {
+  position: fixed; top: 46px; right: 12px; z-index: 12; max-width: 250px;
+  padding: 8px 12px; border: 2px solid #caa66a; border-radius: 10px; background: #202d2a;
+  color: #fff4d8; font: 600 13px/1.4 system-ui, sans-serif; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+#quest-toast strong { display: block; color: #f0d491; }`;
+document.head.appendChild(questAnimStyle);
 const flightBank = createFlightBank(questStorage, flowers.inventory);
 const rowingBoat = createRowingBoat();
 scene.add(rowingBoat.group);
@@ -2426,6 +2491,7 @@ function openGameMenu(menu) {
   if ((menu === clanMenu && clanMenu.button.hidden) || clan.preyGame || gameMenu || introActive || dialogueOpen || journalOpen || safeOpen || islandDefense.cinematic
     || (finale && !['combat', 'retry'].includes(finale.phase))) return;
   gameMenu = menu;
+  if (menu === questMenu) clearQuestBadge();
   gameMenuResumeLock = controls.isLocked;
   input.clear();
   menu.render?.();
@@ -4311,6 +4377,13 @@ if (deliveries > 0) questLog.discover('flights');
 if (vaderUnlocked() || vaderDelivered) questLog.discover('north-pole');
 if (finaleComplete) questLog.discover('death-star');
 if (defenseRewardClaimed) questLog.discover('stand-together');
+
+// The migration above can reveal quests from an older save. Mark every current
+// entry seen and only then switch announcements on, so a restored save loads
+// silently exactly like a current one while genuine in-play discoveries still
+// animate. Without this the pre-migration snapshot would toast migrated quests.
+for (const entry of questLog.entries) seenQuestIds.add(entry.id);
+questAnnounceEnabled = true;
 
 function tryQuestEnding() {
   if (endingAttempted || questLog.endingSeen || !questLog.allComplete || !worldLoaded || !introDone

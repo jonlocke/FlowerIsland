@@ -1,25 +1,36 @@
-# Christmas quality pass (WORK-143, 8 points)
+# WORK-149 flight markers + signposts + new-quest animation (tess, 14 Dec)
 
-Done: visual standard, town, volcanic apron, Christmas props, fleet and finale. Round one playthrough passed and PR #7 is open.
+Branch tess/flight-world-markers in worktree voxel-starter-tess. Dev server: port 5175
+(5173 serves Jon's main checkout). Test with ?debug=1 and window.__game hooks.
+Card WORK-149 (assignee Tess), In Progress.
 
-## Flower Island visual standard
+- Item 1 DONE (d851ba7): Bruno's "!" townSign replaced with questMarkerFactory marker
+  (buildersYard.js, runwayJobs.js). Verified, Khan comment posted.
+- Item 2 DONE (75a0c67): terminal signs use townSign() from flowerTown.js in
+  airportArchitecture.js; faces named 'airport-placard' so unloadFlightWorld() still
+  disposes canvas maps. Verified, Khan comment posted.
+- Item 3 DONE (758acf6): new-quest animation on #quests-button (bounce/glow/badge +
+  #quest-toast) in main.js. seenQuestIds Set snapshotted at module load guards against
+  save-restore animation; openGameMenu(questMenu) clears the badge. Verified live
+  discovery (toast + badge 2) and reload (no animation); 0 console errors. Docs
+  (CHANGELOG, Features-and-fixes) updated. Khan comment posted.
+- ALL THREE ITEMS DONE and in PR #20 (https://github.com/jonlocke/FlowerIsland/pull/20),
+  rebased onto main 3d4294e, build green, post-rebase smoke check passed (0 console
+  errors). Card moved to Waiting on Jon. Nothing left on this branch unless Jon asks
+  for changes; if main moves, rebase again before continuing.
 
-- Home hut: pitched shingle roof with projecting fascia, timber siding and trim, framed panes, stepping porch, planters and a warm night lantern.
-- Market and jetty: readable silhouettes, striped awning and working counter, weathered boards and posts. Paths and shore details join each structure to the terrain.
-- Airport: walkable shell, long mullioned glass bands, layered roof and a staffed ticket desk. Regional colours, weathered surfaces and warm accents.
-- Match those cues at eye level. Keep approaches open and use shared geometry and materials for repeated details.
+## Gotchas
 
-## Decisions made
+- Airport group carries its own rotation: terminal placard faces world -Z; put the
+  camera on the -Z side and lookAt the placard world position to see it.
+- First-person view needs g.setView(false) (default after travel may be orbit).
+- Khan helper tess-khan-post.ps1 is gone; POST comments via Invoke-RestMethod to
+  http://100.71.62.77:8780/api/v1/items/WORK-149/comments with the key from
+  C:\Users\jonlo\Apps\tess-tools\secrets\khan-tess.key (never print the key).
+- Browser checks: one navigate, <=2 evaluates, 1 screenshot per fix; build after
+  each fix; commit+push+Khan comment per item.
 
-- Keep existing shop entrances and Grandma's post-counter location aligned with their quest stops. Give Grandma a separate cottage on the square.
-- Baseline screenshots show the old hangar already sat at the volcanic foothill, but read as a separate shed with an unmarked approach. Group it with Bruno on a marked volcanic apron.
-- Baseline town measurement: 6.38 FPS in headless SwiftShader over 15 animation frames, with 28 chunks loaded.
-- Put the hangar east of Bruno on a graded apron and signpost the existing runway boarding flow. A Citation purchase, selection and takeoff worked in Chromium.
-- Kept all aircraft handling and story phase rules while shaping the existing models and effects. Moved the kitten clues just inside both shops and put the basket clear of the post-office awning.
-- Count meadow flowers picked before entering the Flower Show. The parcel playthrough picked the only golden rose before the show opened.
-- The first redesigned town sweep measured 4.32 FPS at the same 28 chunks. Reduced flower geometry and disabled town point lights in daylight and at a distance after that sweep.
-- Added a short takeoff roll for standard planes while preserving the longer A320 roll, Harrier hover and the scripted finale launch.
-- Chromium verified all five Christmas quests, the post-office walk-in route, fishing, Bruno paint, Citation ground roll and takeoff, North Pole gift, finale retry, all phases and return. No console errors.
+## Older work (merged)
 
 ## Round 2
 
