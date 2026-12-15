@@ -55,6 +55,8 @@ import { LORE_ENTRIES, SPLASH_LORE, loadUnlocked, saveUnlocked } from './lore.js
 import { mountIntro, mountOutro } from './intro/mountIntro.js';
 import { createDeathStar, PILOT_SHIELD } from './deathStar.js';
 import { createIslandDefense, DEFENSE_GUIDANCE, DEFENSE_SCENE_DURATION } from './islandDefense.js';
+import { createNineLives } from './nineLives.js'; // [WORK-159] hook
+import { createShadowClanInvasion } from './shadowclanInvasion.js'; // [WORK-159] hook
 import { createIslandHorizon } from './islandHorizon.js';
 import { animateIslandCanopy, detailIslandSurface } from './islandSurfaces.js';
 import { refineIslandTrees } from './islandTrees.js';
@@ -480,6 +482,22 @@ const islandDefense = createIslandDefense({
 });
 if (questLog.status('stand-together') === 'complete') islandDefense.completed = true;
 scene.add(islandDefense.group);
+// [WORK-159] hook: nine-lives HUD + ShadowClan invasion quest (logic lives in
+// nineLives.js / shadowclanInvasion.js; player and velocity are declared below,
+// so they are passed as getter closures).
+const nineLives = createNineLives({ announce: showMessage });
+const shadowclan = createShadowClanInvasion({
+  ground: islandGroundHeight,
+  announce: showMessage,
+  questLog,
+  reward: (coins) => { flowers.inventory.coins += coins; earnCredits(coins); },
+  getVelocity: () => velocity,
+  teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
+  quality,
+  getYaw: () => catYaw,
+  nineLives,
+});
+scene.add(shadowclan.group);
 for (const c of clanCats) c.group.visible = false; // placed once the world loads
 const fisherman = { group: createFisherman() }; // { group } shape like the cats
 fisherman.group.visible = false; // placed on the jetty once the world loads
@@ -1902,7 +1920,7 @@ let dialogueOpen = false;
 let dlgReply = null;
 
 // Keep camera input suspended during splash screens and conversations.
-const cameraCinematic = () => introActive || islandDefense.cinematic || !overlay.classList.contains('hidden') || dialogueOpen;
+const cameraCinematic = () => introActive || islandDefense.cinematic || shadowclan.cutscene || !overlay.classList.contains('hidden') || dialogueOpen; // [WORK-159] hook: shadowclan.cutscene
 
 const SHOP_CHATTER = [
   'These blooms were cut at sunrise - smell them!',
@@ -2146,6 +2164,16 @@ function dialogueOptions() {
         label: 'Defend Flower Island',
         run: () => {
           if (islandDefense.start()) closeDialogue();
+        },
+      });
+    }
+    // [WORK-159] hook: Greystripe's invasion topic, once the town is unlocked
+    if (talkCat.cat.name === 'Greystripe' && activeWorld === 'blender'
+        && christmasStory.townUnlocked() && shadowclan.canStart()) {
+      opts.push({
+        label: 'ShadowClan at the North Trail',
+        run: () => {
+          if (shadowclan.start()) closeDialogue();
         },
       });
     }
@@ -2605,7 +2633,7 @@ function handleAction(action, e) {
     }
     return;
   }
-  if (introActive || islandDefense.cinematic) {
+  if (introActive || islandDefense.cinematic || shadowclan.cutscene) { // [WORK-159] hook: shadowclan.cutscene
     if (islandDefense.cinematic && action === 'jump') e.preventDefault?.();
     return;
   }
@@ -2727,6 +2755,7 @@ function trySwipe() {
   swipeT = SWIPE_TIME;
   meow();
   islandDefense.strike(player, catYaw, false);
+  shadowclan.strike(player, catYaw, false); // [WORK-159] hook
 }
 
 function tryPounce() {
@@ -3374,6 +3403,7 @@ function updatePlayer(dt) {
     }
     pounceT -= dt;
     if (!defensePounceHit) defensePounceHit = islandDefense.strike(player, catYaw, true);
+    if (!defensePounceHit) defensePounceHit = shadowclan.strike(player, catYaw, true); // [WORK-159] hook
   }
 
   // jump + gravity
@@ -3814,6 +3844,13 @@ if (DEBUG) window.__game = {
   respawnFlowers: () => flowers.respawn(),
   sellAll,
   teleport: (x, y, z) => { player.set(x, y, z); velocity.set(0, 0, 0); },
+  // [WORK-159] hook: invasion + nine-lives test hooks
+  startInvasion: () => shadowclan.start(true),
+  stopInvasion: () => shadowclan.stop(),
+  shadowclan: () => shadowclan.debug(),
+  nineLives: () => ({ lives: nineLives.lives, hp: nineLives.hp, cutscene: nineLives.cutscene }),
+  setLives: (n) => nineLives.setLives(n),
+  setHp: (n) => nineLives.setHp(n),
   groundY: (x, z) => groundBelow(x, z, 100),
   groundIn: (name, x, z) => {
     const h = groundIn(name, x, z);
@@ -4100,7 +4137,7 @@ renderer.setAnimationLoop(() => {
   // Boarding freezes the player at the nose (the crew are seated in the
   // cockpit); flying hands the player position to the aircraft below.
   if (activeWorld === 'blender') updateRowing(dt, canopyTime.value);
-  if (!clan.preyGame && !clan.sunbathing && !rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic && !townIslandRise.active) updatePlayer(dt); // [WORK-158] hook: no input during cinematic
+  if (!clan.preyGame && !clan.sunbathing && !rowingBoat.aboard && !flightMode.active && !flightMode.boarding && !finale && !islandDefense.cinematic && !townIslandRise.active && !shadowclan.cutscene) updatePlayer(dt); // [WORK-158] [WORK-159] hooks: no input during cinematics
   else {
     slideTime = 0;
     downhillTime = 0;
@@ -4160,6 +4197,8 @@ renderer.setAnimationLoop(() => {
   walkers.update(dt);
   updateFinale(dt);
   updateIslandDefense(dt);
+  shadowclan.update(dt, player); // [WORK-159] hook
+  nineLives.update(dt); // [WORK-159] hook
   if (introActive) return;
   checkTicketDesk();
   if (flightMode.active) player.copy(aircraft.group.position);

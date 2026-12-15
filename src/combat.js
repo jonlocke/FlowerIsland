@@ -11,6 +11,7 @@ const ENEMY_HP = 3;
 const ENEMY_DAMAGE = 6;      // gentle: a full HP bar takes many hits to empty
 const CHASE_SPEED = 2.3;
 const FLEE_SPEED = 5.5;
+const AGGRO_RANGE = 14;      // beyond this the player has run off: patrol returns to its post
 const WINDUP_TIME = 0.7;     // telegraphed crouch before a swipe
 const ATTACK_TIME = 0.28;
 const ATTACK_REACH = 2.0;
@@ -133,7 +134,7 @@ export function createCombat(opts = {}) {
     const badge = new T.Mesh(
       new T.BoxGeometry(0.17, 0.11, 0.17),
       new T.MeshBasicMaterial({ color: BADGE_COLOR }));
-    badge.position.y = 1.17;
+    badge.position.y = 1.08; // hovers just above the ears: a patrol marker
     cat.group.add(badge);
     group.add(cat.group);
     const enemy = {
@@ -227,6 +228,15 @@ export function createCombat(opts = {}) {
       return;
     }
     // chase
+    if (gap > AGGRO_RANGE) {
+      // the player ran off: drift back to the patrol post and wait there
+      moveEnemy(enemy, enemy.spawn, dt, CHASE_SPEED);
+      if (Math.hypot(enemy.spawn.x - g.position.x, enemy.spawn.z - g.position.z) < 1.0) {
+        enemy.state = 'wait';
+        enemy.delay = 1.5;
+      }
+      return;
+    }
     if (gap < 1.45 && enemy.atkCd <= 0) {
       enemy.state = 'windup';
       enemy.t = WINDUP_TIME;
@@ -304,6 +314,25 @@ export function createCombat(opts = {}) {
       return true;
     }
     return false;
+  }
+
+  // Clanmate fighters: strike the nearest patrol cat within reach of a
+  // position. No yaw cone — allies fight whatever is closest to them.
+  function allyStrike(sourcePos, reach = 2.0, damage = 1) {
+    if (!enabled) return false;
+    let nearest = null;
+    let gap = reach;
+    for (const enemy of enemies) {
+      const p = enemy.cat.group.position;
+      if (!enemy.cat.group.visible || enemy.hp <= 0 || enemy.state === 'flee' ||
+          enemy.state === 'gone' || Math.abs(sourcePos.y - p.y) > 1.6) continue;
+      const dist = Math.hypot(p.x - sourcePos.x, p.z - sourcePos.z);
+      if (dist > gap) continue;
+      nearest = enemy;
+      gap = dist;
+    }
+    if (!nearest) return false;
+    return hitEnemy(nearest, damage, sourcePos);
   }
 
   // ---- dodge -----------------------------------------------------------------
@@ -434,12 +463,14 @@ export function createCombat(opts = {}) {
     spawnEnemy,
     strike,
     pounceStrike,
+    allyStrike,
     dodge,
     hitPlayer,
     setEnabled,
     clear,
     update,
     debug,
+    threats,
     get enemies() { return enemies; },
     get enabled() { return enabled; },
   };
