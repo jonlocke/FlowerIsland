@@ -1,0 +1,48 @@
+/* WORK-158: Town island rise cinematic overlay (title card + skip button).
+   Kept in its own file so src/style.css stays untouched. */
+
+.tir-title {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 34;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+}
+
+.tir-title.tir-show {
+  opacity: 1;
+}
+
+.tir-title span {
+  font-size: clamp(2.2rem, 7vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #fff8ec;
+  text-shadow: 0 2px 18px rgba(30, 60, 40, 0.55), 0 0 2px rgba(0, 0, 0, 0.4);
+}
+
+.tir-skip {
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+  padding: 10px 22px;
+  min-width: 88px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  background: rgba(20, 34, 26, 0.55);
+  color: #fdf6e8;
+  font: 600 1rem 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  touch-action: manipulation;
+}
+
+.tir-skip:hover {
+  background: rgba(20, 34, 26, 0.78);
+}
