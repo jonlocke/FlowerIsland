@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Flower Island now has optional multiplayer: a "Play with friends" panel on the ESC screen hosts a game with a 4-letter join code, friends join with that code from another device and appear as name-tagged cats with join/leave messages, backed by a dependency-free relay (`npm run multiplayer`, dev server at /api/mp) with a configurable server address (WORK-182).
 - The ESC ("Click to play") screen now has a 💬 message-the-devs button on the dev server: it opens a Feedback dialog (name, Bug/Idea/Praise, message, contact) and saves notes to the gitignored feedback/feedback.jsonl via the Vite dev server, readable with `npm run feedback` (WORK-180).
 - Joining a clan patrol while sunbathing now ends the sunbathe session and restores the third-person camera (WORK-169).
 - Switching worlds with the rowing boat aboard berths the boat at the jetty instead of leaving it adrift (WORK-169).

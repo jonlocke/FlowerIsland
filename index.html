@@ -68,6 +68,41 @@
         <h1>Flower Island</h1>
         <p class="big">Click to play</p>
         <p id="splash-lore"></p>
+        <details id="mp-panel">
+          <summary>Play with friends</summary>
+          <div id="mp-body">
+            <label id="mp-name-label">Your name
+              <input id="mp-name" maxlength="24" autocomplete="off" spellcheck="false">
+            </label>
+            <div id="mp-modes">
+              <label><input type="radio" name="mp-mode" value="host" checked> Host a game</label>
+              <label><input type="radio" name="mp-mode" value="join"> Join with a code</label>
+            </div>
+            <div id="mp-host-pane">
+              <p>Share this code so a friend can join your island:</p>
+              <div class="mp-row">
+                <strong id="mp-code" aria-live="polite">----</strong>
+                <button id="mp-copy" type="button" hidden>Copy</button>
+              </div>
+            </div>
+            <div id="mp-join-pane" hidden>
+              <div class="mp-row">
+                <input id="mp-code-input" maxlength="4" placeholder="CODE" aria-label="Join code" autocomplete="off" spellcheck="false">
+                <button id="mp-join" type="button">Join</button>
+              </div>
+            </div>
+            <p id="mp-status" role="status">Multiplayer is off.</p>
+            <button id="mp-leave" type="button" hidden>Leave game</button>
+            <details id="mp-server-details">
+              <summary>Server address</summary>
+              <div class="mp-row">
+                <input id="mp-server-url" aria-label="Multiplayer server address" spellcheck="false">
+                <button id="mp-server-save" type="button">Save</button>
+              </div>
+              <p>Where the join-code relay runs. Leave it as it is when everyone plays on the game PC.</p>
+            </details>
+          </div>
+        </details>
         <ul class="keyboard-help">
           <li><b>Mouse</b> look around (third person: orbit Firestar)</li>
           <li><b>W / S</b> walk forward / back</li>
@@ -121,6 +156,7 @@
       <span id="world-label">World: Blender export (world.glb)</span>
       <span id="clock"></span>
       <span id="fps"></span>
+      <span id="mp-hud" hidden></span>
     </div>
     <div id="hud-actions">
       <button id="fullscreen-button" class="chip" type="button" aria-label="Fullscreen" aria-pressed="false" hidden>
