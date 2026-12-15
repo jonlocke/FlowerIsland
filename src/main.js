@@ -274,8 +274,11 @@ const questLog = createQuestLog(questStorage, () => {
   checkNewQuests();
 });
 // Quest ids already known at load come from a save, so only discoveries made
-// during play animate; the badge stays until the quest log is opened.
+// during play animate; the badge stays until the quest log is opened. Announcements
+// stay off until the load-time save migration has run (see below), so an older save
+// that reveals quests on load marks them seen silently instead of toasting.
 const seenQuestIds = new Set(questLog.entries.map((entry) => entry.id));
+let questAnnounceEnabled = false;
 let questBadge = null;
 let pendingNewQuests = 0;
 function clearQuestBadge() {
@@ -303,6 +306,7 @@ function announceNewQuest(entry) {
   setTimeout(() => toast.remove(), 4500);
 }
 function checkNewQuests() {
+  if (!questAnnounceEnabled) return;
   for (const entry of questLog.entries) {
     if (seenQuestIds.has(entry.id)) continue;
     seenQuestIds.add(entry.id);
@@ -4373,6 +4377,13 @@ if (deliveries > 0) questLog.discover('flights');
 if (vaderUnlocked() || vaderDelivered) questLog.discover('north-pole');
 if (finaleComplete) questLog.discover('death-star');
 if (defenseRewardClaimed) questLog.discover('stand-together');
+
+// The migration above can reveal quests from an older save. Mark every current
+// entry seen and only then switch announcements on, so a restored save loads
+// silently exactly like a current one while genuine in-play discoveries still
+// animate. Without this the pre-migration snapshot would toast migrated quests.
+for (const entry of questLog.entries) seenQuestIds.add(entry.id);
+questAnnounceEnabled = true;
 
 function tryQuestEnding() {
   if (endingAttempted || questLog.endingSeen || !questLog.allComplete || !worldLoaded || !introDone

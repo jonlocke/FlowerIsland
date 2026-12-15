@@ -6,7 +6,7 @@
 2) The Flight world should have the same signposts as Flower Island.
    [DONE — The Flight world terminal signs now use the weathered timber townSign() from src/flowerTown.js in src/airportArchitecture.js; the lettering faces stay named 'airport-placard' so unloadFlightWorld() still disposes their canvas maps.]
 3) When a new quest is added an animation of the quest icon should occur, to show the gamer a new one is in.
-   [DONE — A newly discovered quest now bounces and glows on the Quests button with a count badge and a "New quest!" toast in src/main.js; quests restored from the save are snapshotted before play, so loading never animates.]
+   [DONE — A newly discovered quest now bounces and glows on the Quests button with a count badge and a "New quest!" toast in src/main.js; quests restored or migrated from the save are marked seen before play begins, so loading never animates.]
 
 [List 20 WORK-158]
 

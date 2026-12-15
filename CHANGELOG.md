@@ -66,6 +66,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 - Replaced Bruno's "!" town sign with the rotating question-mark quest marker in src/buildersYard.js and src/runwayJobs.js.
 - The Flight world terminal signs now use Flower Island's weathered timber townSign style in src/airportArchitecture.js.
 - A newly discovered quest bounces and glows on the Quests button with a count badge and a "New quest!" toast; quests restored from the save do not animate in src/main.js.
+- Quests revealed by the load-time save migration now load silently: the seen-quest snapshot is re-seeded after the migration and announcements only switch on afterwards, so an older save that restores quests no longer toasts them in src/main.js.
 
 ### Aircraft and night sky (WORK-146)
 
