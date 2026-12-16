@@ -31,14 +31,18 @@ npm.cmd run docker:down  # stop and remove the container
 
 The image is built in two stages: `npm ci` and `npm run build` compile the
 production bundle, and a small dependency-free Node server
-(`scripts/staticServer.mjs`) serves `dist/` on port **5176**. The server binds
-to the `GAME_BIND_ADDRESS` environment variable (default `0.0.0.0`, every
-interface), so after `npm.cmd run docker:up` the game is at
-**http://localhost:5176**, and on a trusted network other devices can use
-`http://<host-ip>:5176`. Set `$env:GAME_BIND_ADDRESS = '0.0.0.0'` before
-`docker:up` to be explicit about it, and `$env:GAME_PORT = '15176'` to publish
-a different host port. The container uses 5176 because 5173 is usually taken by
-the dev play server; if 5176 is busy too, `GAME_PORT` moves the published port.
+(`scripts/staticServer.mjs`) serves `dist/` on port **5176**. Inside the
+container the server always listens on every interface so Docker can forward
+to it; `GAME_BIND_ADDRESS` picks the host-side interface the published port
+binds to (default `0.0.0.0`, every interface), so after `npm.cmd run docker:up`
+the game is at **http://localhost:5176**, and on a trusted network other
+devices can use `http://<host-ip>:5176`. Set `$env:GAME_BIND_ADDRESS =
+'127.0.0.1'` before `docker:up` for a local-only deployment, and
+`$env:GAME_PORT = '15176'` to publish a different host port. The container uses
+5176 because 5173 is usually taken by the dev play server; if 5176 is busy too,
+`GAME_PORT` moves the published port. Running the image outside Compose
+(`docker run`) still lets `GAME_BIND_ADDRESS` restrict the server's own
+binding.
 
 The same workflow through the helper script, whose `Verify` step compiles the
 production bundle:
