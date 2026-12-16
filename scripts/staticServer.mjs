@@ -64,6 +64,11 @@ const server = createServer(async (req, res) => {
   if (requestUrl.pathname === MULTIPLAYER_PREFIX || requestUrl.pathname.startsWith(MULTIPLAYER_PREFIX + '/')) {
     requestUrl.pathname = requestUrl.pathname.slice(MULTIPLAYER_PREFIX.length) || '/';
     req.url = requestUrl.pathname + requestUrl.search;
+    try {
+      new URL(req.url, 'http://relay.local');
+    } catch {
+      return text(400, 'Bad request\n');
+    }
     multiplayer(req, res);
     return;
   }
