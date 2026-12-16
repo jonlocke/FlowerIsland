@@ -37,7 +37,8 @@ interface), so after `npm.cmd run docker:up` the game is at
 **http://localhost:5176**, and on a trusted network other devices can use
 `http://<host-ip>:5176`. Set `$env:GAME_BIND_ADDRESS = '0.0.0.0'` before
 `docker:up` to be explicit about it, and `$env:GAME_PORT = '15176'` to publish
-a different host port.
+a different host port. The container uses 5176 because 5173 is usually taken by
+the dev play server; if 5176 is busy too, `GAME_PORT` moves the published port.
 
 The same workflow through the helper script, whose `Verify` step compiles the
 production bundle:
