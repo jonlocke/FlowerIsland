@@ -4,13 +4,12 @@ services:
     build: .
     init: true
     ports:
-      - "${GAME_BIND_ADDRESS:-127.0.0.1}:${GAME_PORT:-5173}:5173"
-    volumes:
-      - feedback:/app/feedback
+      - "${GAME_PORT:-5176}:5176"
+    environment:
+      # Interface the in-container static server binds to (see Dockerfile).
+      GAME_BIND_ADDRESS: "${GAME_BIND_ADDRESS:-0.0.0.0}"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5176/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 3s
       timeout: 3s
       retries: 15
-volumes:
-  feedback:
