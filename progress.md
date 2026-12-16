@@ -1,37 +1,39 @@
 # Progress (condensed)
 
-## WORK-182 multiplayer review fixes (tess, 16 Dec) — branch tess/multiplayer-join-code-20261215, PR #31
-Two Codex review findings on PR #31 (Flower Island join-code multiplayer), fixed
-on the same branch and same PR. All committed + pushed; HEAD 7c6d44c.
+## WORK-205 Docker support for Flower Island (tess, 16 Dec) — wrap-up run
 
-### Done
-- 0b5583a scripts/mpRelay.mjs: per-participant private 32-hex secret
-  (randomBytes(16)) issued only in that participant's own welcome; rosters and
-  join broadcasts carry only id+name; /send requires the matching secret via
-  constant-time compare (secretOk, node:crypto timingSafeEqual).
-- c72e33c src/multiplayer.js: sessionBase pins the relay URL captured at
-  host()/join() for the whole session (EventSource + all POSTs); mySecret from
-  welcome goes on every sendPos; stop() clears both. A newly saved server
-  address applies only to the next host/join.
-- 7c6d44c docs: Features-and-fixes List 25 [DONE] note + CHANGELOG line.
-- 34f1708 scripts/mpRelay.mjs: Codex review of 7c6d44c (comment 4939040539):
-  the flood guard now ends the response with 429 instead of leaving the POST
-  open; relay test extended to 14 checks (flood -> 429, no hang), build passes.
-  (Hashes changed when the rebase picked up Jon's merge of #31.)
-- Tests: .qwen/tmp/mp-relay-secret-test.mjs 13/13 PASS (port 8793); build
-  passes; ONE headless browser check on 5174 (host flow active/host/code/
-  connected, 0 console errors). Gotchas: __game.state hook and .overlay
-  selector do not exist; sends:0 while intro overlay up is a harness artifact
-  (openingCard gates the loop).
-- Review-thread replies posted (4938976071 -> 4938599878, 4938986310 ->
-  4938599884); the replies endpoint needs the pull number in the path.
-  PR #31 MERGEABLE+CLEAN at 7c6d44c. Khan WORK-182 comments 714/715 posted.
+Branch tess/finish-the-work-205-docker-20261216 is the PR #34 head; commits are
+pushed to BOTH refs (tess/finish-the-work-205-docker-20261216 and
+tess/add-docker-support-to-flower-20261216).
+PR: https://github.com/jonlocke/FlowerIsland/pull/34 — MERGEABLE + CLEAN.
 
-### Next
-Jon merged #31 at 00:40Z; 34f1708 + docs 7332fb9 travel in follow-up PR #32
-(https://github.com/jonlocke/FlowerIsland/pull/32, MERGEABLE+CLEAN). All three
-review threads replied (4938976071, 4938986310, 4939337801); Khan comments
-714/715/721. Waiting for Codex review of #32 (post "@codex review" if absent);
-when clean, put the PR link on WORK-182 and move the card to Waiting on Jon.
-Background dev server bg_3539f71d (port 5174) can be stopped at the end.
-Gotchas: port 5173 = Jon's; npm.cmd; no \" inside cmd-wrapped PowerShell.
+### Done this run
+- Pushed 4e733cc (progress notes) so PR #34 had it (Khan comment 762).
+- Fixed the last open Codex finding (thread 4947350176: aborted downloads
+  leaked file handles): scripts/staticServer.mjs now destroys the read stream
+  when the response closes. Commit 5d1bcda, pushed to both refs; CHANGELOG and
+  Features-and-fixes updated in the same commit; build passing.
+- Tested the fix: 30 clients abort mid-download, then a full download returns
+  200 with all 1,039,164 bytes; node handle count stays ~flat (226 -> 230).
+- Replied on thread 4947350176 (reply 4952056255) with the commit hash.
+- Posted "@codex review" on the PR at 19:40Z (comment 7783363441); waited ~7
+  min, no review of 5d1bcda and no thumbs-up reaction yet — the bot looks
+  backlogged after Jon's "unavailable until after 19:02Z" window, so stopped
+  waiting to keep the run short.
+- origin/main unchanged (7bd5b4e): no rebase needed. Card stays In Progress
+  (Khan comments 762, 763); missing review must not count as a clear review.
+
+### Next run
+1. Check reviews on PR #34 for commit 5d1bcda (gh api pulls/34/reviews).
+   - Clean (or only a thumbs-up reaction): confirm MERGEABLE + CLEAN, then move
+     WORK-205 to Waiting on Jon with one two-sentence [Tess] comment.
+   - New findings: fix on the same branch, push both refs, reply on each
+     thread, wait for the next review.
+2. Nothing else outstanding; the Docker workflow, docs and tests are done.
+
+### Gotchas
+- Port 5173 = Jon's dev server; the container uses 5176. npm.cmd only.
+- Local branch tess/add-docker-support-to-flower-20261216 is stale (4e733cc);
+  always push HEAD to that ref to update the PR.
+- No " inside cmd-wrapped PowerShell; use the Khan helper scripts in
+  C:\Users\jonlo\Apps\ai-game-lab\runs.

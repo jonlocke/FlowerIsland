@@ -11,7 +11,7 @@ $compose = @('--project-directory', $project, '-f', (Join-Path $project 'compose
 switch ($Action) {
     'Build'  { docker compose @compose build }
     'Start'  { docker compose @compose up --build --detach --wait }
-    'Verify' { docker compose @compose run --rm --build game npm run build }
+    'Verify' { docker build --target build --output type=cacheonly $project }
     'Stop'   { docker compose @compose down }
 }
 

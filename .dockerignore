@@ -1,4 +1,8 @@
 **
+node_modules/
+dist/
+feedback/
+.git/
 !package.json
 !package-lock.json
 !index.html

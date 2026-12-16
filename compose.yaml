@@ -4,13 +4,12 @@ services:
     build: .
     init: true
     ports:
-      - "${GAME_BIND_ADDRESS:-127.0.0.1}:${GAME_PORT:-5173}:5173"
-    volumes:
-      - feedback:/app/feedback
+      # GAME_BIND_ADDRESS picks the host-side interface the published port
+      # binds to (127.0.0.1 for a local-only deployment); the in-container
+      # server listens on 0.0.0.0 so Docker can forward to it.
+      - "${GAME_BIND_ADDRESS:-0.0.0.0}:${GAME_PORT:-5176}:5176"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5176/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 3s
       timeout: 3s
       retries: 15
-volumes:
-  feedback:
