@@ -1,42 +1,37 @@
 # Progress (condensed)
 
-## WORK-182 multiplayer join code (tess, 15 Dec) — branch tess/multiplayer-join-code-20261215
-Ava via Jon: optional multiplayer for Flower Island. Enable = she gets a code
-to give a friend. PRESENCE/AVATARS ONLY (no player block editing in this game).
+## WORK-182 multiplayer review fixes (tess, 16 Dec) — branch tess/multiplayer-join-code-20261215, PR #31
+Two Codex review findings on PR #31 (Flower Island join-code multiplayer), fixed
+on the same branch and same PR. All committed + pushed; HEAD 7c6d44c.
 
-### Done (all code + docs written, tested; NOT yet committed)
-- scripts/mpRelay.mjs: dependency-free Node relay (SSE downlink + POST uplink).
-  Rooms: 4-char codes (no O/0/I/1), 8 players/room, 512 rooms, 10-min empty
-  TTL, 4096-byte bodies, 40 msgs/s/participant, unguessable random participant
-  ids so /send `from` can't be spoofed. Endpoints /health /room /check /stream
-  /send. Events welcome/join/leave/msg.
-- scripts/multiplayer-server.mjs: standalone server (`npm run multiplayer`,
-  127.0.0.1:8790, --host 0.0.0.0 for LAN). vite.config.js mounts the same
-  relay at /api/mp for same-origin dev.
-- src/multiplayer.js: createMultiplayer host/join/stop/update; remote cats via
-  createPlayerCat + name sprite, name-hashed palette, 8 Hz pos sends, damped
-  interp, world-aware visibility, avatarRoot group (raycasts target specific
-  roots so physics unaffected). Server URL + name in localStorage.
-- UI: #mp-panel <details> in overlay .panel (stopPropagation; handleAction
-  ignores keys while focus inside), #mp-hud chip. Host mode auto-hosts on
-  panel open; Join pane has code input + Join button; Copy code; Leave;
-  server-address <details> setting.
-- package.json: "multiplayer" script. Docs: Features-and-fixes [List 25
-  WORK-182] + [DONE], CHANGELOG, README Files table, PHONE.md shipped note.
-
-### Testing done
-- node .qwen/tmp/mp-relay-test.mjs: 14/14 PASS (health, code format, check,
-  SSE host+friend, welcome/join/leave/msg relay, no echo, spoof rejected, 404).
-  Gotcha: port 8791 is squatted by Docker wslrelay on IPv6 ([::]:8791) — test
-  uses 8792; standalone server binds 127.0.0.1 so no clash in real use.
-- npm.cmd run build: passes.
-- ONE browser check (Vite 5174, ?debug=1): 0 console errors; window.__game.mp
-  hook sane ({active:false,...}); #mp-panel + name/server inputs present in
-  overlay; screenshot shows intro title over island (single-player intact).
-  Gotcha: __game.mp is a getter, not a function.
+### Done
+- 0b5583a scripts/mpRelay.mjs: per-participant private 32-hex secret
+  (randomBytes(16)) issued only in that participant's own welcome; rosters and
+  join broadcasts carry only id+name; /send requires the matching secret via
+  constant-time compare (secretOk, node:crypto timingSafeEqual).
+- c72e33c src/multiplayer.js: sessionBase pins the relay URL captured at
+  host()/join() for the whole session (EventSource + all POSTs); mySecret from
+  welcome goes on every sendPos; stop() clears both. A newly saved server
+  address applies only to the next host/join.
+- 7c6d44c docs: Features-and-fixes List 25 [DONE] note + CHANGELOG line.
+- 34f1708 scripts/mpRelay.mjs: Codex review of 7c6d44c (comment 4939040539):
+  the flood guard now ends the response with 429 instead of leaving the POST
+  open; relay test extended to 14 checks (flood -> 429, no hang), build passes.
+  (Hashes changed when the rebase picked up Jon's merge of #31.)
+- Tests: .qwen/tmp/mp-relay-secret-test.mjs 13/13 PASS (port 8793); build
+  passes; ONE headless browser check on 5174 (host flow active/host/code/
+  connected, 0 console errors). Gotchas: __game.state hook and .overlay
+  selector do not exist; sends:0 while intro overlay up is a harness artifact
+  (openingCard gates the loop).
+- Review-thread replies posted (4938976071 -> 4938599878, 4938986310 ->
+  4938599884); the replies endpoint needs the pull number in the path.
+  PR #31 MERGEABLE+CLEAN at 7c6d44c. Khan WORK-182 comments 714/715 posted.
 
 ### Next
-commit -> fetch/rebase origin/main -> rebuild -> push --force-with-lease ->
-ONE PR via gh (C:\Users\jonlo\code\.tools\bin\gh.exe) -> verify MERGEABLE+CLEAN
--> Khan WORK-182 two-sentence comment + PR link + Waiting on Jon.
+Jon merged #31 at 00:40Z; 34f1708 + docs 7332fb9 travel in follow-up PR #32
+(https://github.com/jonlocke/FlowerIsland/pull/32, MERGEABLE+CLEAN). All three
+review threads replied (4938976071, 4938986310, 4939337801); Khan comments
+714/715/721. Waiting for Codex review of #32 (post "@codex review" if absent);
+when clean, put the PR link on WORK-182 and move the card to Waiting on Jon.
+Background dev server bg_3539f71d (port 5174) can be stopped at the end.
 Gotchas: port 5173 = Jon's; npm.cmd; no \" inside cmd-wrapped PowerShell.
