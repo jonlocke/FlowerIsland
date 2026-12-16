@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 28 WORK-208]
+
+1. Start the Flower Island Docker game on the trusted LAN and provide matching firewall setup and a local-only option (Jon, 16 Dec 2026).
+   [DONE — scripts/game-container.ps1 now defaults to all-interface publishing, supports loopback-only starts and adds a Private-profile LocalSubnet firewall rule; README.md documents the one-time rule and LAN URL. Rebuilt and verified the running Docker service on port 5176.]
+
 [List 27 WORK-205]
 
 1. Add Docker support to Flower Island: a multi-stage Dockerfile that runs npm ci and npm run build, then serves dist/ with a small dependency-free Node static server binding to GAME_BIND_ADDRESS (default 0.0.0.0) on port 5176; a docker-compose.yml that builds the image, maps the port and passes GAME_BIND_ADDRESS through; npm run docker:up / docker:down helper scripts; a .dockerignore excluding node_modules, dist, feedback and .git; and README/PHONE.md documentation (Jon, 16 Dec 2026).

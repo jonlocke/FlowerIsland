@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- WORK-208 — Flower Island Docker helper now offers LAN-default publishing, a loopback-only option and a Private-profile firewall rule scoped to the local subnet (scripts/game-container.ps1, README.md).
+
 - Flower Island now has a production Docker workflow: a multi-stage image builds the bundle and serves dist/ on port 5176 with a dependency-free Node static server; the published port binds to GAME_BIND_ADDRESS (default 0.0.0.0; 127.0.0.1 for local-only) while the in-container server listens on every interface so Docker can forward, plus docker:up / docker:down npm scripts, a compose health check and documented LAN/mobile use; an interrupted download now closes its file stream so aborted clients cannot leak file handles (Codex review); this replaces the WORK-201 dev-server container (WORK-205).
 - Added a Docker Compose workflow for building, running and verifying Flower Island with its multiplayer relay and a persistent feedback volume (WORK-201).
 - Flower Island now has optional multiplayer: a "Play with friends" panel on the ESC screen hosts a game with a 4-letter join code, friends join with that code from another device and appear as name-tagged cats with join/leave messages, backed by a dependency-free relay (`npm run multiplayer`, dev server at /api/mp) with a configurable server address (WORK-182).

@@ -54,6 +54,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1 Stop
 ```
 
+`Start` publishes port 5176 on all interfaces by default. On Windows, run this
+once from an **Administrator PowerShell** to allow connections to port 5176
+from the local subnet on the Private firewall profile:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1 AllowLan
+```
+
+Then run `Start` normally and share `http://<host-ip>:5176` on the trusted LAN.
+Use `Start -BindAddress 127.0.0.1` to keep the container local to this PC. If
+`GAME_PORT` is changed, set it before running both `AllowLan` and `Start`.
+
 `Start` builds the image, waits for the health check and serves the game. Run
 it (or `docker:up`) again after source changes to rebuild. The container serves
 the production build, so the dev-only feedback button is not part of it. For
