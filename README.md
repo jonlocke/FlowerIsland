@@ -98,5 +98,8 @@ src/style.css           overlay / HUD styles
 public/models/world.glb the voxel island
 blender/make_world.py   Blender script that builds and exports the island
 scripts/make_world.mjs  Node script that builds and exports the island (no Blender)
+scripts/mpRelay.mjs     join-code multiplayer relay, shared by dev server and standalone
+scripts/multiplayer-server.mjs  standalone relay for built games (`npm run multiplayer`, port 8790)
+src/multiplayer.js      optional presence-only multiplayer client (join codes, friends' cats)
 QWEN.md                 notes for Qwen Code
 ```

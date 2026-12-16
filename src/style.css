@@ -110,6 +110,49 @@ canvas { display: block; }
 #feedback-dialog button:hover { background: #ffe094; color: #202d2a; }
 #feedback-status { min-height: 1.4em; color: #ffe9a8; }
 
+/* [WORK-182] Optional multiplayer: a "Play with friends" section on the ESC
+   screen (collapsed by default so single-player splash is unchanged) and a
+   HUD chip with the join code while a game is running. */
+#mp-panel {
+  max-width: 46ch; margin: 0 auto 12px; text-align: left; font-size: 12.5px;
+  border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px;
+  background: rgba(20, 33, 40, 0.6); padding: 8px 12px; cursor: default;
+}
+#mp-panel > summary {
+  cursor: pointer; font: 650 13.5px system-ui, sans-serif; color: #ffe9a8;
+  text-align: center;
+}
+#mp-body { display: grid; gap: 8px; margin-top: 8px; }
+#mp-name-label { display: grid; gap: 4px; }
+#mp-body input:not([type='radio']) {
+  box-sizing: border-box; width: 100%; padding: 6px 8px; font: inherit;
+  border: 1px solid #caa66a; border-radius: 6px; background: #142128; color: inherit;
+}
+#mp-modes { display: flex; gap: 14px; }
+#mp-modes label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+#mp-modes input { accent-color: #caa66a; }
+#mp-host-pane p { margin: 0 0 6px; }
+.mp-row { display: flex; gap: 8px; align-items: center; }
+.mp-row input { flex: 1; min-width: 0; }
+#mp-code {
+  flex: 1; text-align: center; font-size: 20px; letter-spacing: 4px;
+  color: #ffe9a8; background: #142128; border: 1px dashed #caa66a;
+  border-radius: 6px; padding: 4px 10px;
+}
+#mp-body button {
+  padding: 5px 10px; cursor: pointer; font: 650 13px system-ui, sans-serif;
+  border: 1px solid #caa66a; border-radius: 6px; background: #31443a; color: inherit;
+}
+#mp-body button:hover { background: #ffe094; color: #202d2a; }
+#mp-status { min-height: 1.4em; margin: 0; color: #ffe9a8; }
+#mp-leave { justify-self: start; }
+#mp-server-details { font-size: 12px; color: #d8dce2; }
+#mp-server-details summary { cursor: pointer; }
+#mp-server-details p { margin: 6px 0 0; opacity: 0.8; }
+#mp-code-input { text-transform: uppercase; }
+#mp-hud[hidden] { display: none; }
+#mp-hud.mp-on { color: #ffe9a8; font-weight: 650; }
+
 #hud {
   position: fixed; top: calc(10px + var(--safe-top)); left: calc(12px + var(--safe-left)); color: #fff; z-index: 5;
   font: 14px system-ui, sans-serif; text-shadow: 0 1px 2px #000;

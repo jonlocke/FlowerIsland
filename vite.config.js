@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createMpRelay } from './scripts/mpRelay.mjs';
 
 const host = '127.0.0.1';
 const allowedHosts = ['.ts.net'];
@@ -50,8 +51,21 @@ function feedbackApi() {
   };
 }
 
+// [WORK-182] Multiplayer relay mounted at /api/mp during dev, so the game is
+// same-origin and LAN friends (vite --host) need no extra server. The
+// standalone scripts/multiplayer-server.mjs runs the same relay for builds.
+function multiplayerApi() {
+  const relay = createMpRelay();
+  return {
+    name: 'flower-island-multiplayer',
+    configureServer(server) {
+      server.middlewares.use('/api/mp', (req, res) => relay(req, res));
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [feedbackApi()],
+  plugins: [feedbackApi(), multiplayerApi()],
   server: {
     host, // Local by default. Pass --host for LAN access.
     allowedHosts,

@@ -42,6 +42,7 @@ import { VoxelChunk } from './voxelChunk.js';
 import { createDayNight, DAY_SKY } from './skyCycle.js';
 import { createFlowers } from './flowers.js';
 import { createPlayerCat, createStallCat, createClanCat, CLAN_CATS } from './cat.js';
+import { createMultiplayer, defaultServerUrl, getSavedName, getServerUrl, setServerUrl } from './multiplayer.js'; // [WORK-182] optional join-code multiplayer
 import { createGirlPilot } from './girlPilot.js';
 import { createHouse, detailBuildingMaterial } from './house.js';
 import { createFisherman, updateFisherman, updateCopilotAnimation, createCatRod, dressFishermanForFlight, seatFisherman } from './fisherman.js';
@@ -1452,6 +1453,145 @@ feedbackForm.addEventListener('submit', async event => {
   }
 });
 
+// [WORK-182] Optional multiplayer: "Play with friends" on the ESC screen.
+// Opening the panel in Host mode creates a game and shows a 4-letter join
+// code to share; a friend picks "Join with a code", types it, and both see
+// each other as cats with name tags. Every control stops propagation so
+// using the panel never starts the game, and handleAction ignores keys while
+// focus is inside it so typing never drives the cat.
+const mpPanel = document.getElementById('mp-panel');
+const mpNameInput = document.getElementById('mp-name');
+const mpModeInputs = [...document.querySelectorAll('input[name="mp-mode"]')];
+const mpHostPane = document.getElementById('mp-host-pane');
+const mpJoinPane = document.getElementById('mp-join-pane');
+const mpCodeEl = document.getElementById('mp-code');
+const mpCopyButton = document.getElementById('mp-copy');
+const mpCodeInput = document.getElementById('mp-code-input');
+const mpJoinButton = document.getElementById('mp-join');
+const mpStatus = document.getElementById('mp-status');
+const mpLeaveButton = document.getElementById('mp-leave');
+const mpServerUrlInput = document.getElementById('mp-server-url');
+const mpServerSaveButton = document.getElementById('mp-server-save');
+const mpHud = document.getElementById('mp-hud');
+
+const multiplayer = createMultiplayer({
+  scene,
+  onStatus: (text, info) => {
+    mpStatus.textContent = text;
+    const hosting = info.role === 'host' && !!info.code;
+    mpCodeEl.textContent = hosting ? info.code : '----';
+    mpCopyButton.hidden = !hosting;
+    mpLeaveButton.hidden = !info.active;
+    if (info.active) {
+      mpHud.hidden = false;
+      mpHud.classList.toggle('mp-on', info.connected);
+      mpHud.textContent = info.connected
+        ? `Friends ${info.code} · ${info.players} playing`
+        : 'Friends: reconnecting…';
+    } else {
+      mpHud.hidden = true;
+      mpHud.classList.remove('mp-on');
+    }
+  },
+  onEvent: text => showMessage(text, 4),
+});
+
+mpNameInput.value = getSavedName();
+mpServerUrlInput.value = getServerUrl();
+mpServerUrlInput.placeholder = defaultServerUrl();
+mpPanel.addEventListener('click', event => event.stopPropagation());
+
+let mpBusy = false;
+function mpName() {
+  const name = mpNameInput.value.trim();
+  if (!name) {
+    mpStatus.textContent = 'Type your name first so friends know who is who.';
+    return null;
+  }
+  return name;
+}
+
+async function startHosting() {
+  if (mpBusy || multiplayer.active) return;
+  const name = mpName();
+  if (!name) return;
+  mpBusy = true;
+  try {
+    await multiplayer.host(name);
+  } catch (err) {
+    mpStatus.textContent = `Could not start multiplayer: ${err.message}`;
+  } finally {
+    mpBusy = false;
+  }
+}
+
+function mpMode() {
+  return mpModeInputs.find(radio => radio.checked)?.value ?? 'host';
+}
+
+function applyMpMode() {
+  const hostMode = mpMode() === 'host';
+  mpHostPane.hidden = !hostMode;
+  mpJoinPane.hidden = hostMode;
+  if (!mpPanel.open) return; // closing the panel must not stop a running game
+  if (hostMode) {
+    if (multiplayer.active && multiplayer.role !== 'host') multiplayer.stop();
+    if (!multiplayer.active) startHosting();
+  } else if (multiplayer.active && multiplayer.role === 'host') {
+    multiplayer.stop();
+  }
+}
+
+mpPanel.addEventListener('toggle', applyMpMode);
+for (const radio of mpModeInputs) radio.addEventListener('change', applyMpMode);
+mpNameInput.addEventListener('change', applyMpMode);
+mpNameInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') mpNameInput.blur();
+});
+
+mpJoinButton.addEventListener('click', async () => {
+  if (mpBusy) return;
+  const name = mpName();
+  if (!name) return;
+  mpBusy = true;
+  try {
+    await multiplayer.join(mpCodeInput.value, name);
+  } catch (err) {
+    mpStatus.textContent = err.message;
+  } finally {
+    mpBusy = false;
+  }
+});
+mpCodeInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') mpJoinButton.click();
+});
+
+mpCopyButton.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(multiplayer.code);
+    mpStatus.textContent = `Code ${multiplayer.code} copied - send it to your friend!`;
+  } catch {
+    mpStatus.textContent = `Could not copy - the code is ${multiplayer.code}`;
+  }
+});
+
+mpLeaveButton.addEventListener('click', () => {
+  multiplayer.stop();
+  mpCodeInput.value = '';
+});
+
+mpServerSaveButton.addEventListener('click', () => {
+  try {
+    setServerUrl(mpServerUrlInput.value);
+    mpServerUrlInput.value = getServerUrl();
+    mpStatus.textContent = multiplayer.active
+      ? 'Server saved - leave the game and join again to use it.'
+      : 'Server saved.';
+  } catch (err) {
+    mpStatus.textContent = err.message;
+  }
+});
+
 const overlayPrompt = overlay.querySelector('.big');
 const desktopPrompt = overlayPrompt.textContent;
 const journalKeyHint = document.querySelector('.jr-close');
@@ -2626,6 +2766,7 @@ export function setDeathStarEncounterActive(active) {
 
 function handleAction(action, e) {
   if (feedbackDialog.open) return; // [WORK-180] keys typed in the feedback form must not drive the game
+  if (mpPanel.contains(document.activeElement)) return; // [WORK-182] keys typed in the multiplayer panel must not drive the game
   if (clan.preyGame) {
     if (action === 'pounce') clan.preyGame.paw();
     return;
@@ -3677,6 +3818,7 @@ if (DEBUG) window.__game = {
   get wallet() { return flowers.inventory.coins; },
   setWallet: amount => { flowers.inventory.coins = amount; },
   get expansion() { return { unlocked: !!townScenery.parent, loadedChunks: islandExpansion.loadedChunks }; },
+  get mp() { return { active: multiplayer.active, role: multiplayer.role, code: multiplayer.code, connected: multiplayer.connected, players: multiplayer.playerCount }; }, // [WORK-182] hook
   playTownIslandRise: () => townIslandRise.play({ replay: true }), // [WORK-158] hook: test replay
   get townIslandRiseActive() { return townIslandRise.active; },
   camera, scene, player, playerCat, playerGirl, stallCat, clanCats, flowers, house, fisherman,
@@ -4287,6 +4429,7 @@ renderer.setAnimationLoop(() => {
       bundle: flowers.inventory.bundles > 0,
     });
   }
+  multiplayer.update(dt, { x: player.x, y: player.y, z: player.z, yaw: catYaw, run: running, grounded: onGround, world: activeWorld }); // [WORK-182] presence sync for friends' cats
   stallCat.update(dt, player);
   for (const cat of clanCats) cat.update(dt, player);
   if (activeWorld === 'blender') medicine.update(dt, elapsed, player, clanGround);
