@@ -50,7 +50,17 @@ function resolveFile(pathname) {
 }
 
 const server = createServer(async (req, res) => {
-  const requestUrl = new URL(req.url, 'http://localhost');
+  const text = (code, message) => {
+    res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end(req.method === 'HEAD' ? undefined : message);
+    console.log(`${req.method} ${req.url} -> ${code}`);
+  };
+  let requestUrl;
+  try {
+    requestUrl = new URL(req.url, 'http://localhost');
+  } catch {
+    return text(400, 'Bad request\n');
+  }
   if (requestUrl.pathname === MULTIPLAYER_PREFIX || requestUrl.pathname.startsWith(MULTIPLAYER_PREFIX + '/')) {
     requestUrl.pathname = requestUrl.pathname.slice(MULTIPLAYER_PREFIX.length) || '/';
     req.url = requestUrl.pathname + requestUrl.search;
@@ -58,11 +68,6 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  const text = (code, message) => {
-    res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end(req.method === 'HEAD' ? undefined : message);
-    console.log(`${req.method} ${req.url} -> ${code}`);
-  };
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET, HEAD' });
     res.end(req.method === 'HEAD' ? undefined : 'Method not allowed\n');
