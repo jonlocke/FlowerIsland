@@ -95,7 +95,9 @@ export function createMultiplayer({ scene, onStatus = () => {}, onEvent = () => 
   let role = null;            // 'host' | 'join'
   let code = '';
   let myId = '';
+  let mySecret = '';          // send credential from welcome; never broadcast
   let myName = '';
+  let sessionBase = '';       // relay URL pinned for this session (see connect)
   let es = null;
   let connected = false;
   let sendAccum = 0;
@@ -153,22 +155,28 @@ export function createMultiplayer({ scene, onStatus = () => {}, onEvent = () => 
     role = null;
     code = '';
     myId = '';
+    mySecret = '';
+    sessionBase = '';
     connected = false;
     clearAll();
     names.clear();
     if (!quiet) status('Multiplayer is off.');
   }
 
-  function connect(newCode, name, newRole) {
+  function connect(newCode, name, newRole, base) {
     stop(true);
     active = true;
     role = newRole;
     code = newCode;
     myName = name;
     saveName(name);
-    const base = getServerUrl();
+    // Pin the relay URL host()/join() captured for this session and use it
+    // for the stream and every outgoing message, so saving a different
+    // server address mid-game cannot split the two between relays. The new
+    // address takes effect on the next host/join, as the Save button says.
+    sessionBase = base;
     es = new EventSource(
-      `${base}stream?code=${encodeURIComponent(code)}&name=${encodeURIComponent(name)}`,
+      `${sessionBase}stream?code=${encodeURIComponent(code)}&name=${encodeURIComponent(name)}`,
     );
     es.onopen = () => {
       connected = true;
@@ -185,6 +193,7 @@ export function createMultiplayer({ scene, onStatus = () => {}, onEvent = () => 
       try { msg = JSON.parse(event.data); } catch { return; }
       if (msg.t === 'welcome') {
         myId = msg.id;
+        mySecret = msg.secret ?? '';
         const seen = new Set();
         for (const p of msg.players ?? []) {
           seen.add(p.id);
@@ -219,8 +228,8 @@ export function createMultiplayer({ scene, onStatus = () => {}, onEvent = () => 
     };
   }
 
-  async function post(path, body) {
-    const res = await fetch(`${getServerUrl()}${path}`, {
+  async function post(path, body, base = sessionBase) {
+    const res = await fetch(`${base}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -232,19 +241,21 @@ export function createMultiplayer({ scene, onStatus = () => {}, onEvent = () => 
   }
 
   async function host(name) {
+    const base = getServerUrl(); // captured once; the session stays on it
     status('Creating a game…');
-    const json = await post('room', {});
-    connect(json.code, name, 'host');
+    const json = await post('room', {}, base);
+    connect(json.code, name, 'host', base);
   }
 
   async function join(codeInput, name) {
     const clean = String(codeInput ?? '').trim().toUpperCase();
     if (!/^[A-Z0-9]{4}$/.test(clean)) throw new Error('Codes are 4 characters, like K7PQ');
+    const base = getServerUrl(); // captured once; the session stays on it
     status('Looking for that game…');
-    const check = await fetch(`${getServerUrl()}check?code=${encodeURIComponent(clean)}`)
+    const check = await fetch(`${base}check?code=${encodeURIComponent(clean)}`)
       .then(r => r.json()).catch(() => ({ exists: false }));
     if (!check.exists) throw new Error(`No game with code ${clean} - ask your friend for a fresh one`);
-    connect(clean, name, 'join');
+    connect(clean, name, 'join', base);
   }
 
   function sendPos(local) {
@@ -252,6 +263,7 @@ export function createMultiplayer({ scene, onStatus = () => {}, onEvent = () => 
     post('send', {
       code,
       from: myId,
+      secret: mySecret,
       data: {
         t: 'pos',
         x: +local.x.toFixed(2), y: +local.y.toFixed(2), z: +local.z.toFixed(2),
