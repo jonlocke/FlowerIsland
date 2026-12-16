@@ -203,7 +203,12 @@ export function createMpRelay() {
         if (!secretOk(p.secret, body.secret)) throw new Error('bad secret');
         const now = Date.now();
         p.sent = p.sent.filter(t => now - t < 1000);
-        if (p.sent.length >= MSG_RATE) return; // silently drop floods
+        if (p.sent.length >= MSG_RATE) {
+          // End the response, not just the message: an open response per
+          // flood send would pile up pending connections.
+          sendJson(res, 429, { error: 'too many sends' });
+          return;
+        }
         p.sent.push(now);
         const data = body.data;
         if (!data || typeof data !== 'object' || !data.t || typeof data.t !== 'string') {
