@@ -10,6 +10,8 @@ npm.cmd run dev -- --host --port 5176 --strictPort
 
 On the iPhone or iPad, open Safari and go to `http://<PC-LAN-IP>:5176` using the PC's Wi-Fi or Ethernet address. For a production build, run `npm.cmd run build`, then use `npm.cmd run preview -- --host --port 5176 --strictPort` in place of the dev command. Keep the PC and server running while you play.
 
+You can also serve the production build with Docker: from the repository run `npm.cmd run docker:up`, then open `http://<PC-LAN-IP>:5176` on the phone. The container serves the built game on port 5176 and binds to every interface by default (`GAME_BIND_ADDRESS`). See *Run with Docker* in the README.
+
 ## Over Tailscale with HTTPS
 
 1. Connect the PC and the iPhone or iPad to the same tailnet with permission to reach the PC.

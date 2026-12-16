@@ -20,9 +20,27 @@ The current `world.glb` is generated
 by the Node script `scripts/make_world.mjs`, which builds the same scene. The
 Blender script `blender/make_world.py` builds the same scene in Blender (portable Blender 4.5 is at `C:\Users\jonlo\Apps\blender`).
 
-## Run in Docker
+## Run with Docker
 
-Start Docker Desktop in Linux container mode. From this repository in PowerShell:
+Start Docker Desktop in Linux container mode, then from this repository:
+
+```powershell
+npm.cmd run docker:up    # build the image and start the game
+npm.cmd run docker:down  # stop and remove the container
+```
+
+The image is built in two stages: `npm ci` and `npm run build` compile the
+production bundle, and a small dependency-free Node server
+(`scripts/staticServer.mjs`) serves `dist/` on port **5176**. The server binds
+to the `GAME_BIND_ADDRESS` environment variable (default `0.0.0.0`, every
+interface), so after `npm.cmd run docker:up` the game is at
+**http://localhost:5176**, and on a trusted network other devices can use
+`http://<host-ip>:5176`. Set `$env:GAME_BIND_ADDRESS = '0.0.0.0'` before
+`docker:up` to be explicit about it, and `$env:GAME_PORT = '15176'` to publish
+a different host port.
+
+The same workflow through the helper script, whose `Verify` step compiles the
+production bundle:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1 Build
@@ -31,11 +49,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1 Stop
 ```
 
-`Start` also builds the image and waits for the game. Open **http://localhost:5173** after it starts. `Verify` compiles the production bundle inside Docker. Run `Start` again after source changes to rebuild the image. The container runs the Vite game server with the same-origin multiplayer relay and feedback endpoint.
-
-The default binding is local. To host on a trusted LAN, set `$env:GAME_BIND_ADDRESS = '0.0.0.0'` before starting and share `http://<host-ip>:5173` with players. Set `$env:GAME_PORT = '15173'` before starting to use a different host port. For multiplayer, open **Play with friends** at the same game URL and share the join code.
-
-Feedback persists in the Compose `feedback` volume across stops and rebuilds. Read it while the game is running with `docker compose exec game npm run feedback`. Player saves stay in the browser under the game's URL.
+`Start` builds the image, waits for the health check and serves the game. Run
+it (or `docker:up`) again after source changes to rebuild. The container serves
+the production build, so the dev-only feedback button is not part of it. For
+"Play with friends", run the standalone relay on the PC —
+`npm.cmd run multiplayer -- --host 0.0.0.0` (port 8790) — and set its address
+`http://<host-ip>:8790/` in the panel's Server address field. Player saves stay
+in the browser under the game's URL.
 
 ## Run with Node locally
 
