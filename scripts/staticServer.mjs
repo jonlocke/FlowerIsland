@@ -76,6 +76,10 @@ const server = createServer(async (req, res) => {
     if (req.method === 'HEAD') return res.end();
     const stream = createReadStream(file);
     stream.on('error', () => res.destroy());
+    // A client that disconnects mid-download closes the response; destroy the
+    // source stream too, or its file descriptor stays open until GC
+    // (Codex review of WORK-205).
+    res.on('close', () => stream.destroy());
     stream.pipe(res);
   } catch {
     text(404, 'Not found\n');
