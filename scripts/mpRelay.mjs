@@ -4,16 +4,18 @@
 //   POST /room                 -> { code }                create a room
 //   GET  /check?code=ABCD      -> { exists, players }    validate before join
 //   GET  /stream?code=ABCD&name=Foe  (SSE)               receive events
-//   POST /send { code, data }  -> relay data to the room (fire and forget)
+//   POST /send { code, from, secret, data } -> relay to the room (fire and forget)
 //
-// SSE events: welcome { t, id, players[] }, join { t, id, name },
+// SSE events: welcome { t, id, secret, players[] }, join { t, id, name },
 // leave { t, id }, msg { t, from, data }. Clients keep their own state; the
-// relay only moves bytes between participants. The same handler is mounted
+// relay only moves bytes between participants. Each participant gets a
+// private secret with its welcome; /send requires it, so the public ids in
+// the roster cannot be used to forge someone else's sends. The same handler is mounted
 // by scripts/multiplayer-server.mjs (standalone, cross-origin) and by the
 // Vite dev middleware at /api/mp (same-origin in dev). connect strips the
 // mount prefix, so req.url always starts at / here.
 
-import { randomInt, randomBytes } from 'node:crypto';
+import { randomInt, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // Unambiguous join codes (no O/0, I/1, L...): easy to read out to a friend.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -35,6 +37,13 @@ function makeCode(rooms) {
     if (!rooms.has(code)) return code;
   }
   return null; // astronomically unlikely; caller treats as busy
+}
+
+// Constant-time compare so /send cannot be probed byte by byte.
+function secretOk(expected, given) {
+  const a = Buffer.from(String(expected ?? ''));
+  const b = Buffer.from(String(given ?? ''));
+  return a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
 }
 
 function cleanName(value, fallback = 'Friend') {
@@ -68,7 +77,7 @@ function readBody(req) {
 
 /**
  * Returns handle(req, res). A room is { code, players: Map<id, participant> }
- * where a participant is { id, name, res (SSE response), sent: number[] }.
+ * where a participant is { id, secret, name, res (SSE response), sent: number[] }.
  */
 export function createMpRelay() {
   const rooms = new Map();
@@ -155,8 +164,9 @@ export function createMpRelay() {
         sendJson(res, 409, { error: 'that game is full' });
         return;
       }
-      const id = randomBytes(6).toString('hex'); // unguessable: /send trusts `from`
-      const p = { id, name: cleanName(url.searchParams.get('name')), res, sent: [] };
+      const id = randomBytes(6).toString('hex'); // public, broadcast to the room
+      const secret = randomBytes(16).toString('hex'); // private send credential
+      const p = { id, secret, name: cleanName(url.searchParams.get('name')), res, sent: [] };
       room.players.set(id, p);
       room.emptyAt = null;
       res.writeHead(200, {
@@ -170,6 +180,7 @@ export function createMpRelay() {
       sseWrite(res, {
         t: 'welcome',
         id,
+        secret, // only ever sent to this participant, never in a broadcast
         players: [...room.players.values()]
           .filter(other => other.id !== id)
           .map(other => ({ id: other.id, name: other.name })),
@@ -184,10 +195,12 @@ export function createMpRelay() {
         const body = JSON.parse(raw);
         const room = roomOf(body.code);
         if (!room) throw new Error('no game with that code');
-        // Identify the sender by the participant id the stream registered;
-        // clients include it on every send.
+        // Identify the sender by the participant id the stream registered and
+        // require that participant's private secret, so knowing a public id
+        // is not enough to send as someone else.
         const p = room.players.get(String(body.from ?? ''));
         if (!p) throw new Error('not in that game');
+        if (!secretOk(p.secret, body.secret)) throw new Error('bad secret');
         const now = Date.now();
         p.sent = p.sent.filter(t => now - t < 1000);
         if (p.sent.length >= MSG_RATE) return; // silently drop floods
