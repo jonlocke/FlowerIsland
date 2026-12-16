@@ -5,6 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Added a Docker Compose workflow for building, running and verifying Flower Island with its multiplayer relay and a persistent feedback volume (WORK-201).
 - Flower Island now has optional multiplayer: a "Play with friends" panel on the ESC screen hosts a game with a 4-letter join code, friends join with that code from another device and appear as name-tagged cats with join/leave messages, backed by a dependency-free relay (`npm run multiplayer`, dev server at /api/mp) with a configurable server address (WORK-182).
 - Multiplayer review fixes: the relay now requires a per-participant secret on every send, so a public player id alone no longer authorises posts, and a session stays on the relay URL it joined with, so saving a new server address mid-game cannot split the event stream from the position sends (WORK-182).
 - The ESC ("Click to play") screen now has a 💬 message-the-devs button on the dev server: it opens a Feedback dialog (name, Bug/Idea/Praise, message, contact) and saves notes to the gitignored feedback/feedback.jsonl via the Vite dev server, readable with `npm run feedback` (WORK-180).

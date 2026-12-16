@@ -20,7 +20,24 @@ The current `world.glb` is generated
 by the Node script `scripts/make_world.mjs`, which builds the same scene. The
 Blender script `blender/make_world.py` builds the same scene in Blender (portable Blender 4.5 is at `C:\Users\jonlo\Apps\blender`).
 
-## Start it
+## Run in Docker
+
+Start Docker Desktop in Linux container mode. From this repository in PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1 Build
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1 Start
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1 Verify
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\game-container.ps1 Stop
+```
+
+`Start` also builds the image and waits for the game. Open **http://localhost:5173** after it starts. `Verify` compiles the production bundle inside Docker. Run `Start` again after source changes to rebuild the image. The container runs the Vite game server with the same-origin multiplayer relay and feedback endpoint.
+
+The default binding is local. To host on a trusted LAN, set `$env:GAME_BIND_ADDRESS = '0.0.0.0'` before starting and share `http://<host-ip>:5173` with players. Set `$env:GAME_PORT = '15173'` before starting to use a different host port. For multiplayer, open **Play with friends** at the same game URL and share the join code.
+
+Feedback persists in the Compose `feedback` volume across stops and rebuilds. Read it while the game is running with `docker compose exec game npm run feedback`. Player saves stay in the browser under the game's URL.
+
+## Run with Node locally
 
 Double-click the **AI Game Lab** desktop shortcut: it loads qwen4, starts Vite on
 http://localhost:5173 and opens Qwen Code here. Or by hand, in Windows PowerShell:

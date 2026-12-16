@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 26 WORK-201]
+
+1. Containerise Flower Island and document the build, run, verification and stop commands.
+   [DONE — Added Dockerfile, .dockerignore, compose.yaml and scripts/game-container.ps1, with usage, ports, multiplayer and feedback storage documented in README.md.]
+
 [List 25 WORK-182]
 
 1. Optional multiplayer for Flower Island: an "Play with friends" option on the ESC screen that, when enabled, gives a 4-letter join code to share so a friend on another device can join the game and see each other as cats with name tags (Ava via Jon, 15 Dec 2026 21:45).
