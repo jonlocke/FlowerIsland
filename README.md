@@ -67,12 +67,7 @@ Use `Start -BindAddress 127.0.0.1` to keep the container local to this PC. If
 `GAME_PORT` is changed, set it before running both `AllowLan` and `Start`.
 
 `Start` builds the image, waits for the health check and serves the game. Run
-it (or `docker:up`) again after source changes to rebuild. The container serves
-the production build, so the dev-only feedback button is not part of it. For
-"Play with friends", run the standalone relay on the PC —
-`npm.cmd run multiplayer -- --host 0.0.0.0` (port 8790) — and set its address
-`http://<host-ip>:8790/` in the panel's Server address field. Player saves stay
-in the browser under the game's URL.
+it (or `docker:up`) again after source changes to rebuild. The container serves the production build and hosts the multiplayer relay on the same origin, so hosting and joining use the game URL without an extra relay process or port. The dev-only feedback button is not part of the production build. Player saves stay in the browser under the game's URL.
 
 ## Run with Node locally
 

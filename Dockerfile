@@ -21,6 +21,7 @@ ENV NODE_ENV=production
 ENV GAME_BIND_ADDRESS=0.0.0.0
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node scripts/staticServer.mjs ./scripts/staticServer.mjs
+COPY --chown=node:node scripts/mpRelay.mjs ./scripts/mpRelay.mjs
 USER node
 EXPOSE 5176
 CMD ["node", "scripts/staticServer.mjs"]

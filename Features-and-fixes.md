@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 29 WORK-211]
+
+1. Make hosting and joining Flower Island games work from the production Docker build, including LAN guests and existing browsers (Jon, 16 Dec 2026).
+   [DONE — The production static server now mounts the dependency-free multiplayer relay at same-origin /api/mp; the client defaults there and migrates the old localhost:8790 default. Dockerfile includes the relay module and README.md documents automatic production hosting.]
+
 [List 28 WORK-208]
 
 1. Start the Flower Island Docker game on the trusted LAN and provide matching firewall setup and a local-only option (Jon, 16 Dec 2026).

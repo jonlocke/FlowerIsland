@@ -7,10 +7,13 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createMpRelay } from './mpRelay.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const PORT = 5176;
 const BIND = process.env.GAME_BIND_ADDRESS || '0.0.0.0';
+const MULTIPLAYER_PREFIX = '/api/mp';
+const multiplayer = createMpRelay();
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -47,6 +50,14 @@ function resolveFile(pathname) {
 }
 
 const server = createServer(async (req, res) => {
+  const requestUrl = new URL(req.url, 'http://localhost');
+  if (requestUrl.pathname === MULTIPLAYER_PREFIX || requestUrl.pathname.startsWith(MULTIPLAYER_PREFIX + '/')) {
+    requestUrl.pathname = requestUrl.pathname.slice(MULTIPLAYER_PREFIX.length) || '/';
+    req.url = requestUrl.pathname + requestUrl.search;
+    multiplayer(req, res);
+    return;
+  }
+
   const text = (code, message) => {
     res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(req.method === 'HEAD' ? undefined : message);
