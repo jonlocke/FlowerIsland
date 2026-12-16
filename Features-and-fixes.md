@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 30 WORK-210]
+
+1. Bring up the Flower Island play server as the merged Docker setup intends: rebuild the image from compose.yaml and run the container so port 5173 serves the game, stopping any old play server holding or conflicting with the port (Jon via chat, 16 Dec 2026).
+   [DONE — Stopped the stale flower-island-game-1 container on 5176 (it had been started from the voxel-starter-codex checkout under the same compose project name), rebuilt the image from this worktree at main and started it with GAME_PORT=5173 so it publishes 0.0.0.0:5173->5176. Verified with docker ps (healthy) and HTTP checks: GET / returns 200 with the game HTML and HEAD /models/world.glb returns 200; compose.yaml itself needed no change. No firewall rule was added - LAN access on 5173 would need an admin AllowLan run with GAME_PORT=5173.]
+
 [List 29 WORK-211]
 
 1. Make hosting and joining Flower Island games work from the production Docker build, including LAN guests and existing browsers (Jon, 16 Dec 2026).
