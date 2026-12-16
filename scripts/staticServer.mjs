@@ -7,10 +7,13 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createMpRelay } from './mpRelay.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 const PORT = 5176;
 const BIND = process.env.GAME_BIND_ADDRESS || '0.0.0.0';
+const MULTIPLAYER_PREFIX = '/api/mp';
+const multiplayer = createMpRelay();
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -52,6 +55,24 @@ const server = createServer(async (req, res) => {
     res.end(req.method === 'HEAD' ? undefined : message);
     console.log(`${req.method} ${req.url} -> ${code}`);
   };
+  let requestUrl;
+  try {
+    requestUrl = new URL(req.url, 'http://localhost');
+  } catch {
+    return text(400, 'Bad request\n');
+  }
+  if (requestUrl.pathname === MULTIPLAYER_PREFIX || requestUrl.pathname.startsWith(MULTIPLAYER_PREFIX + '/')) {
+    requestUrl.pathname = requestUrl.pathname.slice(MULTIPLAYER_PREFIX.length) || '/';
+    req.url = requestUrl.pathname + requestUrl.search;
+    try {
+      new URL(req.url, 'http://relay.local');
+    } catch {
+      return text(400, 'Bad request\n');
+    }
+    multiplayer(req, res);
+    return;
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET, HEAD' });
     res.end(req.method === 'HEAD' ? undefined : 'Method not allowed\n');

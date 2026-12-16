@@ -19,12 +19,17 @@ const SEND_EVERY = 1 / 8;        // position updates per second
 const STALE_MS = 60 * 1000;      // drop a friend nobody has heard from
 
 export function defaultServerUrl() {
-  // Dev: same origin (Vite middleware). Built: the standalone relay.
-  return import.meta.env.DEV ? `${location.origin}/api/mp/` : 'http://127.0.0.1:8790/';
+  // Dev uses Vite middleware; the Docker production server mounts the same
+  // relay on this origin, so both hosts and LAN guests use the game URL.
+  return `${location.origin}/api/mp/`;
 }
 
 export function getServerUrl() {
-  return localStorage.getItem(SERVER_URL_KEY) || defaultServerUrl();
+  const saved = localStorage.getItem(SERVER_URL_KEY);
+  // The old production default pointed at a relay that Docker did not run.
+  // Treat it as unset so existing browsers migrate to the same-origin relay.
+  if (!saved || saved.replace(/\/+$/, '') === 'http://127.0.0.1:8790') return defaultServerUrl();
+  return saved;
 }
 
 export function setServerUrl(url) {
