@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- The Flower Island play server now runs on port 5173: the Docker container is started with the merged GAME_PORT override (host 0.0.0.0:5173 to container 5176), replacing the stale container on 5176; restarting without GAME_PORT=5173 publishes 5176 again (WORK-210).
+
 - WORK-211 — Flower Island multiplayer now runs through the production container's same-origin /api/mp route, with existing browsers migrated from the missing localhost relay (src/multiplayer.js, scripts/staticServer.mjs, Dockerfile).
 - WORK-208 — Flower Island Docker helper now offers LAN-default publishing, a loopback-only option and a Private-profile firewall rule scoped to the local subnet (scripts/game-container.ps1, README.md).
 
