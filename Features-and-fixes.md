@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 30 WORK-218]
+
+1. Log Flower Island multiplayer connections and disconnects in Docker.
+   [DONE - Log the client IP, display name and internal room and player IDs in scripts/mpRelay.mjs. Read forwarded IPs from configured peers in scripts/clientIp.mjs. Omit query strings in scripts/staticServer.mjs and configure log rotation in compose.yaml.]
+
 [List 29 WORK-211]
 
 1. Make hosting and joining Flower Island games work from the production Docker build, including LAN guests and existing browsers (Jon, 16 Dec 2026).

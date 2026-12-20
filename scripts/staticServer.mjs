@@ -50,12 +50,12 @@ function resolveFile(pathname) {
 }
 
 const server = createServer(async (req, res) => {
+  let requestUrl;
   const text = (code, message) => {
     res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(req.method === 'HEAD' ? undefined : message);
-    console.log(`${req.method} ${req.url} -> ${code}`);
+    console.log(`${req.method} ${requestUrl?.pathname ?? "(invalid URL)"} -> ${code}`);
   };
-  let requestUrl;
   try {
     requestUrl = new URL(req.url, 'http://localhost');
   } catch {
@@ -76,11 +76,11 @@ const server = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET, HEAD' });
     res.end(req.method === 'HEAD' ? undefined : 'Method not allowed\n');
-    console.log(`${req.method} ${req.url} -> 405`);
+    console.log(`${req.method} ${requestUrl.pathname} -> 405`);
     return;
   }
   try {
-    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const { pathname } = requestUrl;
     let file = resolveFile(pathname);
     if (!file) return text(404, 'Not found\n');
     let info = await stat(file);

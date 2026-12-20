@@ -5,6 +5,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- WORK-218 adds multiplayer connection logs and rotation without recording room join codes or relay secrets.
+
 - WORK-211 — Flower Island multiplayer now runs through the production container's same-origin /api/mp route, with existing browsers migrated from the missing localhost relay (src/multiplayer.js, scripts/staticServer.mjs, Dockerfile).
 - WORK-208 — Flower Island Docker helper now offers LAN-default publishing, a loopback-only option and a Private-profile firewall rule scoped to the local subnet (scripts/game-container.ps1, README.md).
 
