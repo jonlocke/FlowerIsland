@@ -15,7 +15,8 @@
 // Vite dev middleware at /api/mp (same-origin in dev). connect strips the
 // mount prefix, so req.url always starts at / here.
 
-import { randomInt, randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomInt, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { clientIp } from './clientIp.mjs';
 
 // Unambiguous join codes (no O/0, I/1, L...): easy to read out to a friend.
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -76,8 +77,7 @@ function readBody(req) {
 }
 
 /**
- * Returns handle(req, res). A room is { code, players: Map<id, participant> }
- * where a participant is { id, secret, name, res (SSE response), sent: number[] }.
+ * Returns handle(req, res). Rooms hold active SSE participants.
  */
 export function createMpRelay() {
   const rooms = new Map();
@@ -97,9 +97,20 @@ export function createMpRelay() {
     }
   }
 
+  function logConnection(event, room, p) {
+    console.log(JSON.stringify({
+      event,
+      clientIp: p.ip,
+      playerName: p.name,
+      roomId: room.logId,
+      playerId: p.id,
+    }));
+  }
+
   function dropParticipant(room, p) {
     if (!room.players.has(p.id)) return; // already gone
     room.players.delete(p.id);
+    logConnection('player.disconnected', room, p);
     clearInterval(p.ping);
     broadcast(room, { t: 'leave', id: p.id }, p.id);
     if (room.players.size === 0) room.emptyAt = room.emptyAt ?? Date.now();
@@ -143,7 +154,7 @@ export function createMpRelay() {
         sendJson(res, 503, { error: 'relay busy, try again' });
         return;
       }
-      rooms.set(code, { code, players: new Map(), emptyAt: Date.now() });
+      rooms.set(code, { code, logId: randomUUID(), players: new Map(), emptyAt: Date.now() });
       sendJson(res, 201, { code });
       return;
     }
@@ -166,7 +177,10 @@ export function createMpRelay() {
       }
       const id = randomBytes(6).toString('hex'); // public, broadcast to the room
       const secret = randomBytes(16).toString('hex'); // private send credential
-      const p = { id, secret, name: cleanName(url.searchParams.get('name')), res, sent: [] };
+      const p = {
+        id, secret, name: cleanName(url.searchParams.get('name')),
+        ip: clientIp(req), res, sent: [],
+      };
       room.players.set(id, p);
       room.emptyAt = null;
       res.writeHead(200, {
@@ -186,7 +200,8 @@ export function createMpRelay() {
           .map(other => ({ id: other.id, name: other.name })),
       });
       broadcast(room, { t: 'join', id, name: p.name }, id);
-      req.on('close', () => dropParticipant(room, p));
+      logConnection('player.connected', room, p);
+      res.on('close', () => dropParticipant(room, p));
       return;
     }
 

@@ -69,6 +69,20 @@ Use `Start -BindAddress 127.0.0.1` to keep the container local to this PC. If
 `Start` builds the image, waits for the health check and serves the game. Run
 it (or `docker:up`) again after source changes to rebuild. The container serves the production build and hosts the multiplayer relay on the same origin, so hosting and joining use the game URL without an extra relay process or port. The dev-only feedback button is not part of the production build. Player saves stay in the browser under the game's URL.
 
+### Multiplayer connection logs
+
+Run `docker compose logs -f game` to see JSON connect and disconnect events with
+the client IP, in-game display name, and an internal room and player ID. Join
+codes, relay secrets, URL queries, and multiplayer payloads are excluded.
+Docker rotates the log at 10 MB and keeps three files per container. Restrict
+log access to operators because IPs and display names can identify players.
+
+The relay uses the TCP peer address by default. Set `GAME_TRUSTED_PROXY_IPS`
+to the exact IPs of trusted reverse proxies, separated by commas, only when
+they append the connecting address to `X-Forwarded-For` or overwrite that
+header. The relay reads only the last address, and only from those TCP peers.
+Docker networking may report a gateway address when it rewrites the peer IP.
+
 ## Run with Node locally
 
 Double-click the **AI Game Lab** desktop shortcut: it loads qwen4, starts Vite on
