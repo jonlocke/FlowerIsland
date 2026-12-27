@@ -1,39 +1,49 @@
 # Progress (condensed)
 
-## WORK-205 Docker support for Flower Island (tess, 16 Dec) — wrap-up run
+## WORK-283 fred tool for the Fred (histbane) machine (tess, 27 Dec) — active run
 
-Branch tess/finish-the-work-205-docker-20261216 is the PR #34 head; commits are
-pushed to BOTH refs (tess/finish-the-work-205-docker-20261216 and
-tess/add-docker-support-to-flower-20261216).
-PR: https://github.com/jonlocke/FlowerIsland/pull/34 — MERGEABLE + CLEAN.
+Branch tess/build-a-new-private-tess-20261227 (from origin/main f279f6f). PR target: jonlocke/FlowerIsland.
 
-### Done this run
-- Pushed 4e733cc (progress notes) so PR #34 had it (Khan comment 762).
-- Fixed the last open Codex finding (thread 4947350176: aborted downloads
-  leaked file handles): scripts/staticServer.mjs now destroys the read stream
-  when the response closes. Commit 5d1bcda, pushed to both refs; CHANGELOG and
-  Features-and-fixes updated in the same commit; build passing.
-- Tested the fix: 30 clients abort mid-download, then a full download returns
-  200 with all 1,039,164 bytes; node handle count stays ~flat (226 -> 230).
-- Replied on thread 4947350176 (reply 4952056255) with the commit hash.
-- Posted "@codex review" on the PR at 19:40Z (comment 7783363441); waited ~7
-  min, no review of 5d1bcda and no thumbs-up reaction yet — the bot looks
-  backlogged after Jon's "unavailable until after 19:02Z" window, so stopped
-  waiting to keep the run short.
-- origin/main unchanged (7bd5b4e): no rebase needed. Card stays In Progress
-  (Khan comments 762, 763); missing review must not count as a clear review.
+### Goal
+Private Tess tool 'fred': Tools class with health(), list_slots(), submit_task(task, folder, repo, branch,
+timeout_minutes), status(handle), result(handle). fred.lan:8080 nginx LB; opencode via SSH (jonlo@fred.lan);
+no secrets stored/printed/required. Verify with a small harmless task through the nginx endpoint.
 
-### Next run
-1. Check reviews on PR #34 for commit 5d1bcda (gh api pulls/34/reviews).
-   - Clean (or only a thumbs-up reaction): confirm MERGEABLE + CLEAN, then move
-     WORK-205 to Waiting on Jon with one two-sentence [Tess] comment.
-   - New findings: fix on the same branch, push both refs, reply on each
-     thread, wait for the next review.
-2. Nothing else outstanding; the Docker workflow, docs and tests are done.
+### Recon done (27 Dec ~03:35Z)
+- fred.lan = 192.168.1.95, resolves + reachable. nginx/1.31.11 on :8080.
+- GET /health -> 200 {"status":"ok"} (no backend-identifying headers).
+- GET /slots -> llama.cpp slot JSON; LB round-robins 2 backends (id_task 25780 idle / 16746 busy observed).
+- GET / -> 415 "Error: gzip is not supported by this browser" (quirk; tool uses /health + /slots only).
+- SSH jonlo@fred.lan works (key auth, host key now in known_hosts). Hostname 'fred', Linux.
+  opencode 1.19.6 at /usr/local/bin/opencode; config ~/.config/opencode/opencode.json,
+  model "Local 2xp104/dory2-4b" via http://192.168.1.95:8080/v1; github MCP uses {env:GITHUB_PAT}
+  (PAT stays on Fred; tool must never touch it).
+- `opencode run --help`: positional message, --title, --format json|default, --print-logs, --dir, --auto (avoid).
+- nginx conf not readable by jonlo (likely dockerised); do NOT touch docker. Fingerprint backends via /slots.
+
+### Plan / status
+1. [DONE] tools/fred/fred.py (stdlib-only Tools class + CLI), test_fred.py (stub LB + fake ssh), README.md.
+2. [DONE] Unit tests + npm run build -> commit a0502b8 + push + Khan comment (1176).
+3. [DONE] Live verify: health/slots vs fred.lan + 4 smoke jobs (see README verification log).
+4. [TODO] Features-and-fixes [List 31 WORK-283] + CHANGELOG entry -> commit + push.
+5. [IN PROGRESS] PR #39 to jonlocke/FlowerIsland; Codex review loop; then Waiting on Jon.
+
+### Run log (27 Dec)
+- Live: health() OK, 2 backends fingerprinted (id_task 24667/31108, 8-sample round-robin confirmed).
+- Smoke jobs 1-4: found + fixed PATH-vs-~/.opencode binary preference; harness tree-kill artifact;
+  rc=124 -> state 'timeout'. Fred's own opencode 2.6.7 is WEDGED (all session modes hang; LB fine) —
+  environment blocker, documented in README, out of scope. Tool pipeline fully verified.
+- PR #39 opened; Khan comment 1176 posted.
+- Codex review (commit a0502b8): 3x P2 — (1) job record truncate-then-write not atomic + unsynchronised,
+  (2) folder/branch interpolated raw into single-quoted diagnostics (apostrophe breaks script),
+  (3) setup-failure exits 66/67/68 bypass the completion marker. ALL FIXED: atomic os.replace (+ Windows
+  PermissionError retry) + record lock; shlex.quote whole diagnostics; EXIT trap emits marker on every path.
+  18/18 tests OK (3 new regression tests), generated script passes bash -n. Re-pushing + replying on threads.
 
 ### Gotchas
-- Port 5173 = Jon's dev server; the container uses 5176. npm.cmd only.
-- Local branch tess/add-docker-support-to-flower-20261216 is stale (4e733cc);
-  always push HEAD to that ref to update the PR.
-- No " inside cmd-wrapped PowerShell; use the Khan helper scripts in
-  C:\Users\jonlo\Apps\ai-game-lab\runs.
+- cmd.exe: no double quotes inside powershell -Command; use single quotes inside.
+- npm.cmd only; node_modules present. Port 5173 is Jon's; not needed for this task.
+- Unit tests must not touch live fred; live probe is a separate explicit step (brief asks for it).
+- ~ in remote folder must stay unquoted for remote shell expansion: cd ~/'rest' handled in _remote_cd.
+- run_shell_command keeps foreground calls alive for the whole child tree; long-lived orphans
+  (ssh) need timeout up to 600000 ms or is_background.

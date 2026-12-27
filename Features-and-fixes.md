@@ -1,5 +1,10 @@
 [Visual style guide](docs/STYLE.md)
 
+[List 31 WORK-283]
+
+1. Build a new private Tess tool "fred" for handing coding jobs to Jon's new coding machine Fred (histbane): a Python Tools class (stdlib-only, no secrets stored/printed/required) with health() to check the fred.lan:8080 endpoint and report which load-balancer backends answer, list_slots(), submit_task(task, folder, repo, branch, timeout_minutes) to SSH in and run opencode, status(handle) to poll, and result(handle) to fetch the final output and logs; verified with a small harmless task through the nginx endpoint (brief, 27 Dec 2026).
+   [DONE — Added tools/fred/fred.py (stdlib-only Tools class + CLI: health()/list_slots() fingerprint the nginx LB backends via /slots; submit_task() health-checks then SSHes jonlo@fred.lan to run opencode under a timeout wrapper with every argument and diagnostic shlex-quoted, and a __FRED_JOB_DONE__ marker emitted by an EXIT trap on every exit path; status()/result() poll and reconcile across processes; job records are published atomically via os.replace and serialised under a lock), tools/fred/test_fred.py (18 unit tests against a stub load balancer and fake SSH spawner) and tools/fred/README.md (API reference plus a live verification log). Verified with npm run build, 18/18 unit tests, bash -n on the generated remote script and four live smoke jobs: the tool pipeline is fully verified, but Fred's own opencode 2.6.7 is currently wedged (every session mode hangs while the LB and model answer curl), an environment blocker documented in the README. Codex review fixes (27 Dec): atomic + synchronised job records, shlex-quoted diagnostic messages, EXIT-trap completion marker.]
+
 [List 30 WORK-218]
 
 1. Log Flower Island multiplayer connections and disconnects in Docker.

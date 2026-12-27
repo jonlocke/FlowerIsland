@@ -5,3 +5,4 @@ __pycache__/
 .DS_Store
 .qwen/
 feedback/
+tools/fred/jobs/
