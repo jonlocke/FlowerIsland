@@ -326,6 +326,96 @@ class FredToolsTest(unittest.TestCase):
         self.assertIn("cd ~ ", captured[0][-1])
         fake.killed = True
 
+    # ------------------------------------------------- Codex review fixes
+
+    def test_record_writes_are_atomic_under_concurrency(self) -> None:
+        # Codex finding: _write_record used to truncate-then-write, so a
+        # concurrent _read_record could observe empty/partial JSON and report
+        # an existing job as unknown. Atomic os.replace() publication must
+        # keep every reader seeing a complete record.
+        tools = self._tools()
+        fake = FakePopen(block=True)  # watcher stays blocked; only our writer writes
+        self._patch_spawn(tools, fake)
+        handle = tools.submit_task("t", folder="~/x")
+        job_id = handle.job_id
+        stop = threading.Event()
+
+        def writer():
+            i = 0
+            while not stop.is_set():
+                i += 1
+                tools._write_record(
+                    {
+                        "job_id": job_id,
+                        "folder": "~/x",
+                        "repo": "",
+                        "branch": "",
+                        "task": "t",
+                        "submitted_at": "2026-12-27T00:00:00+00:00",
+                        "timeout_minutes": 30,
+                        "log_path": "x.log",
+                        "state": "running",
+                        "exit_code": None,
+                        "finished_at": None,
+                        "pid": None,
+                        "blob": "x" * 8192,
+                        "seq": i,
+                    }
+                )
+
+        t = threading.Thread(target=writer, daemon=True)
+        t.start()
+        try:
+            for _ in range(200):
+                rec = tools._read_record(job_id)
+                self.assertIsNotNone(rec, "reader must never see a partial record")
+                self.assertIsInstance(rec, dict)
+                self.assertEqual(rec.get("job_id"), job_id)
+        finally:
+            stop.set()
+            t.join(timeout=5)
+            fake.killed = True
+
+    def test_setup_failures_emit_completion_marker(self) -> None:
+        # Codex finding: explicit exit 66/67/68 for folder/branch setup
+        # failures used to bypass the completion marker, so a later CLI
+        # invocation (whose watcher is gone) could never reconcile the job
+        # and would wrongly report it as running-then-timeout. An EXIT trap
+        # must publish the marker on every exit path.
+        tools = self._tools()
+        fake = FakePopen(exit_code=0)
+        captured = self._patch_spawn(tools, fake)
+        tools.submit_task("t", folder="~/x", branch="feat/x")
+        script = captured[0][-1]
+        expected_trap = "trap " + shlex.quote(f"echo {DONE_MARKER} $?") + " EXIT"
+        self.assertIn(expected_trap, script)
+        self.assertIn("exit 66", script)
+        self.assertIn("exit 67", script)
+        self.assertIn("exit 68", script)
+        fake.killed = True
+
+    def test_folder_and_branch_apostrophes_are_quoted_in_diagnostics(self) -> None:
+        # Codex finding: folder/branch values interpolated into the
+        # single-quoted diagnostic messages broke the generated script when
+        # they contained an apostrophe (bash parses those lines even on
+        # success, so the job never started). Each whole diagnostic must be
+        # shlex.quote()d.
+        tools = self._tools()
+        fake = FakePopen(exit_code=0)
+        captured = self._patch_spawn(tools, fake)
+        tricky_folder = "/home/jonlo/Jon's project"
+        tricky_branch = "feat/Jon's branch"
+        tools.submit_task("t", folder=tricky_folder, branch=tricky_branch)
+        script = captured[0][-1]
+        folder_diag = f"fred: working folder not found: {tricky_folder}"
+        branch_diag = f"fred: cannot check out branch {tricky_branch}"
+        self.assertIn(shlex.quote(folder_diag), script)
+        self.assertIn(shlex.quote(branch_diag), script)
+        # The raw, unquoted interpolation must not survive.
+        self.assertNotIn("Jon's project' >&2", script)
+        self.assertNotIn("Jon's branch' >&2", script)
+        fake.killed = True
+
 
 if __name__ == "__main__":
     unittest.main()

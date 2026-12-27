@@ -44,11 +44,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import uuid
@@ -188,6 +190,9 @@ class Tools:
             ]
         )
         self._procs: dict = {}
+        # Serialises read-modify-write of a job record so the watcher thread
+        # and status()/result() polling cannot interleave their updates.
+        self._record_lock = threading.Lock()
 
     # ------------------------------------------------------------------ HTTP
 
@@ -388,11 +393,14 @@ class Tools:
         if state == "running":
             marker_rc = self._scan_marker(record["log_path"])
             if marker_rc is not None:
-                state = self._state_for_rc(marker_rc)
-                record["state"] = state
-                record["exit_code"] = marker_rc
-                record["finished_at"] = _utc_now_iso()
-                self._write_record(record)
+                with self._record_lock:
+                    record = self._read_record(job_id) or record
+                    if record.get("state") == "running":
+                        record["state"] = self._state_for_rc(marker_rc)
+                        record["exit_code"] = marker_rc
+                        record["finished_at"] = _utc_now_iso()
+                        self._write_record(record)
+                    state = record.get("state", state)
 
         if state == "running" and self._elapsed_seconds(record) > record["timeout_minutes"] * 60:
             self._finalize(job_id, "timeout", None, killed=proc)
@@ -466,10 +474,35 @@ class Tools:
             return None
 
     def _write_record(self, record: dict) -> None:
+        # Publish atomically: write a temp file in the same directory and
+        # os.replace() it over the record. A reader (status()/result() in
+        # this or another process, or the watcher thread) then only ever
+        # sees the old or the new complete JSON, never a truncated file.
         self.jobs_dir.mkdir(parents=True, exist_ok=True)
-        self._record_path(record["job_id"]).write_text(
-            json.dumps(record, indent=2), encoding="utf-8"
-        )
+        path = self._record_path(record["job_id"])
+        fd, tmp_name = tempfile.mkstemp(dir=str(self.jobs_dir), suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, indent=2))
+            # os.replace() is atomic, but on Windows it is denied while a
+            # concurrent reader still holds the destination open (Python
+            # opens files without FILE_SHARE_DELETE). The reader's handle
+            # closes within milliseconds, so retry briefly instead of
+            # failing the whole write.
+            for attempt in range(50):
+                try:
+                    os.replace(tmp_name, path)
+                    break
+                except PermissionError:
+                    if attempt == 49:
+                        raise
+                    time.sleep(0.02)
+        except BaseException:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
 
     @staticmethod
     def _elapsed_seconds(record: dict) -> float:
@@ -511,27 +544,28 @@ class Tools:
         cd_target = self._remote_cd(folder)
         seconds = int(timeout_minutes) * 60
         lines = ["set -u"]
+        # Publish the completion marker on EVERY exit path, including the
+        # setup failures below (exit 66/67/68). Without this, a job that
+        # dies before opencode runs leaves no marker, and a later CLI
+        # invocation (whose watcher is gone) would report it as running
+        # until the deadline and then wrongly as a timeout.
+        lines.append(f"trap {q(f'echo {DONE_MARKER} $?')} EXIT")
         if repo:
             lines.append(f"git clone {q(repo)} {cd_target}")
-        lines.append(
-            "cd "
-            + cd_target
-            + " || { echo 'fred: working folder not found: "
-            + folder
-            + "' >&2; exit 66; }"
-        )
+        # Diagnostic messages interpolate user-supplied values; quote each
+        # whole message so an apostrophe in a folder or branch name cannot
+        # break the shell string (bash parses these lines even on success).
+        cd_diag = f"fred: working folder not found: {folder}"
+        lines.append(f"cd {cd_target} || {{ echo {q(cd_diag)} >&2; exit 66; }}")
         if branch:
             lines.append(
                 "git rev-parse --git-dir >/dev/null 2>&1 || "
-                "{ echo 'fred: branch requested but folder is not a git repository' >&2; exit 67; }"
+                + f"{{ echo {q('fred: branch requested but folder is not a git repository')} >&2; exit 67; }}"
             )
             lines.append("git fetch origin >/dev/null 2>&1 || true")
+            checkout_diag = f"fred: cannot check out branch {branch}"
             lines.append(
-                "git checkout "
-                + q(branch)
-                + " || { echo 'fred: cannot check out branch "
-                + branch
-                + "' >&2; exit 68; }"
+                f"git checkout {q(branch)} || {{ echo {q(checkout_diag)} >&2; exit 68; }}"
             )
         # Prefer the user-level install: it owns the state database in
         # ~/.local/share/opencode, and an older binary on PATH (e.g. a system
@@ -544,9 +578,8 @@ class Tools:
             f"timeout --signal=TERM --kill-after=30s {seconds} "
             f'"$OPENCODE" run --title {job_id} {q(task)}'
         )
-        lines.append("rc=$?")
-        lines.append(f'echo "{DONE_MARKER} $rc"')
-        lines.append("exit $rc")
+        # The EXIT trap above emits the marker with this status.
+        lines.append("exit $?")
         return "\n".join(lines) + "\n"
 
     def _watch(self, job_id: str, proc, timeout_seconds: int) -> None:
@@ -569,24 +602,29 @@ class Tools:
         return "failed"
 
     def _finalize(self, job_id: str, state: str, exit_code, killed=None) -> None:
-        record = self._read_record(job_id)
-        if record is None or record.get("state") in ("done", "failed", "timeout"):
+        # The whole read-modify-write runs under the record lock so two
+        # competing finalisers (watcher thread vs. a status() poll) cannot
+        # overwrite each other's update; the second one sees a terminal
+        # state and becomes a no-op.
+        with self._record_lock:
+            record = self._read_record(job_id)
+            if record is None or record.get("state") in ("done", "failed", "timeout"):
+                self._procs.pop(job_id, None)
+                return
+            if killed is not None:
+                try:
+                    killed.kill()
+                except OSError:
+                    pass
+                try:
+                    killed.wait(timeout=10)
+                except Exception:
+                    pass
+            record["state"] = state
+            record["exit_code"] = exit_code
+            record["finished_at"] = _utc_now_iso()
+            self._write_record(record)
             self._procs.pop(job_id, None)
-            return
-        if killed is not None:
-            try:
-                killed.kill()
-            except OSError:
-                pass
-            try:
-                killed.wait(timeout=10)
-            except Exception:
-                pass
-        record["state"] = state
-        record["exit_code"] = exit_code
-        record["finished_at"] = _utc_now_iso()
-        self._write_record(record)
-        self._procs.pop(job_id, None)
 
     def _scan_marker(self, log_path: str) -> Optional[int]:
         path = Path(log_path)

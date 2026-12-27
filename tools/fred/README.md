@@ -79,12 +79,18 @@ Errors: `FredError` (base), `FredUnreachableError`, `FredJobError`.
   `GET /` 415 "gzip is not supported by this browser" quirk is why the tool
   only uses `/health` and `/slots`.
 - **Job model.** `submit_task()` health-checks the endpoint, builds a small
-  bash script (every argument `shlex`-quoted; a leading `~` in the folder is
-  kept unquoted so the remote shell expands it), and spawns
-  `ssh jonlo@fred.lan <script>` with stdout+stderr going to a local log file.
-  A daemon watcher thread enforces the local deadline; `status()`/`result()`
-  reconcile across processes via a `__FRED_JOB_DONE__ <rc>` sentinel the
-  remote script always echoes, so job state survives CLI restarts.
+  bash script (every argument *and* every diagnostic message `shlex`-quoted,
+  so apostrophes in a folder/branch/task cannot break the script; a leading
+  `~` in the folder is kept unquoted so the remote shell expands it), and
+  spawns `ssh jonlo@fred.lan <script>` with stdout+stderr going to a local
+  log file. A daemon watcher thread enforces the local deadline;
+  `status()`/`result()` reconcile across processes via a
+  `__FRED_JOB_DONE__ <rc>` sentinel. The script installs an `EXIT` trap as
+  its first action, so the marker is echoed on *every* exit path — including
+  the setup-failure exits (66 = folder missing, 67 = not a git repo,
+  68 = branch checkout failed) — and a job that dies before opencode runs is
+  still reconcilable by a later CLI invocation instead of being misreported
+  as a timeout.
 - **Remote command.** `timeout --signal=TERM --kill-after=30s N
   "$OPENCODE" run --title <job_id> <task>` where `$OPENCODE` is
   `~/.opencode/bin/opencode` when present, else `opencode` from PATH. The
@@ -94,7 +100,12 @@ Errors: `FredError` (base), `FredUnreachableError`, `FredJobError`.
   no session table"). Exit code 124 (remote `timeout` kill) maps to state
   `timeout`, not `failed`.
 - **Job records.** `tools/fred/jobs/<job_id>.json` + `.log` per job
-  (gitignored). Nothing else is written; no secrets anywhere.
+  (gitignored). Records are published atomically (write a temp file, then
+  `os.replace()` it over the record, with a brief retry for the Windows
+  access-denied window while a reader holds the file open) and read-modify-
+  writes are serialised by a lock, so the watcher thread and
+  `status()`/`result()` polling never see a truncated record or clobber each
+  other. Nothing else is written; no secrets anywhere.
 
 ## Tests
 
@@ -102,15 +113,21 @@ Errors: `FredError` (base), `FredUnreachableError`, `FredJobError`.
 python -m unittest discover -s tools/fred -p "test_fred.py" -v
 ```
 
-15 tests against a local stub load balancer and a fake SSH spawner: health
+18 tests against a local stub load balancer and a fake SSH spawner: health
 reachable/unreachable/HTTP-error, slot dedup, submit validation and flow,
 failed exit codes, marker reconciliation, local timeout with partial output,
 remote-timeout rc mapping, unknown jobs, and remote-script quoting (shell
-metacharacters in the task stay inert; `~` folders expand remotely).
+metacharacters in the task stay inert; `~` folders expand remotely). Plus
+three regression tests for the Codex review findings: atomic job-record
+publication under a concurrent writer/reader, the EXIT trap emitting the
+completion marker on setup-failure exits, and apostrophes in folder/branch
+names being `shlex`-quoted inside the diagnostic messages.
 
 ## Verification log (27 Dec 2026)
 
-Unit tests: 15/15 OK. Live probes against the real fred.lan:8080:
+Unit tests: 18/18 OK (15 original + 3 Codex-review regression tests; the
+generated remote script also passes `bash -n`). Live probes against the real
+fred.lan:8080:
 
 - `health()` — reachable, HTTP 200, ~120 ms; fingerprinted both backends
   (id_task 24667 and 31108, n_ctx 40960).
