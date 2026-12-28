@@ -579,20 +579,27 @@ class Tools:
             'OPENCODE="$HOME/.opencode/bin/opencode"; else OPENCODE="opencode"; fi'
         )
         # A non-interactive SSH command does not read ~/.zshrc, which is where
-        # Fred exports GITHUB_PAT / GITHUB_PERSONAL_ACCESS_TOKEN. Load only
-        # those export lines (never printed) so private clones can authenticate.
+        # Fred exports GITHUB_PAT / GITHUB_PERSONAL_ACCESS_TOKEN. Load each
+        # variable from its own export line only when that variable is unset,
+        # so a token already in the environment is never overwritten. Values
+        # are never printed.
         lines.append(
-            'if [ -z "${GITHUB_PAT:-}" ] && [ -r "$HOME/.zshrc" ]; then '
-            'eval "$(grep -E \'^[ \t]*export[ \t]+(GITHUB_PAT|GITHUB_PERSONAL_ACCESS_TOKEN)=\' "$HOME/.zshrc" || true)"; '
-            'fi'
+            'if [ -r "$HOME/.zshrc" ]; then '
+            'if [ -z "${GITHUB_PAT:-}" ]; then '
+            '_fred_tok="$(grep -E "^[[:space:]]*export[[:space:]]+GITHUB_PAT=" "$HOME/.zshrc" | tail -n 1 || true)"; '
+            'if [ -n "$_fred_tok" ]; then eval "$_fred_tok"; fi; fi; '
+            'if [ -z "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ]; then '
+            '_fred_tok="$(grep -E "^[[:space:]]*export[[:space:]]+GITHUB_PERSONAL_ACCESS_TOKEN=" "$HOME/.zshrc" | tail -n 1 || true)"; '
+            'if [ -n "$_fred_tok" ]; then eval "$_fred_tok"; fi; fi; '
+            'unset _fred_tok; fi'
         )
         lines.append(
-            'if [ -n "${GITHUB_PAT:-}" ] && [ -z "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ]; then '
-            'GITHUB_PERSONAL_ACCESS_TOKEN="$GITHUB_PAT"; fi'
-        )
-        lines.append(
-            'if [ -n "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ] && [ -z "${GITHUB_PAT:-}" ]; then '
+            'if [ -z "${GITHUB_PAT:-}" ] && [ -n "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ]; then '
             'GITHUB_PAT="$GITHUB_PERSONAL_ACCESS_TOKEN"; fi'
+        )
+        lines.append(
+            'if [ -z "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ] && [ -n "${GITHUB_PAT:-}" ]; then '
+            'GITHUB_PERSONAL_ACCESS_TOKEN="$GITHUB_PAT"; fi'
         )
         lines.append('export GITHUB_PAT GITHUB_PERSONAL_ACCESS_TOKEN 2>/dev/null || true')
         # --auto: approve permissions that are not explicitly denied, as the
