@@ -187,6 +187,7 @@ class Tools:
                 "StrictHostKeyChecking=accept-new",
                 "ServerAliveInterval=15",
                 "ServerAliveCountMax=4",
+                "RequestTTY=no",
             ]
         )
         self._procs: dict = {}
@@ -512,7 +513,10 @@ class Tools:
     def _ssh_argv(self, script: str) -> list:
         ssh = shutil.which("ssh") or "ssh"
         target = f"{self.ssh_user}@{self.host}"
-        return [ssh] + [f"-o{opt}" for opt in self.ssh_options] + [target, script]
+        # -n: redirect ssh's own stdin from /dev/null (NUL on Windows). Without
+        # it, Windows OpenSSH leaves the remote stdin open and "opencode run",
+        # which reads a non-TTY stdin, waits forever before creating a session.
+        return [ssh, "-n"] + [f"-o{opt}" for opt in self.ssh_options] + [target, script]
 
     def _spawn(self, argv: list, stdout_fh) -> subprocess.Popen:
         return subprocess.Popen(
@@ -574,9 +578,36 @@ class Tools:
             'if [ -x "$HOME/.opencode/bin/opencode" ]; then '
             'OPENCODE="$HOME/.opencode/bin/opencode"; else OPENCODE="opencode"; fi'
         )
+        # A non-interactive SSH command does not read ~/.zshrc, which is where
+        # Fred exports GITHUB_PAT / GITHUB_PERSONAL_ACCESS_TOKEN. Load each
+        # variable from its own export line only when that variable is unset,
+        # so a token already in the environment is never overwritten. Values
+        # are never printed.
+        lines.append(
+            'if [ -r "$HOME/.zshrc" ]; then '
+            'if [ -z "${GITHUB_PAT:-}" ]; then '
+            '_fred_tok="$(grep -E "^[[:space:]]*export[[:space:]]+GITHUB_PAT=" "$HOME/.zshrc" | tail -n 1 || true)"; '
+            'if [ -n "$_fred_tok" ]; then eval "$_fred_tok"; fi; fi; '
+            'if [ -z "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ]; then '
+            '_fred_tok="$(grep -E "^[[:space:]]*export[[:space:]]+GITHUB_PERSONAL_ACCESS_TOKEN=" "$HOME/.zshrc" | tail -n 1 || true)"; '
+            'if [ -n "$_fred_tok" ]; then eval "$_fred_tok"; fi; fi; '
+            'unset _fred_tok; fi'
+        )
+        lines.append(
+            'if [ -z "${GITHUB_PAT:-}" ] && [ -n "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ]; then '
+            'GITHUB_PAT="$GITHUB_PERSONAL_ACCESS_TOKEN"; fi'
+        )
+        lines.append(
+            'if [ -z "${GITHUB_PERSONAL_ACCESS_TOKEN:-}" ] && [ -n "${GITHUB_PAT:-}" ]; then '
+            'GITHUB_PERSONAL_ACCESS_TOKEN="$GITHUB_PAT"; fi'
+        )
+        lines.append('export GITHUB_PAT GITHUB_PERSONAL_ACCESS_TOKEN 2>/dev/null || true')
+        # --auto: approve permissions that are not explicitly denied, as the
+        # successful non-interactive opencode runs on Fred do. </dev/null: never
+        # wait on the SSH stdin pipe, even if the client leaves it open.
         lines.append(
             f"timeout --signal=TERM --kill-after=30s {seconds} "
-            f'"$OPENCODE" run --title {job_id} {q(task)}'
+            f'"$OPENCODE" run --auto --title {job_id} {q(task)} </dev/null'
         )
         # The EXIT trap above emits the marker with this status.
         lines.append("exit $?")

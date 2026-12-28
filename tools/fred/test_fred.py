@@ -326,6 +326,21 @@ class FredToolsTest(unittest.TestCase):
         self.assertIn("cd ~ ", captured[0][-1])
         fake.killed = True
 
+    def test_launch_does_not_wait_on_stdin_and_uses_auto(self) -> None:
+        tools = self._tools()
+        fake = FakePopen(exit_code=0)
+        captured = self._patch_spawn(tools, fake)
+        tools.submit_task("t", folder="~/plain")
+        argv = captured[0]
+        self.assertIn("-n", argv, "ssh must not leave the remote stdin open")
+        self.assertLess(argv.index("-n"), len(argv) - 1)
+        script = argv[-1]
+        self.assertIn('"$OPENCODE" run --auto --title ', script)
+        self.assertIn("</dev/null", script)
+        self.assertIn("GITHUB_PAT", script)
+        self.assertNotIn("ghp_", script)
+        fake.killed = True
+
     # ------------------------------------------------- Codex review fixes
 
     def test_record_writes_are_atomic_under_concurrency(self) -> None:

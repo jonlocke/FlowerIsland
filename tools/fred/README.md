@@ -92,13 +92,23 @@ Errors: `FredError` (base), `FredUnreachableError`, `FredJobError`.
   still reconcilable by a later CLI invocation instead of being misreported
   as a timeout.
 - **Remote command.** `timeout --signal=TERM --kill-after=30s N
-  "$OPENCODE" run --title <job_id> <task>` where `$OPENCODE` is
+  "$OPENCODE" run --auto --title <job_id> <task> </dev/null` where `$OPENCODE` is
   `~/.opencode/bin/opencode` when present, else `opencode` from PATH. The
   user-level install is preferred because it owns the state database in
   `~/.local/share/opencode`; an older system binary (e.g. 1.19.6 in
   /usr/local/bin) fails to read its schema ("Database is not empty and has
   no session table"). Exit code 124 (remote `timeout` kill) maps to state
   `timeout`, not `failed`.
+- **Non-interactive launch (28 Dec 2026).** Jobs submitted from Windows hung
+  after `cli starting` and never created an opencode session: Windows OpenSSH
+  left the remote stdin pipe open even though the local ssh stdin was
+  `DEVNULL`, and `opencode run` reads a non-TTY stdin before it starts. The
+  tool now passes `ssh -n`, runs opencode with `</dev/null`, and adds
+  `--auto` so permission requests that are not explicitly denied are approved
+  instead of waiting for an answer nobody can give. A non-interactive SSH
+  command does not read `~/.zshrc`, so the script loads the `GITHUB_PAT` and
+  `GITHUB_PERSONAL_ACCESS_TOKEN` export lines from `~/.zshrc` when they are
+  not already set. The values are never printed.
 - **Job records.** `tools/fred/jobs/<job_id>.json` + `.log` per job
   (gitignored). Records are published atomically (write a temp file, then
   `os.replace()` it over the record, with a brief retry for the Windows
