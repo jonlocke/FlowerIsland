@@ -5,8 +5,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-- WORK-283 — Adds the private Tess tool "fred" (tools/fred/): a stdlib-only Python Tools class that health-checks the fred.lan:8080 nginx load balancer and fingerprints which llama.cpp backends answer, lists those backends, submits opencode coding jobs to the Fred machine over SSH (shlex-quoted arguments, a remote timeout wrapper, and an EXIT trap that emits a completion marker on every exit path), and polls/collects job status and output with atomically published, lock-synchronised job records; it never stores, prints or requires secrets.
-
 - WORK-218 adds multiplayer connection logs and rotation without recording room join codes or relay secrets.
 
 - WORK-211 — Flower Island multiplayer now runs through the production container's same-origin /api/mp route, with existing browsers migrated from the missing localhost relay (src/multiplayer.js, scripts/staticServer.mjs, Dockerfile).
